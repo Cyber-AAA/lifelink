@@ -88,7 +88,7 @@ lifelink/
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/aneeb11/lifelink.git
+   git clone https://github.com/Cyber-AAA/lifelink.git
    cd lifelink
    ```
 
