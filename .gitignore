@@ -1,41 +1,66 @@
-# Dependencies
+# ── Internal Planning & Private Guides ──
+blood_donation_app_plan.md
+LifeLink_Team_Collaboration_Guide.html
+
+# ── Dependencies ──
 node_modules/
+.pnpm-store/
 .expo/
+.yarn/
 venv/
+.venv/
+__pycache__/
+*.py[cod]
 
-# Environment variables
+# ── Environment Variables ──
 .env
-.env.local
-.env.production
+.env.*
+!.env.example
 
-# Build outputs
+# ── Build & Distribution ──
 dist/
 build/
+out/
+.next/
 *.apk
+*.aab
 *.ipa
+*.tsbuildinfo
 
-# OS files
-.DS_Store
-Thumbs.db
+# ── Mobile Keystores & Credentials ──
+*.jks
+*.keystore
+*.p8
+*.p12
+*.pem
+*.mobileprovision
 
-# IDE
-.vscode/
-.idea/
+# ── Databases & Local Storage ──
+*.sqlite
+*.sqlite3
+*.db
+*.rdb
 
-# Firebase
+# ── Firebase & Cloud Secrets ──
 *-firebase-adminsdk-*.json
 google-services.json
 GoogleService-Info.plist
 
-# Python
-__pycache__/
-*.pyc
-*.pyo
-.venv/
+# ── Operating System & Editors ──
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
 
-# Logs
+# ── Logs & Debugging ──
 *.log
 npm-debug.log*
-
-# Coverage
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 coverage/
+.nyc_output/
