@@ -1,0 +1,395 @@
+# 🩸 LifeLink — Official API Contract (v1.0)
+
+> **Base URL:** `http://localhost:5001/api` (Development)  
+> **Production Base URL:** `https://your-service.onrender.com/api`  
+> **Content-Type:** `application/json`  
+> **Auth Header:** `Authorization: Bearer <SUPABASE_JWT_OR_DEV_TOKEN>`
+
+---
+
+## 📋 Standard Enums & Types
+
+### Blood Group
+`'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-'`
+
+### User Roles
+`'donor' | 'requester' | 'hospital_admin' | 'admin'`
+
+### Request Urgency
+`'critical' | 'urgent' | 'normal'`
+
+### Request Status
+`'open' | 'matching' | 'partially_fulfilled' | 'fulfilled' | 'expired' | 'cancelled'`
+
+### Response Status
+`'notified' | 'accepted' | 'declined' | 'donated' | 'no_response'`
+
+---
+
+## 📦 Standard Response Envelope
+
+All API responses strictly adhere to this envelope:
+
+### Success Response
+```json
+{
+  "success": true,
+  "message": "Optional descriptive message",
+  "data": { ... }
+}
+```
+
+### Error Response (4xx, 5xx)
+```json
+{
+  "success": false,
+  "message": "Error description",
+  "errors": [
+    {
+      "field": "bloodGroup",
+      "message": "Invalid blood group format"
+    }
+  ]
+}
+```
+
+---
+
+## 🛠 Endpoints Reference
+
+### 1. System & Health
+
+#### `GET /health`
+Returns server operational status and timestamp.
+* **Auth:** Public
+* **Response (200):**
+  ```json
+  {
+    "status": "ok",
+    "timestamp": "2026-10-15T06:00:00.000Z",
+    "service": "lifelink-backend",
+    "version": "1.0.0"
+  }
+  ```
+
+---
+
+### 2. Authentication (`/api/auth`)
+
+#### `POST /api/auth/register`
+Register a new donor, requester, or hospital admin.
+* **Auth:** Public
+* **Request Body:**
+  ```json
+  {
+    "name": "Sarah Jenkins",
+    "email": "sarah@example.com",
+    "phone": "+1234567890",
+    "role": "donor",
+    "bloodGroup": "O-",
+    "password": "securePassword123"
+  }
+  ```
+* **Response (201 Created):**
+  ```json
+  {
+    "success": true,
+    "message": "Account registered successfully",
+    "data": {
+      "user": {
+        "id": "usr_17920023",
+        "name": "Sarah Jenkins",
+        "email": "sarah@example.com",
+        "phone": "+1234567890",
+        "role": "donor",
+        "bloodGroup": "O-",
+        "isEligible": true,
+        "isVerified": false,
+        "totalDonations": 0,
+        "responseScore": 100,
+        "lastDonationDate": null,
+        "createdAt": "2026-10-15T06:00:00.000Z"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    }
+  }
+  ```
+
+#### `POST /api/auth/login`
+Authenticate user with email and password.
+* **Auth:** Public
+* **Request Body:**
+  ```json
+  {
+    "email": "sarah@example.com",
+    "password": "securePassword123"
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Login successful",
+    "data": {
+      "user": {
+        "id": "usr_demo_123",
+        "name": "Sarah Jenkins",
+        "email": "sarah@example.com",
+        "phone": "+1234567890",
+        "role": "donor",
+        "bloodGroup": "O-",
+        "isEligible": true,
+        "isVerified": true,
+        "totalDonations": 3,
+        "responseScore": 94,
+        "lastDonationDate": "2026-06-15",
+        "createdAt": "2026-01-01T00:00:00.000Z"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    }
+  }
+  ```
+
+---
+
+### 3. Blood Requests & Matching (`/api/requests`)
+
+#### `GET /api/requests`
+List all active and recent blood donation requests.
+* **Auth:** Public / Authenticated
+* **Query Parameters:**
+  - `status` (optional): Filter by `open | matching | fulfilled`
+  - `bloodGroup` (optional): Filter by blood group
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "total": 2,
+    "data": [
+      {
+        "id": "req_001",
+        "requesterId": "usr_demo_123",
+        "hospitalId": "hosp_central",
+        "hospitalName": "City General Hospital",
+        "bloodGroup": "B+",
+        "unitsNeeded": 2,
+        "urgency": "critical",
+        "status": "open",
+        "patientName": "Sarah Jenkins",
+        "notes": "Emergency trauma surgery",
+        "createdAt": "2026-10-14T18:25:02.580Z"
+      }
+    ]
+  }
+  ```
+
+#### `GET /api/requests/:id`
+Retrieve detailed status and timeline of a specific emergency request.
+* **Auth:** Authenticated
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "req_001",
+      "requesterId": "usr_demo_123",
+      "hospitalId": "hosp_central",
+      "hospitalName": "City General Hospital",
+      "bloodGroup": "B+",
+      "unitsNeeded": 2,
+      "urgency": "critical",
+      "status": "open",
+      "patientName": "Sarah Jenkins",
+      "notes": "Emergency trauma surgery",
+      "createdAt": "2026-10-14T18:25:02.580Z"
+    }
+  }
+  ```
+
+#### `POST /api/requests`
+Create an emergency blood request and trigger the Smart Matching Engine.
+* **Auth:** Authenticated
+* **Request Body:**
+  ```json
+  {
+    "hospitalId": "hosp_central",
+    "bloodGroup": "B+",
+    "unitsNeeded": 2,
+    "urgency": "critical",
+    "patientName": "Sarah Jenkins",
+    "notes": "Surgery unit 4"
+  }
+  ```
+* **Response (201 Created):**
+  ```json
+  {
+    "success": true,
+    "message": "Blood request dispatched to matching engine",
+    "data": {
+      "request": {
+        "id": "req_17920023",
+        "requesterId": "usr_current",
+        "hospitalId": "hosp_central",
+        "bloodGroup": "B+",
+        "unitsNeeded": 2,
+        "urgency": "critical",
+        "patientName": "Sarah Jenkins",
+        "status": "open",
+        "createdAt": "2026-10-15T06:05:00.000Z"
+      },
+      "matchedDonorsCount": 2,
+      "topMatches": [
+        {
+          "donor": {
+            "id": "donor_01",
+            "name": "Alex Rivera",
+            "bloodGroup": "B+",
+            "distanceKm": 2.8,
+            "daysSinceLastDonation": 110,
+            "acceptedCount": 9,
+            "notifiedCount": 10,
+            "isEligible": true
+          },
+          "score": 0.92,
+          "breakdown": {
+            "compatibilityScore": 1.0,
+            "proximityScore": 0.944,
+            "availabilityScore": 1.0,
+            "reliabilityScore": 0.9,
+            "recencyPenalty": 0.083
+          }
+        }
+      ]
+    }
+  }
+  ```
+
+#### `POST /api/requests/:id/respond`
+Donor accepts or declines an emergency dispatch notification.
+* **Auth:** Authenticated (Donor role)
+* **Request Body:**
+  ```json
+  {
+    "donorId": "donor_01",
+    "status": "accepted"
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Request accepted! QR code generated.",
+    "data": {
+      "requestId": "req_001",
+      "donorId": "donor_01",
+      "status": "accepted",
+      "qrConfirmationCode": "LL-QR-req_001-1792002356",
+      "confirmedAt": "2026-10-15T06:10:00.000Z"
+    }
+  }
+  ```
+
+---
+
+### 4. Hospitals & Blood Banks (`/api/hospitals`)
+
+#### `GET /api/hospitals`
+List verified hospitals and registered blood banks.
+* **Auth:** Public
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "data": [
+      {
+        "id": "hosp_central",
+        "name": "City General Hospital",
+        "licenseNumber": "HOSP-2024-001",
+        "address": "100 Healthcare Blvd, Metro City",
+        "isVerified": true,
+        "contactPhone": "+1-555-0199",
+        "verifiedAt": "2026-01-15T00:00:00.000Z",
+        "stock": {
+          "A+": 12, "A-": 4, "B+": 8, "B-": 2,
+          "AB+": 5, "AB-": 1, "O+": 18, "O-": 3
+        }
+      }
+    ]
+  }
+  ```
+
+#### `GET /api/hospitals/:id/stock`
+Fetch current blood unit inventory for a hospital.
+* **Auth:** Public
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "hospitalId": "hosp_central",
+      "hospitalName": "City General Hospital",
+      "stock": {
+        "A+": 12, "A-": 4, "B+": 8, "B-": 2,
+        "AB+": 5, "AB-": 1, "O+": 18, "O-": 3
+      },
+      "lastUpdated": "2026-10-15T06:00:00.000Z"
+    }
+  }
+  ```
+
+---
+
+### 5. Donation Camps (`/api/camps`)
+
+#### `GET /api/camps`
+Retrieve upcoming community donation drives and camps.
+* **Auth:** Public
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "data": [
+      {
+        "id": "camp_001",
+        "title": "City Center Community Blood Drive",
+        "organizer": "Red Cross & LifeLink Alliance",
+        "address": "Grand Plaza, Central Avenue",
+        "startTime": "2026-11-01T09:00:00.000Z",
+        "endTime": "2026-11-01T17:00:00.000Z",
+        "maxRegistrations": 100,
+        "currentRegistrations": 42
+      }
+    ]
+  }
+  ```
+
+---
+
+## ⚡ WebSocket Real-Time Events (Socket.io)
+
+### Connection
+`const socket = io('http://localhost:5001');`
+
+### Client Emits:
+1. **Join Request Room:**
+   ```javascript
+   socket.emit('join-request-room', { requestId: 'req_001' });
+   ```
+2. **Update Donor Status:**
+   ```javascript
+   socket.emit('update-donor-status', {
+     requestId: 'req_001',
+     donorId: 'donor_01',
+     status: 'en_route' // 'accepted' | 'en_route' | 'arrived' | 'donated'
+   });
+   ```
+
+### Server Broadcasts:
+- **`donor-status-changed`**: Broadcast to all room subscribers when any donor updates status.
+  ```json
+  {
+    "requestId": "req_001",
+    "donorId": "donor_01",
+    "status": "en_route"
+  }
+  ```
