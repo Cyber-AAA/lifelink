@@ -47,52 +47,59 @@ class SocketService {
 
       // Real-time In-App Chat: Send message in request room
       socket.on('chat:send', async (payload: { requestId: string; senderId: string; senderName: string; message: string }) => {
-        if (payload.requestId && payload.message) {
-          const { canUserChatOnRequest } = await import('./chatPermissionService.js');
-          const permission = await canUserChatOnRequest(payload.requestId, payload.senderId);
-          if (!permission.allowed) {
-            socket.emit('chat:error', {
-              requestId: payload.requestId,
-              message: permission.reason || 'Chat restricted: You can only message after accepting this blood request.',
-              code: 'CHAT_PERMISSION_DENIED',
-            });
-            return;
-          }
+        if (!payload.requestId || !payload.message) return;
 
-          const isUuid = (val?: string) =>
-            typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
-
-          const msgObj: Record<string, any> = {
-            id: `msg_${Date.now()}`,
-            requestId: payload.requestId,
-            senderId: payload.senderId,
-            senderName: payload.senderName,
-            message: payload.message,
-            createdAt: new Date().toISOString(),
-          };
-
-          // Persist message to DB so chat history survives reconnects
-          const { pool } = await import('../db/pool.js');
-          if (pool && isUuid(payload.requestId)) {
-            try {
-              const dbSenderId = isUuid(payload.senderId) ? payload.senderId : null;
-              const insertRes = await pool.query(
-                `INSERT INTO messages (request_id, sender_id, sender_name, message)
-                 VALUES ($1, $2, $3, $4)
-                 RETURNING id, created_at;`,
-                [payload.requestId, dbSenderId, payload.senderName, payload.message]
-              );
-              if (insertRes.rows.length > 0) {
-                msgObj.id = insertRes.rows[0].id;
-                msgObj.createdAt = insertRes.rows[0].created_at;
-              }
-            } catch (err: any) {
-              console.warn('⚠️ Could not persist socket chat message to DB:', err.message);
-            }
-          }
-
-          this.notifyRequestRoom(payload.requestId, 'chat:message', msgObj);
+        // Input guards — match HTTP validation, strip HTML to prevent XSS
+        const rawMessage = String(payload.message).replace(/<[^>]*>/g, '').trim();
+        if (!rawMessage || rawMessage.length > 1000) {
+          socket.emit('chat:error', { code: 'INVALID_MESSAGE', message: 'Message must be 1–1000 characters.' });
+          return;
         }
+
+        const { canUserChatOnRequest } = await import('./chatPermissionService.js');
+        const permission = await canUserChatOnRequest(payload.requestId, payload.senderId);
+        if (!permission.allowed) {
+          socket.emit('chat:error', {
+            requestId: payload.requestId,
+            message: permission.reason || 'Chat restricted: You can only message after accepting this blood request.',
+            code: 'CHAT_PERMISSION_DENIED',
+          });
+          return;
+        }
+
+        const isUuid = (val?: string) =>
+          typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+
+        const msgObj: Record<string, any> = {
+          id: `msg_${Date.now()}`,
+          requestId: payload.requestId,
+          senderId: payload.senderId,
+          senderName: payload.senderName,
+          message: rawMessage, // use sanitized message
+          createdAt: new Date().toISOString(),
+        };
+
+        // Persist message to DB so chat history survives reconnects
+        const { pool } = await import('../db/pool.js');
+        if (pool && isUuid(payload.requestId)) {
+          try {
+            const dbSenderId = isUuid(payload.senderId) ? payload.senderId : null;
+            const insertRes = await pool.query(
+              `INSERT INTO messages (request_id, sender_id, sender_name, message)
+               VALUES ($1, $2, $3, $4)
+               RETURNING id, created_at;`,
+              [payload.requestId, dbSenderId, payload.senderName, rawMessage]
+            );
+            if (insertRes.rows.length > 0) {
+              msgObj.id = insertRes.rows[0].id;
+              msgObj.createdAt = insertRes.rows[0].created_at;
+            }
+          } catch (err: any) {
+            console.warn('⚠️ Could not persist socket chat message to DB:', err.message);
+          }
+        }
+
+        this.notifyRequestRoom(payload.requestId, 'chat:message', msgObj);
       });
 
       // Real-time In-App Chat: Typing indicator
