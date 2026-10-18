@@ -45,6 +45,33 @@ class SocketService {
         }
       });
 
+      // Real-time In-App Chat: Send message in request room
+      socket.on('chat:send', (payload: { requestId: string; senderId: string; senderName: string; message: string }) => {
+        if (payload.requestId && payload.message) {
+          const msgObj = {
+            id: `msg_${Date.now()}`,
+            requestId: payload.requestId,
+            senderId: payload.senderId,
+            senderName: payload.senderName,
+            message: payload.message,
+            createdAt: new Date().toISOString(),
+          };
+          this.notifyRequestRoom(payload.requestId, 'chat:message', msgObj);
+        }
+      });
+
+      // Real-time In-App Chat: Typing indicator
+      socket.on('chat:typing', (payload: { requestId: string; senderName?: string; userName?: string; isTyping: boolean }) => {
+        if (payload.requestId) {
+          const normalized = {
+            requestId: payload.requestId,
+            userName: payload.userName || payload.senderName || 'Anonymous',
+            isTyping: payload.isTyping,
+          };
+          socket.to(`request:${payload.requestId}`).emit('chat:typing', normalized);
+        }
+      });
+
       socket.on('disconnect', () => {
         // Remove from connected users map
         for (const [userId, sockId] of this.connectedUsers.entries()) {

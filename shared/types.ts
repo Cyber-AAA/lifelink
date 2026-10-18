@@ -36,14 +36,15 @@ export interface Hospital {
 export interface BloodRequest {
   id: string;
   requesterId: string;
-  hospitalId: string;
+  hospitalId?: string;
+  locationName?: string;
   bloodGroup: BloodGroup;
   unitsNeeded: number;
   urgency: Urgency;
   status: RequestStatus;
   patientName: string;
   notes?: string;
-  expiresAt: string;
+  expiresAt?: string;
   createdAt: string;
 }
 
@@ -117,3 +118,25 @@ export interface PaginatedResponse<T> extends ApiResponse<T[]> {
   page: number;
   limit: number;
 }
+
+export interface ChatMessage {
+  id: string;
+  requestId: string;
+  senderId: string;
+  senderName: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface P2PDonorListing {
+  id: string;
+  name: string;
+  bloodGroup: BloodGroup;
+  isEligible: boolean;
+  responseScore: number;
+  totalDonations: number;
+  isAvailableP2P: boolean;
+  distanceKm?: number;
+  area?: string;
+}
+

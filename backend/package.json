@@ -11,7 +11,8 @@
     "lint": "tsc --noEmit",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/migrate.ts --seed",
-    "test:demo": "tsx src/testDemoMoment.ts"
+    "test:demo": "tsx src/testDemoMoment.ts",
+    "test:p2p": "tsx src/testP2PAndChat.ts"
   },
   "keywords": [
     "blood-donation",

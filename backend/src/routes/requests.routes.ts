@@ -9,7 +9,8 @@ import { notificationService } from '../services/notificationService.js';
 export const requestsRouter = Router();
 
 const CreateRequestSchema = z.object({
-  hospitalId: z.string().min(1, 'Hospital ID required'),
+  hospitalId: z.string().optional(),
+  locationName: z.string().optional(), // For independent P2P clinic/home requests
   bloodGroup: z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']),
   unitsNeeded: z.number().int().positive().max(10),
   urgency: z.enum(['critical', 'urgent', 'normal']),
@@ -150,23 +151,25 @@ requestsRouter.post('/', async (req: Request, res: Response, next: NextFunction)
     const lat = data.latitude ?? 31.5204;
 
     let requestId = `req_${Date.now()}`;
-    let hospitalName = 'City General Hospital';
+    let hospitalName = data.locationName || 'City Medical Facility';
 
     // Insert into PostgreSQL if connected
     if (pool) {
       try {
-        const hospRes = await pool.query('SELECT name FROM hospitals WHERE id = $1', [data.hospitalId]);
-        if (hospRes.rows.length > 0) {
-          hospitalName = hospRes.rows[0].name;
+        if (data.hospitalId) {
+          const hospRes = await pool.query('SELECT name FROM hospitals WHERE id = $1', [data.hospitalId]);
+          if (hospRes.rows.length > 0) {
+            hospitalName = hospRes.rows[0].name;
+          }
         }
 
         const insertRes = await pool.query(
           `
-          INSERT INTO blood_requests (hospital_id, blood_group, units_needed, urgency, patient_name, notes, location)
-          VALUES ($1, $2, $3, $4, $5, $6, ST_SetSRID(ST_MakePoint($7, $8), 4326))
+          INSERT INTO blood_requests (hospital_id, location_name, blood_group, units_needed, urgency, patient_name, notes, location)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, ST_SetSRID(ST_MakePoint($8, $9), 4326))
           RETURNING id, created_at;
         `,
-          [data.hospitalId, data.bloodGroup, data.unitsNeeded, data.urgency, data.patientName, data.notes || '', lon, lat]
+          [data.hospitalId || null, data.locationName || hospitalName, data.bloodGroup, data.unitsNeeded, data.urgency, data.patientName, data.notes || '', lon, lat]
         );
 
         if (insertRes.rows.length > 0) {

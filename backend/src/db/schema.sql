@@ -58,11 +58,12 @@ CREATE TABLE blood_stock (
     UNIQUE(hospital_id, blood_group)
 );
 
--- 6. Emergency Blood Requests
+-- 6. Emergency Blood Requests (Hospital or Independent Citizen P2P)
 CREATE TABLE blood_requests (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     requester_id UUID REFERENCES users(id) ON DELETE SET NULL,
-    hospital_id UUID NOT NULL REFERENCES hospitals(id) ON DELETE CASCADE,
+    hospital_id UUID REFERENCES hospitals(id) ON DELETE CASCADE,
+    location_name VARCHAR(255), -- For independent P2P clinic, home, or non-partner hospital
     blood_group VARCHAR(10) NOT NULL CHECK (blood_group IN ('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-')),
     units_needed INT NOT NULL DEFAULT 1 CHECK (units_needed > 0),
     urgency VARCHAR(20) NOT NULL DEFAULT 'normal' CHECK (urgency IN ('critical', 'urgent', 'normal')),
@@ -87,7 +88,18 @@ CREATE TABLE request_responses (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 8. Donation History
+-- 8. In-App Direct Chat Messages (P2P Donor <-> Requester)
+CREATE TABLE messages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    request_id UUID NOT NULL REFERENCES blood_requests(id) ON DELETE CASCADE,
+    sender_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    sender_name VARCHAR(255) NOT NULL,
+    message TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_messages_request ON messages(request_id);
+
+-- 9. Donation History
 CREATE TABLE donation_history (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     donor_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -99,7 +111,7 @@ CREATE TABLE donation_history (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 9. Donation Camps & Drives
+-- 10. Donation Camps & Drives
 CREATE TABLE donation_camps (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     title VARCHAR(255) NOT NULL,

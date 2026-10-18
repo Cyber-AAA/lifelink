@@ -207,17 +207,20 @@ Retrieve detailed status and timeline of a specific emergency request.
   ```
 
 #### `POST /api/requests`
-Create an emergency blood request and trigger the Smart Matching Engine.
+Create an emergency or peer-to-peer blood request and trigger the Smart Matching Engine.
 * **Auth:** Authenticated
 * **Request Body:**
   ```json
   {
-    "hospitalId": "hosp_central",
+    "hospitalId": "hosp_central", // Optional: leave null/omit for independent P2P citizen requests
+    "locationName": "Tokyo Central Station", // Optional: used for P2P requests without hospital
     "bloodGroup": "B+",
     "unitsNeeded": 2,
     "urgency": "critical",
     "patientName": "Sarah Jenkins",
-    "notes": "Surgery unit 4"
+    "notes": "Surgery unit 4",
+    "latitude": 35.6762, // Optional: for P2P requests without hospital
+    "longitude": 139.6503
   }
   ```
 * **Response (201 Created):**
@@ -390,6 +393,111 @@ Retrieve upcoming community donation drives and camps.
 
 ---
 
+### 6. P2P Donors Directory (`/api/donors`)
+
+#### `GET /api/donors`
+Retrieve peer-to-peer available donors directory with privacy-preserving masked names (e.g., `"Alex R."`) and optional distance calculation.
+* **Auth:** Public / Authenticated
+* **Query Parameters:**
+  - `bloodGroup` (optional): Filter by blood group (`A+`, `O-`, etc.)
+  - `lat` (optional): User latitude (float)
+  - `lng` (optional): User longitude (float)
+  - `radiusKm` (optional, default: 50): Search radius in kilometers
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "total": 3,
+    "data": [
+      {
+        "id": "usr_donor_1",
+        "name": "Alex R.",
+        "bloodGroup": "O-",
+        "isEligible": true,
+        "totalDonations": 5,
+        "responseScore": 96,
+        "lastDonationDate": "2026-05-10",
+        "distanceKm": 3.4
+      }
+    ]
+  }
+  ```
+
+#### `PUT /api/donors/availability`
+Toggle whether the authenticated donor appears in the public P2P donor listing directory.
+* **Auth:** Authenticated
+* **Request Body:**
+  ```json
+  {
+    "isAvailable": true
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "P2P listing availability updated successfully",
+    "data": {
+      "isAvailable": true
+    }
+  }
+  ```
+
+---
+
+### 7. In-App Direct Chat (`/api/chat`)
+
+Lightweight, real-time messaging tied to a specific blood request ID between requester and donors.
+
+#### `GET /api/chat/:requestId`
+Retrieve message history for a given blood request.
+* **Auth:** Authenticated
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "data": [
+      {
+        "id": "msg_001",
+        "requestId": "req_001",
+        "senderId": "usr_donor_1",
+        "senderName": "Alex Rivera",
+        "senderRole": "donor",
+        "message": "Hello, I am on my way to the station.",
+        "createdAt": "2026-10-18T16:00:00.000Z"
+      }
+    ]
+  }
+  ```
+
+#### `POST /api/chat/:requestId`
+Send a new message in the blood request chat room. Broadcasts to WebSocket subscribers automatically.
+* **Auth:** Authenticated
+* **Request Body:**
+  ```json
+  {
+    "message": "Thank you so much! We are waiting at Entrance B."
+  }
+  ```
+* **Response (201 Created):**
+  ```json
+  {
+    "success": true,
+    "message": "Message sent",
+    "data": {
+      "id": "msg_002",
+      "requestId": "req_001",
+      "senderId": "usr_requester_2",
+      "senderName": "Sarah Jenkins",
+      "senderRole": "requester",
+      "message": "Thank you so much! We are waiting at Entrance B.",
+      "createdAt": "2026-10-18T16:01:00.000Z"
+    }
+  }
+  ```
+
+---
+
 ## ⚡ WebSocket Real-Time Events (Socket.io)
 
 ### Connection
@@ -408,6 +516,24 @@ Retrieve upcoming community donation drives and camps.
      status: 'en_route' // 'accepted' | 'en_route' | 'arrived' | 'donated'
    });
    ```
+3. **Send In-App Chat Message (Real-Time):**
+   ```javascript
+   socket.emit('chat:send', {
+     requestId: 'req_001',
+     senderId: 'usr_donor_1',
+     senderName: 'Alex Rivera',
+     senderRole: 'donor',
+     message: 'I have arrived at the hospital entrance.'
+   });
+   ```
+4. **Typing Indicator:**
+   ```javascript
+   socket.emit('chat:typing', {
+     requestId: 'req_001',
+     userName: 'Alex Rivera',
+     isTyping: true
+   });
+   ```
 
 ### Server Broadcasts:
 - **`donor-status-changed`**: Broadcast to all room subscribers when any donor updates status.
@@ -416,5 +542,24 @@ Retrieve upcoming community donation drives and camps.
     "requestId": "req_001",
     "donorId": "donor_01",
     "status": "en_route"
+  }
+  ```
+- **`chat:message`**: Broadcast to all room subscribers when a new message is sent.
+  ```json
+  {
+    "id": "msg_003",
+    "requestId": "req_001",
+    "senderId": "usr_donor_1",
+    "senderName": "Alex Rivera",
+    "senderRole": "donor",
+    "message": "I have arrived at the hospital entrance.",
+    "createdAt": "2026-10-18T16:05:00.000Z"
+  }
+  ```
+- **`chat:typing`**: Broadcast to room participants when another user is typing.
+  ```json
+  {
+    "userName": "Alex Rivera",
+    "isTyping": true
   }
   ```
