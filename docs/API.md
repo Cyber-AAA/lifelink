@@ -398,48 +398,133 @@ Hospital staff scans the donor's QR code to verify and complete the donation.
 ### 4. Hospitals & Blood Banks (`/api/hospitals`)
 
 #### `GET /api/hospitals`
-List verified hospitals and registered blood banks.
+List verified hospitals and registered blood banks with live aggregated inventory, sorted by proximity to the user.
 * **Auth:** Public
+* **Query Parameters (optional):**
+  * `lon`, `lat` — User's GPS coordinates for PostGIS distance sorting.
+  * `bloodGroup` — e.g. `B%2B`, `O-`. When provided, only hospitals with `> 0` units of that blood group are returned.
 * **Response (200 OK):**
   ```json
   {
     "success": true,
+    "total": 2,
     "data": [
       {
-        "id": "hosp_central",
+        "id": "a0000000-0000-0000-0000-000000000001",
         "name": "City General Hospital",
         "licenseNumber": "HOSP-2024-001",
-        "address": "100 Healthcare Blvd, Metro City",
-        "isVerified": true,
+        "address": "100 Healthcare Blvd, Downtown",
         "contactPhone": "+1-555-0199",
-        "verifiedAt": "2026-01-15T00:00:00.000Z",
+        "isVerified": true,
+        "latitude": 31.5204,
+        "longitude": 74.3587,
+        "distanceKm": 1.2,
+        "createdAt": "2026-01-15T00:00:00.000Z",
         "stock": {
-          "A+": 12, "A-": 4, "B+": 8, "B-": 2,
-          "AB+": 5, "AB-": 1, "O+": 18, "O-": 3
+          "A+": 14, "A-": 3, "B+": 9, "B-": 2,
+          "AB+": 6, "AB-": 1, "O+": 18, "O-": 2
         }
       }
     ]
   }
   ```
 
-#### `GET /api/hospitals/:id/stock`
-Fetch current blood unit inventory for a hospital.
+#### `GET /api/hospitals/:id`
+Fetch single hospital profile, contact info, coordinates, and live blood inventory.
 * **Auth:** Public
 * **Response (200 OK):**
   ```json
   {
     "success": true,
     "data": {
-      "hospitalId": "hosp_central",
-      "hospitalName": "City General Hospital",
-      "stock": {
-        "A+": 12, "A-": 4, "B+": 8, "B-": 2,
-        "AB+": 5, "AB-": 1, "O+": 18, "O-": 3
-      },
-      "lastUpdated": "2026-10-15T06:00:00.000Z"
+      "id": "a0000000-0000-0000-0000-000000000001",
+      "name": "City General Hospital",
+      "licenseNumber": "HOSP-2024-001",
+      "address": "100 Healthcare Blvd, Downtown",
+      "contactPhone": "+1-555-0199",
+      "isVerified": true,
+      "latitude": 31.5204,
+      "longitude": 74.3587,
+      "stock": { "A+": 14, "B+": 9, "O+": 18, "O-": 2 }
     }
   }
   ```
+
+#### `GET /api/hospitals/:id/stock`
+Fetch current blood unit inventory for a specific hospital.
+* **Auth:** Public
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "hospitalId": "a0000000-0000-0000-0000-000000000001",
+      "hospitalName": "City General Hospital",
+      "stock": {
+        "A+": 14, "A-": 3, "B+": 9, "B-": 2,
+        "AB+": 6, "AB-": 1, "O+": 18, "O-": 2
+      },
+      "lastUpdated": "2026-10-18T18:00:00.000Z"
+    }
+  }
+  ```
+
+#### `PUT /api/hospitals/:id/stock`
+Update the unit inventory of a specific blood group for this hospital.
+* **Auth:** Required (`Bearer <token>`) — Hospital Admin / Staff
+* **Request Body:**
+  ```json
+  {
+    "bloodGroup": "O-",
+    "unitsAvailable": 5
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Blood stock updated: O- now has 5 units available.",
+    "data": {
+      "hospitalId": "a0000000-0000-0000-0000-000000000001",
+      "bloodGroup": "O-",
+      "unitsAvailable": 5,
+      "lastUpdated": "2026-10-18T18:05:00.000Z"
+    }
+  }
+  ```
+
+#### `POST /api/hospitals`
+Register/onboard a new hospital or authorized blood bank into LifeLink.
+* **Auth:** Public / Onboarding
+* **Request Body:**
+  ```json
+  {
+    "name": "Al-Razi Memorial Hospital",
+    "licenseNumber": "HOSP-PK-2026-09",
+    "address": "42 Gulberg Main Blvd, Lahore",
+    "contactPhone": "+923001234567",
+    "latitude": 31.5204,
+    "longitude": 74.3587
+  }
+  ```
+* **Response (201 Created):**
+  ```json
+  {
+    "success": true,
+    "message": "Hospital registered successfully and ready to manage blood stock",
+    "data": {
+      "id": "uuid",
+      "name": "Al-Razi Memorial Hospital",
+      "licenseNumber": "HOSP-PK-2026-09",
+      "address": "42 Gulberg Main Blvd, Lahore",
+      "contactPhone": "+923001234567",
+      "latitude": 31.5204,
+      "longitude": 74.3587,
+      "isVerified": true
+    }
+  }
+  ```
+
 
 ---
 

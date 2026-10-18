@@ -34,6 +34,10 @@ export interface Hospital {
   isVerified: boolean;
   contactPhone: string;
   verifiedAt: string | null;
+  latitude?: number;
+  longitude?: number;
+  distanceKm?: number;
+  stock?: Record<string, number>;
 }
 
 export interface BloodRequest {

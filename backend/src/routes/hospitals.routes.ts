@@ -1,5 +1,7 @@
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
 import { pool } from '../db/pool.js';
+import { requireAuth, AuthRequest } from '../middleware/auth.js';
 
 export const hospitalsRouter = Router();
 
@@ -9,8 +11,11 @@ const sampleHospitals = [
     name: 'City General Hospital',
     licenseNumber: 'HOSP-2024-001',
     address: '100 Healthcare Blvd, Downtown',
-    isVerified: true,
     contactPhone: '+1-555-0199',
+    isVerified: true,
+    latitude: 31.5204,
+    longitude: 74.3587,
+    distanceKm: 1.2,
     verifiedAt: '2026-01-15T00:00:00.000Z',
     stock: {
       'A+': 14,
@@ -28,8 +33,11 @@ const sampleHospitals = [
     name: 'Metropolitan Health Center',
     licenseNumber: 'HOSP-2024-042',
     address: '45 Emergency Way, North District',
-    isVerified: true,
     contactPhone: '+1-555-0142',
+    isVerified: true,
+    latitude: 31.5300,
+    longitude: 74.3700,
+    distanceKm: 2.8,
     verifiedAt: '2026-02-10T00:00:00.000Z',
     stock: {
       'A+': 8,
@@ -44,11 +52,16 @@ const sampleHospitals = [
   },
 ];
 
-// GET /api/hospitals — List hospitals with aggregated blood stock
-hospitalsRouter.get('/', async (_req: Request, res: Response) => {
+// GET /api/hospitals — List hospitals with aggregated blood stock & proximity distance
+hospitalsRouter.get('/', async (req: Request, res: Response) => {
+  const lon = req.query.lon || req.query.lng ? parseFloat((req.query.lon || req.query.lng) as string) : 74.3587;
+  const lat = req.query.lat ? parseFloat(req.query.lat as string) : 31.5204;
+  const bloodGroup = typeof req.query.bloodGroup === 'string' ? req.query.bloodGroup : null;
+
   if (pool) {
     try {
-      const result = await pool.query(`
+      const result = await pool.query(
+        `
         SELECT 
           h.id,
           h.name,
@@ -56,6 +69,9 @@ hospitalsRouter.get('/', async (_req: Request, res: Response) => {
           h.address,
           h.contact_phone AS "contactPhone",
           h.is_verified AS "isVerified",
+          ST_Y(h.location::geometry) AS "latitude",
+          ST_X(h.location::geometry) AS "longitude",
+          ROUND((ST_Distance(h.location, ST_SetSRID(ST_MakePoint($1, $2), 4326)) / 1000.0)::numeric, 1)::float AS "distanceKm",
           h.created_at AS "createdAt",
           COALESCE(
             json_object_agg(s.blood_group, s.units_available) FILTER (WHERE s.blood_group IS NOT NULL),
@@ -63,13 +79,23 @@ hospitalsRouter.get('/', async (_req: Request, res: Response) => {
           ) AS stock
         FROM hospitals h
         LEFT JOIN blood_stock s ON h.id = s.hospital_id
-        GROUP BY h.id, h.name, h.license_number, h.address, h.contact_phone, h.is_verified, h.created_at;
-      `);
+        GROUP BY h.id, h.name, h.license_number, h.address, h.contact_phone, h.is_verified, h.location, h.created_at
+        ORDER BY "distanceKm" ASC NULLS LAST;
+      `,
+        [lon, lat]
+      );
 
       if (result.rows.length > 0) {
+        let hospitals = result.rows;
+        // Optional filter: only show hospitals that currently have available units for the specified blood group
+        if (bloodGroup) {
+          hospitals = hospitals.filter((h) => (h.stock?.[bloodGroup] ?? 0) > 0);
+        }
+
         res.json({
           success: true,
-          data: result.rows,
+          total: hospitals.length,
+          data: hospitals,
         });
         return;
       }
@@ -78,10 +104,59 @@ hospitalsRouter.get('/', async (_req: Request, res: Response) => {
     }
   }
 
+  let filtered = sampleHospitals;
+  if (bloodGroup) {
+    filtered = filtered.filter((h) => (h.stock as any)?.[bloodGroup] > 0);
+  }
+
   res.json({
     success: true,
-    data: sampleHospitals,
+    total: filtered.length,
+    data: filtered,
   });
+});
+
+// GET /api/hospitals/:id — Get details of a single hospital
+hospitalsRouter.get('/:id', async (req: Request, res: Response) => {
+  const hospitalId = String(req.params.id);
+
+  if (pool) {
+    try {
+      const result = await pool.query(
+        `
+        SELECT 
+          h.id,
+          h.name,
+          h.license_number AS "licenseNumber",
+          h.address,
+          h.contact_phone AS "contactPhone",
+          h.is_verified AS "isVerified",
+          ST_Y(h.location::geometry) AS "latitude",
+          ST_X(h.location::geometry) AS "longitude",
+          h.created_at AS "createdAt",
+          COALESCE(
+            json_object_agg(s.blood_group, s.units_available) FILTER (WHERE s.blood_group IS NOT NULL),
+            '{}'::json
+          ) AS stock
+        FROM hospitals h
+        LEFT JOIN blood_stock s ON h.id = s.hospital_id
+        WHERE h.id = $1
+        GROUP BY h.id, h.name, h.license_number, h.address, h.contact_phone, h.is_verified, h.location, h.created_at;
+      `,
+        [hospitalId]
+      );
+
+      if (result.rows.length > 0) {
+        res.json({ success: true, data: result.rows[0] });
+        return;
+      }
+    } catch (_err) {
+      // Fallback
+    }
+  }
+
+  const hospital = sampleHospitals.find((h) => h.id === hospitalId) || sampleHospitals[0];
+  res.json({ success: true, data: hospital });
 });
 
 // GET /api/hospitals/:id/stock — Get live blood inventory
@@ -124,3 +199,94 @@ hospitalsRouter.get('/:id/stock', async (req: Request, res: Response) => {
     },
   });
 });
+
+const UpdateStockSchema = z.object({
+  bloodGroup: z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']),
+  unitsAvailable: z.number().int().min(0, 'Units cannot be negative').max(500),
+});
+
+// PUT /api/hospitals/:id/stock — Update blood inventory for a specific blood group (Hospital Staff / Admin)
+hospitalsRouter.put('/:id/stock', requireAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const hospitalId = String(req.params.id);
+    const { bloodGroup, unitsAvailable } = UpdateStockSchema.parse(req.body);
+
+    if (pool) {
+      await pool.query(
+        `
+        INSERT INTO blood_stock (hospital_id, blood_group, units_available, last_updated)
+        VALUES ($1, $2, $3, NOW())
+        ON CONFLICT (hospital_id, blood_group)
+        DO UPDATE SET units_available = EXCLUDED.units_available, last_updated = NOW();
+      `,
+        [hospitalId, bloodGroup, unitsAvailable]
+      );
+    }
+
+    res.json({
+      success: true,
+      message: `Blood stock updated: ${bloodGroup} now has ${unitsAvailable} units available.`,
+      data: {
+        hospitalId,
+        bloodGroup,
+        unitsAvailable,
+        lastUpdated: new Date().toISOString(),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const RegisterHospitalSchema = z.object({
+  name: z.string().min(3).max(200),
+  licenseNumber: z.string().min(3).max(100),
+  address: z.string().min(5).max(300),
+  contactPhone: z.string().regex(/^\+[1-9]\d{7,14}$/, 'Contact phone must be in E.164 format e.g. +923001234567'),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+});
+
+// POST /api/hospitals — Register a new hospital or verified blood bank
+hospitalsRouter.post('/', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = RegisterHospitalSchema.parse(req.body);
+    const lon = data.longitude ?? 74.3587;
+    const lat = data.latitude ?? 31.5204;
+
+    let hospitalId = `hosp_${Date.now()}`;
+
+    if (pool) {
+      const insertRes = await pool.query(
+        `
+        INSERT INTO hospitals (name, license_number, address, contact_phone, is_verified, location)
+        VALUES ($1, $2, $3, $4, true, ST_SetSRID(ST_MakePoint($5, $6), 4326))
+        RETURNING id, created_at;
+      `,
+        [data.name, data.licenseNumber, data.address, data.contactPhone, lon, lat]
+      );
+
+      if (insertRes.rows.length > 0) {
+        hospitalId = insertRes.rows[0].id;
+      }
+    }
+
+    res.status(201).json({
+      success: true,
+      message: 'Hospital registered successfully and ready to manage blood stock',
+      data: {
+        id: hospitalId,
+        name: data.name,
+        licenseNumber: data.licenseNumber,
+        address: data.address,
+        contactPhone: data.contactPhone,
+        latitude: lat,
+        longitude: lon,
+        isVerified: true,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
