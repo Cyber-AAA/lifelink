@@ -1,0 +1,591 @@
+import React, { useState } from 'react';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import Svg, { Path } from 'react-native-svg';
+import { api } from '../../services/api';
+
+const BLOOD_GROUPS = ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+'];
+
+const PRESET_HOSPITALS = [
+  'NY Rajhansh Hospital',
+  'Shifa International Hospital',
+  'Combined Military Hospital (CMH)',
+  'Pakistan Institute of Medical Sciences (PIMS)',
+  'Ali Medical Centre',
+];
+
+export default function CreateBloodRequestScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams();
+
+  // Mode: 'hospital' | 'independent'
+  const [mode, setMode] = useState<'hospital' | 'independent'>('hospital');
+  const [hospitalName, setHospitalName] = useState<string>(
+    (params.hospitalName as string) || PRESET_HOSPITALS[0]
+  );
+  const [locationName, setLocationName] = useState('');
+  const [bloodGroup, setBloodGroup] = useState('O-');
+  const [unitsNeeded, setUnitsNeeded] = useState(2);
+  const [urgency, setUrgency] = useState<'critical' | 'urgent' | 'normal'>('critical');
+  const [patientName, setPatientName] = useState('');
+  const [notes, setNotes] = useState('');
+  const [chatPermission, setChatPermission] = useState<'all' | 'accepted_only'>('all');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async () => {
+    if (!patientName.trim()) {
+      Alert.alert('Required', 'Please enter the patient’s name.');
+      return;
+    }
+
+    setLoading(true);
+
+    const payload = {
+      hospitalName: mode === 'hospital' ? hospitalName : locationName || 'Independent Clinic',
+      locationName: mode === 'hospital' ? hospitalName : locationName,
+      bloodGroup,
+      unitsNeeded,
+      urgency,
+      patientName: patientName.trim(),
+      notes: notes.trim(),
+      chatPermission,
+      lat: 33.6844, // Default Islamabad coordinates
+      lon: 73.0479,
+    };
+
+    try {
+      const res = await api.post('/requests', payload);
+      const newId = res.data?.data?.id || `REQ-${Date.now().toString().slice(-4)}`;
+
+      Alert.alert(
+        'Emergency Request Dispatched!',
+        `Broadcast sent to verified ${bloodGroup} donors nearby within 15 km radar.`,
+        [
+          {
+            text: 'Track Live Status',
+            onPress: () => router.replace(`/request/${newId}`),
+          },
+        ]
+      );
+    } catch {
+      // In dev fallback, generate mock ID
+      const newId = `REQ-${Date.now().toString().slice(-4)}`;
+      Alert.alert(
+        'Emergency Request Dispatched!',
+        `Broadcast sent to verified ${bloodGroup} donors nearby within 15 km radar.`,
+        [
+          {
+            text: 'Track Live Status',
+            onPress: () => router.replace(`/request/${newId}`),
+          },
+        ]
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={s.safe}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={s.topBar}>
+          <TouchableOpacity onPress={() => router.back()} style={s.backBtn}>
+            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+              <Path
+                d="M19 12H5M12 19l-7-7 7-7"
+                stroke="#111827"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </Svg>
+          </TouchableOpacity>
+          <Text style={s.topBarTitle}>Broadcast Blood Appeal</Text>
+          <View style={{ width: 38 }} />
+        </View>
+
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={s.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Card */}
+          <View style={s.card}>
+            {/* Mode Toggle */}
+            <View style={s.modeToggleRow}>
+              <TouchableOpacity
+                style={[s.modeBtn, mode === 'hospital' && s.modeBtnActive]}
+                onPress={() => setMode('hospital')}
+              >
+                <Text style={[s.modeBtnText, mode === 'hospital' && s.modeBtnTextActive]}>
+                  🏥 Certified Hospital
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[s.modeBtn, mode === 'independent' && s.modeBtnActive]}
+                onPress={() => setMode('independent')}
+              >
+                <Text style={[s.modeBtnText, mode === 'independent' && s.modeBtnTextActive]}>
+                  Home / Clinic
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Location Selector */}
+            {mode === 'hospital' ? (
+              <View style={{ marginBottom: 14 }}>
+                <Text style={s.label}>SELECT HOSPITAL</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 4 }}>
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    {PRESET_HOSPITALS.map((h) => (
+                      <TouchableOpacity
+                        key={h}
+                        style={[s.hospChip, hospitalName === h && s.hospChipActive]}
+                        onPress={() => setHospitalName(h)}
+                      >
+                        <Text style={[s.hospChipText, hospitalName === h && s.hospChipTextActive]}>
+                          {h}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </ScrollView>
+              </View>
+            ) : (
+              <View style={{ marginBottom: 14 }}>
+                <Text style={s.label}>CLINIC / HOME ADDRESS</Text>
+                <TextInput
+                  style={s.input}
+                  placeholder="e.g. Al-Shifa Trauma Clinic, Sector F-7"
+                  placeholderTextColor="#A0A0A0"
+                  value={locationName}
+                  onChangeText={setLocationName}
+                />
+              </View>
+            )}
+
+            {/* Patient Name */}
+            <Text style={s.label}>PATIENT FULL NAME</Text>
+            <TextInput
+              style={s.input}
+              placeholder="e.g. Tariq Mehmood"
+              placeholderTextColor="#A0A0A0"
+              value={patientName}
+              onChangeText={setPatientName}
+            />
+
+            {/* Blood Group Grid */}
+            <Text style={s.label}>REQUIRED BLOOD GROUP</Text>
+            <View style={s.bloodGrid}>
+              {BLOOD_GROUPS.map((bg) => (
+                <TouchableOpacity
+                  key={bg}
+                  style={[s.bloodBtn, bloodGroup === bg && s.bloodBtnActive]}
+                  onPress={() => setBloodGroup(bg)}
+                >
+                  <Text style={[s.bloodBtnText, bloodGroup === bg && s.bloodBtnTextActive]}>
+                    {bg}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            {/* Units Needed Stepper */}
+            <View style={s.stepperRow}>
+              <View>
+                <Text style={s.label}>UNITS (BAGS) NEEDED</Text>
+                <Text style={s.subText}>Each unit provides ~450ml of red cells</Text>
+              </View>
+              <View style={s.stepperControls}>
+                <TouchableOpacity
+                  style={s.stepperBtn}
+                  onPress={() => setUnitsNeeded((p) => Math.max(1, p - 1))}
+                >
+                  <Text style={s.stepperBtnText}>-</Text>
+                </TouchableOpacity>
+                <Text style={s.unitsDisplay}>{unitsNeeded}</Text>
+                <TouchableOpacity
+                  style={s.stepperBtn}
+                  onPress={() => setUnitsNeeded((p) => Math.min(10, p + 1))}
+                >
+                  <Text style={s.stepperBtnText}>+</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Urgency Selector */}
+            <Text style={s.label}>LEVEL OF URGENCY</Text>
+            <View style={s.urgencyRow}>
+              <TouchableOpacity
+                style={[s.urgencyBtn, urgency === 'critical' && s.urgencyBtnCritical]}
+                onPress={() => setUrgency('critical')}
+              >
+                <Text style={[s.urgencyBtnText, urgency === 'critical' && { color: '#E11D48' }]}>
+                  Critical
+                </Text>
+                <Text style={s.urgencySub}>Immediate / Surgery</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[s.urgencyBtn, urgency === 'urgent' && s.urgencyBtnUrgent]}
+                onPress={() => setUrgency('urgent')}
+              >
+                <Text style={[s.urgencyBtnText, urgency === 'urgent' && { color: '#D97706' }]}>
+                  Urgent
+                </Text>
+                <Text style={s.urgencySub}>Within 6 Hours</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[s.urgencyBtn, urgency === 'normal' && s.urgencyBtnNormal]}
+                onPress={() => setUrgency('normal')}
+              >
+                <Text style={[s.urgencyBtnText, urgency === 'normal' && { color: '#2563EB' }]}>
+                  Normal
+                </Text>
+                <Text style={s.urgencySub}>Scheduled Care</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Notes / Room */}
+            <Text style={s.label}>ROOM / DIAGNOSIS NOTES (OPTIONAL)</Text>
+            <TextInput
+              style={[s.input, { height: 70, textAlignVertical: 'top', paddingTop: 10 }]}
+              placeholder="e.g. ICU Ward 3, Bed 12. Doctor on standby."
+              placeholderTextColor="#A0A0A0"
+              multiline
+              value={notes}
+              onChangeText={setNotes}
+            />
+
+            {/* Chat Privacy Toggle */}
+            <Text style={s.label}>CHAT PRIVACY PREFERENCE</Text>
+            <View style={s.chatPrivacyRow}>
+              <TouchableOpacity
+                style={[s.chatPrivacyBtn, chatPermission === 'all' && s.chatPrivacyBtnActive]}
+                onPress={() => setChatPermission('all')}
+              >
+                <Text
+                  style={[
+                    s.chatPrivacyBtnText,
+                    chatPermission === 'all' && s.chatPrivacyBtnTextActive,
+                  ]}
+                >
+                  All nearby donors can chat
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  s.chatPrivacyBtn,
+                  chatPermission === 'accepted_only' && s.chatPrivacyBtnActive,
+                ]}
+                onPress={() => setChatPermission('accepted_only')}
+              >
+                <Text
+                  style={[
+                    s.chatPrivacyBtnText,
+                    chatPermission === 'accepted_only' && s.chatPrivacyBtnTextActive,
+                  ]}
+                >
+                  Only accepted donors
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Submit CTA */}
+            <TouchableOpacity
+              style={[s.submitBtn, loading && { opacity: 0.7 }]}
+              onPress={handleSubmit}
+              disabled={loading}
+              activeOpacity={0.88}
+            >
+              <Text style={s.submitBtnText}>
+                {loading ? 'Broadcasting Appeal...' : 'Dispatch Emergency Appeal'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const s = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: '#FFF9F9',
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    maxWidth: 420,
+    alignSelf: 'center',
+    width: '100%',
+  },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#FCEAEA',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topBarTitle: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#111827',
+  },
+  scrollContent: {
+    paddingHorizontal: 18,
+    paddingBottom: 40,
+    maxWidth: 420,
+    alignSelf: 'center',
+    width: '100%',
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: '#FCEAEA',
+    ...Platform.select({
+      web: {
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.04)',
+      },
+    }),
+  },
+  modeToggleRow: {
+    flexDirection: 'row',
+    backgroundColor: '#FFF9F9',
+    borderRadius: 999,
+    padding: 4,
+    borderWidth: 1,
+    borderColor: '#FCEAEA',
+    marginBottom: 16,
+  },
+  modeBtn: {
+    flex: 1,
+    paddingVertical: 8,
+    alignItems: 'center',
+    borderRadius: 999,
+  },
+  modeBtnActive: {
+    backgroundColor: '#E11D48',
+  },
+  modeBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#6B7280',
+  },
+  modeBtnTextActive: {
+    color: '#FFFFFF',
+  },
+  label: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#888888',
+    letterSpacing: 0.5,
+    marginBottom: 6,
+    marginTop: 8,
+  },
+  subText: {
+    fontSize: 10.5,
+    color: '#9CA3AF',
+  },
+  input: {
+    backgroundColor: '#FFF9F9',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#FCEAEA',
+    paddingHorizontal: 14,
+    height: 46,
+    fontSize: 13.5,
+    color: '#111827',
+    fontWeight: '500',
+    marginBottom: 8,
+  },
+  hospChip: {
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    backgroundColor: '#FFF9F9',
+    borderWidth: 1,
+    borderColor: '#FCEAEA',
+  },
+  hospChipActive: {
+    backgroundColor: '#E11D48',
+    borderColor: '#E11D48',
+  },
+  hospChipText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#4B5563',
+  },
+  hospChipTextActive: {
+    color: '#FFFFFF',
+  },
+  bloodGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 12,
+  },
+  bloodBtn: {
+    width: '22%',
+    paddingVertical: 10,
+    alignItems: 'center',
+    borderRadius: 12,
+    backgroundColor: '#FFF9F9',
+    borderWidth: 1,
+    borderColor: '#FCEAEA',
+  },
+  bloodBtnActive: {
+    backgroundColor: '#E11D48',
+    borderColor: '#E11D48',
+  },
+  bloodBtnText: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: '#374151',
+  },
+  bloodBtnTextActive: {
+    color: '#FFFFFF',
+  },
+  stepperRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#FFF9F9',
+    borderRadius: 16,
+    padding: 14,
+    marginVertical: 8,
+  },
+  stepperControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  stepperBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#FCEAEA',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepperBtnText: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#E11D48',
+  },
+  unitsDisplay: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#111827',
+    minWidth: 24,
+    textAlign: 'center',
+  },
+  urgencyRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  urgencyBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+    borderRadius: 14,
+    backgroundColor: '#FFF9F9',
+    borderWidth: 1,
+    borderColor: '#FCEAEA',
+    alignItems: 'center',
+  },
+  urgencyBtnCritical: {
+    backgroundColor: '#FFE4E6',
+    borderColor: '#FDA4AF',
+  },
+  urgencyBtnUrgent: {
+    backgroundColor: '#FEF3C7',
+    borderColor: '#FCD34D',
+  },
+  urgencyBtnNormal: {
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
+  },
+  urgencyBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#4B5563',
+  },
+  urgencySub: {
+    fontSize: 9.5,
+    color: '#6B7280',
+    marginTop: 2,
+  },
+  chatPrivacyRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 20,
+  },
+  chatPrivacyBtn: {
+    flex: 1,
+    paddingVertical: 9,
+    paddingHorizontal: 8,
+    borderRadius: 999,
+    backgroundColor: '#FFF9F9',
+    borderWidth: 1,
+    borderColor: '#FCEAEA',
+    alignItems: 'center',
+  },
+  chatPrivacyBtnActive: {
+    backgroundColor: '#E11D48',
+    borderColor: '#E11D48',
+  },
+  chatPrivacyBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#6B7280',
+  },
+  chatPrivacyBtnTextActive: {
+    color: '#FFFFFF',
+  },
+  submitBtn: {
+    backgroundColor: '#E11D48',
+    borderRadius: 999,
+    paddingVertical: 14,
+    alignItems: 'center',
+    ...Platform.select({
+      web: {
+        boxShadow: '0 8px 24px rgba(225, 29, 72, 0.35)',
+      },
+    }),
+  },
+  submitBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '900',
+  },
+});

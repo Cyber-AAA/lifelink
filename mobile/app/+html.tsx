@@ -7,13 +7,13 @@ export default function Root({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 
-        {/* Google Font: Plus Jakarta Sans */}
+        {/* Lufga-Style Geometric Display & Body Fonts: Plus Jakarta Sans & Outfit */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap"
           rel="stylesheet"
         />
 
@@ -25,26 +25,68 @@ export default function Root({ children }: { children: ReactNode }) {
               html, body {
                 margin: 0;
                 padding: 0;
+                width: 100%;
                 min-height: 100%;
-                font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+                background-color: #FFF9F9;
+                font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
                 -webkit-font-smoothing: antialiased;
                 -moz-osx-font-smoothing: grayscale;
-                background-color: #FFF1F2;
                 overflow-x: hidden;
-                overflow-y: auto !important;
               }
+
               #root {
                 display: flex;
+                width: 100%;
                 min-height: 100%;
                 flex-direction: column;
-                overflow-y: auto !important;
+                background-color: #FFF9F9;
               }
+
+              /* Full fluid width on mobile screens */
+              @media (max-width: 500px) {
+                #root {
+                  width: 100vw !important;
+                  max-width: 100vw !important;
+                  margin: 0 !important;
+                  padding: 0 !important;
+                }
+              }
+
+              /* Desktop view frame */
+              @media (min-width: 501px) {
+                body {
+                  background-color: #F0E4E4;
+                }
+                #root {
+                  align-items: center;
+                  justify-content: flex-start;
+                  padding: 20px 0;
+                  background-color: #F0E4E4;
+                }
+                #root > div {
+                  width: 100% !important;
+                  max-width: 420px !important;
+                  min-height: 90vh !important;
+                  background-color: #FFF9F9 !important;
+                  border-radius: 36px !important;
+                  box-shadow: 0 25px 60px rgba(225, 29, 72, 0.12) !important;
+                  overflow-x: hidden !important;
+                  overflow-y: auto !important;
+                  border: 1.5px solid #ECD6D6 !important;
+                }
+              }
+
               * {
                 box-sizing: border-box;
-                font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+                font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
               }
-              input {
-                font-family: inherit !important;
+
+              h1, h2, h3, .brand-title {
+                font-family: 'Outfit', sans-serif !important;
+              }
+
+              input, button, select, textarea {
+                font-family: 'Plus Jakarta Sans', sans-serif !important;
               }
               input:focus {
                 outline: none !important;
