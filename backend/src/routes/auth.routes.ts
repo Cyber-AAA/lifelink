@@ -159,7 +159,7 @@ authRouter.post('/otp/verify', async (req: Request, res: Response, next: NextFun
     delete otpStore[phone];
 
     const token = jwt.sign(
-      { phone, role: 'donor', bloodGroup: 'O+' },
+      { id: `phone:${phone}`, phone, role: 'donor', bloodGroup: 'O+' },
       config.jwtSecret,
       { expiresIn: '30d' }
     );

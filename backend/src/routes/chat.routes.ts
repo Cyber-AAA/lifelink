@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { pool } from '../db/pool.js';
 import { socketService } from '../services/socketService.js';
 import { canUserChatOnRequest } from '../services/chatPermissionService.js';
+import { requireAuth, AuthRequest } from '../middleware/auth.js';
 
 export const chatRouter = Router();
 
@@ -62,12 +63,14 @@ chatRouter.get('/:requestId', async (req: Request, res: Response) => {
 });
 
 // POST /api/chat/:requestId — Send a message (persists & broadcasts via WebSocket)
-chatRouter.post('/:requestId', async (req: Request, res: Response, next: NextFunction) => {
+// Requires authentication — sender identity comes from verified JWT
+chatRouter.post('/:requestId', requireAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const requestId = String(req.params.requestId);
     const parsed = SendMessageSchema.parse(req.body);
-    const senderId = parsed.senderId || (req as any).user?.id || 'usr_anonymous';
-    const senderName = parsed.senderName || (req as any).user?.name || 'LifeLink Member';
+    // Prefer JWT identity over body fields — prevents sender ID spoofing
+    const senderId = req.user?.id || parsed.senderId || 'usr_anonymous';
+    const senderName = parsed.senderName || req.user?.id || 'LifeLink Member';
     const message = parsed.message;
     const dbSenderId = isUuid(senderId) ? senderId : null;
 

@@ -88,7 +88,8 @@ CREATE TABLE request_responses (
     donation_confirmed BOOLEAN DEFAULT false,
     responded_at TIMESTAMPTZ,
     confirmed_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ DEFAULT NOW()
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(request_id, donor_id) -- Prevents duplicate responses; enables ON CONFLICT UPSERT
 );
 
 -- 8. In-App Direct Chat Messages (P2P Donor <-> Requester)

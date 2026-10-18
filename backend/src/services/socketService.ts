@@ -59,7 +59,10 @@ class SocketService {
             return;
           }
 
-          const msgObj = {
+          const isUuid = (val?: string) =>
+            typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+
+          const msgObj: Record<string, any> = {
             id: `msg_${Date.now()}`,
             requestId: payload.requestId,
             senderId: payload.senderId,
@@ -67,6 +70,27 @@ class SocketService {
             message: payload.message,
             createdAt: new Date().toISOString(),
           };
+
+          // Persist message to DB so chat history survives reconnects
+          const { pool } = await import('../db/pool.js');
+          if (pool && isUuid(payload.requestId)) {
+            try {
+              const dbSenderId = isUuid(payload.senderId) ? payload.senderId : null;
+              const insertRes = await pool.query(
+                `INSERT INTO messages (request_id, sender_id, sender_name, message)
+                 VALUES ($1, $2, $3, $4)
+                 RETURNING id, created_at;`,
+                [payload.requestId, dbSenderId, payload.senderName, payload.message]
+              );
+              if (insertRes.rows.length > 0) {
+                msgObj.id = insertRes.rows[0].id;
+                msgObj.createdAt = insertRes.rows[0].created_at;
+              }
+            } catch (err: any) {
+              console.warn('⚠️ Could not persist socket chat message to DB:', err.message);
+            }
+          }
+
           this.notifyRequestRoom(payload.requestId, 'chat:message', msgObj);
         }
       });

@@ -71,15 +71,17 @@ requestsRouter.get('/', async (_req: Request, res: Response) => {
           r.requester_id AS "requesterId",
           r.hospital_id AS "hospitalId",
           h.name AS "hospitalName",
+          r.location_name AS "locationName",
           r.blood_group AS "bloodGroup",
           r.units_needed AS "unitsNeeded",
           r.urgency,
           r.status,
           r.patient_name AS "patientName",
           r.notes,
+          r.chat_permission AS "chatPermission",
           r.created_at AS "createdAt"
         FROM blood_requests r
-        JOIN hospitals h ON r.hospital_id = h.id
+        LEFT JOIN hospitals h ON r.hospital_id = h.id
         ORDER BY r.created_at DESC
         LIMIT 20;
       `);
@@ -115,15 +117,17 @@ requestsRouter.get('/:id', async (req: Request, res: Response) => {
           r.requester_id AS "requesterId",
           r.hospital_id AS "hospitalId",
           h.name AS "hospitalName",
+          r.location_name AS "locationName",
           r.blood_group AS "bloodGroup",
           r.units_needed AS "unitsNeeded",
           r.urgency,
           r.status,
           r.patient_name AS "patientName",
           r.notes,
+          r.chat_permission AS "chatPermission",
           r.created_at AS "createdAt"
         FROM blood_requests r
-        JOIN hospitals h ON r.hospital_id = h.id
+        LEFT JOIN hospitals h ON r.hospital_id = h.id
         WHERE r.id = $1;
       `,
         [req.params.id]
@@ -261,12 +265,16 @@ requestsRouter.post('/:id/respond', async (req: Request, res: Response) => {
 
   if (pool && status === 'accepted') {
     try {
-      // 1. Update/Insert into request_responses
+      // 1. Upsert into request_responses — avoid duplicate rows per donor+request
       await pool.query(
         `
         INSERT INTO request_responses (request_id, donor_id, status, qr_confirmation_code, responded_at)
         VALUES ($1, $2, $3, $4, NOW())
-        ON CONFLICT (id) DO NOTHING;
+        ON CONFLICT (request_id, donor_id)
+        DO UPDATE SET
+          status = EXCLUDED.status,
+          qr_confirmation_code = EXCLUDED.qr_confirmation_code,
+          responded_at = NOW();
       `,
         [requestId, donorId, status, qrCode]
       );

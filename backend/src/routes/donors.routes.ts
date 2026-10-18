@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { pool } from '../db/pool.js';
+import { requireAuth, AuthRequest } from '../middleware/auth.js';
 
 export const donorsRouter = Router();
 
@@ -121,12 +122,14 @@ const ToggleAvailabilitySchema = z.object({
   isAvailable: z.boolean().optional(),
 });
 
-// PUT /api/donors/availability — Donor toggles P2P availability status
-donorsRouter.put('/availability', async (req: Request, res: Response, next: NextFunction) => {
+// PUT /api/donors/availability — Donor toggles their own P2P availability status
+// Requires authentication — can only update your own availability
+donorsRouter.put('/availability', requireAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const parsed = ToggleAvailabilitySchema.parse(req.body);
     const isAvailable = parsed.isAvailableP2P ?? parsed.isAvailable ?? true;
-    const donorId = parsed.donorId || 'b0000000-0000-0000-0000-000000000001';
+    // Use authenticated user's ID — never trust a client-supplied donorId
+    const donorId = req.user!.id;
 
     if (pool) {
       await pool.query('UPDATE users SET is_available_p2p = $1 WHERE id = $2', [isAvailable, donorId]);
@@ -147,11 +150,13 @@ const UpdateDonorChatPermissionSchema = z.object({
   chatPermission: z.enum(['all', 'accepted_only']),
 });
 
-// PUT /api/donors/chat-permission — Donor sets communication preference ('all' or 'accepted_only')
-donorsRouter.put('/chat-permission', async (req: Request, res: Response, next: NextFunction) => {
+// PUT /api/donors/chat-permission — Donor sets their own communication preference
+// Requires authentication — can only update your own preference
+donorsRouter.put('/chat-permission', requireAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const parsed = UpdateDonorChatPermissionSchema.parse(req.body);
-    const donorId = parsed.donorId || 'b0000000-0000-0000-0000-000000000001';
+    // Use authenticated user's ID — never trust a client-supplied donorId
+    const donorId = req.user!.id;
     const { chatPermission } = parsed;
 
     if (pool) {
