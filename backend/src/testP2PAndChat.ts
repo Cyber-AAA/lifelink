@@ -64,6 +64,7 @@ async function testP2PAndChat() {
         urgency: 'urgent',
         patientName: 'K. Tanaka',
         notes: 'Direct citizen request for urgent scheduled transfusion',
+        chatPermission: 'all',
         latitude: 35.6895,
         longitude: 139.6917,
       }),
@@ -144,11 +145,83 @@ async function testP2PAndChat() {
     const historyData: any = await historyRes.json();
     console.log(`✅ [Test 5 Success] Retrieved ${historyData.data.length} messages in chat history:`);
     historyData.data.forEach((m: any, idx: number) => {
-      console.log(`   [${idx + 1}] ${m.senderName} (${m.senderRole}): "${m.message}"`);
+      console.log(`   [${idx + 1}] ${m.senderName}: "${m.message}"`);
     });
 
+    // 6. Test Chat Permission ('all' vs 'accepted_only')
+    console.log('\n🔒 [Test 6] Testing Chat Permission Controls (Enable text by all vs only after accepted)...');
+    
+    // A. Donor updates default chat permission
+    const donorPermRes = await fetch(`${API_BASE}/donors/chat-permission`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        donorId: 'b0000000-0000-0000-0000-000000000001',
+        chatPermission: 'accepted_only',
+      }),
+    });
+    const donorPermData: any = await donorPermRes.json();
+    console.log(`✅ [Test 6A Success] Donor profile permission updated: ${donorPermData.data.chatPermission}`);
+
+    // B. Requester restricts blood request chat to 'accepted_only'
+    const patchReqPermRes = await fetch(`${API_BASE}/requests/${requestId}/chat-permission`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chatPermission: 'accepted_only' }),
+    });
+    const patchReqPermData: any = await patchReqPermRes.json();
+    console.log(`✅ [Test 6B Success] Request chat permission changed to: ${patchReqPermData.data.chatPermission}`);
+
+    // C. Unaccepted donor attempts to send message -> Should be BLOCKED (403 Forbidden)
+    const blockedDonorId = 'b0000000-0000-0000-0000-000000000002';
+    const blockedSendRes = await fetch(`${API_BASE}/chat/${requestId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        senderId: blockedDonorId,
+        senderName: 'Unaccepted Donor',
+        message: 'Can I chat without accepting?',
+      }),
+    });
+    const blockedSendData: any = await blockedSendRes.json();
+    if (blockedSendRes.status === 403) {
+      console.log(`✅ [Test 6C Success] Unaccepted donor successfully BLOCKED (HTTP 403 Forbidden): "${blockedSendData.message}"`);
+    } else {
+      throw new Error(`Expected 403 Forbidden, got ${blockedSendRes.status}: ${JSON.stringify(blockedSendData)}`);
+    }
+
+    // D. Donor accepts the request
+    console.log(`📲 Donor ${blockedDonorId} accepts the request dispatch...`);
+    const respondRes = await fetch(`${API_BASE}/requests/${requestId}/respond`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        donorId: blockedDonorId,
+        status: 'accepted',
+      }),
+    });
+    await respondRes.json();
+    console.log(`✅ Donor ${blockedDonorId} accepted!`);
+
+    // E. Now accepted donor sends message -> Should SUCCEED (201 Created)
+    const allowedSendRes = await fetch(`${API_BASE}/chat/${requestId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        senderId: blockedDonorId,
+        senderName: 'Accepted Donor Maria',
+        message: 'I have accepted! On my way to help.',
+      }),
+    });
+    const allowedSendData: any = await allowedSendRes.json();
+    if (allowedSendRes.status === 201) {
+      console.log(`✅ [Test 6E Success] Accepted donor allowed to message: "${allowedSendData.data.message}"`);
+    } else {
+      throw new Error(`Expected 201 Created, got ${allowedSendRes.status}: ${JSON.stringify(allowedSendData)}`);
+    }
+
     console.log('\n=============================================================');
-    console.log('🏆 ALL TESTS PASSED: P2P Directory, P2P Requests & In-App Chat working perfectly!');
+    console.log('🏆 ALL TESTS PASSED: P2P Directory, Chat & Chat Permissions verified!');
     console.log('=============================================================\n');
   } finally {
     if (requesterSocket) requesterSocket.disconnect();

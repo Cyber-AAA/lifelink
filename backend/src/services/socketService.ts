@@ -46,8 +46,19 @@ class SocketService {
       });
 
       // Real-time In-App Chat: Send message in request room
-      socket.on('chat:send', (payload: { requestId: string; senderId: string; senderName: string; message: string }) => {
+      socket.on('chat:send', async (payload: { requestId: string; senderId: string; senderName: string; message: string }) => {
         if (payload.requestId && payload.message) {
+          const { canUserChatOnRequest } = await import('./chatPermissionService.js');
+          const permission = await canUserChatOnRequest(payload.requestId, payload.senderId);
+          if (!permission.allowed) {
+            socket.emit('chat:error', {
+              requestId: payload.requestId,
+              message: permission.reason || 'Chat restricted: You can only message after accepting this blood request.',
+              code: 'CHAT_PERMISSION_DENIED',
+            });
+            return;
+          }
+
           const msgObj = {
             id: `msg_${Date.now()}`,
             requestId: payload.requestId,

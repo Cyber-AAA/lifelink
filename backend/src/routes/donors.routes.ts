@@ -141,3 +141,30 @@ donorsRouter.put('/availability', async (req: Request, res: Response, next: Next
     next(error);
   }
 });
+
+const UpdateDonorChatPermissionSchema = z.object({
+  donorId: z.string().optional(),
+  chatPermission: z.enum(['all', 'accepted_only']),
+});
+
+// PUT /api/donors/chat-permission — Donor sets communication preference ('all' or 'accepted_only')
+donorsRouter.put('/chat-permission', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = UpdateDonorChatPermissionSchema.parse(req.body);
+    const donorId = parsed.donorId || 'b0000000-0000-0000-0000-000000000001';
+    const { chatPermission } = parsed;
+
+    if (pool) {
+      await pool.query('UPDATE users SET chat_permission = $1 WHERE id = $2', [chatPermission, donorId]);
+    }
+
+    res.json({
+      success: true,
+      message: `Donor chat permission updated to '${chatPermission}'`,
+      data: { donorId, chatPermission },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+

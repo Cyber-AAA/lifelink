@@ -32,6 +32,8 @@ CREATE TABLE users (
     last_donation_date DATE,
     location GEOGRAPHY(Point, 4326), -- PostGIS Spatial Point (Lon, Lat)
     fuzz_radius_meters INT DEFAULT 500, -- Privacy protection offset
+    is_available_p2p BOOLEAN DEFAULT true,
+    chat_permission VARCHAR(50) DEFAULT 'all' CHECK (chat_permission IN ('all', 'accepted_only')),
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -70,6 +72,7 @@ CREATE TABLE blood_requests (
     status VARCHAR(30) NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'matching', 'partially_fulfilled', 'fulfilled', 'expired', 'cancelled')),
     patient_name VARCHAR(255) NOT NULL,
     notes TEXT,
+    chat_permission VARCHAR(50) DEFAULT 'all' CHECK (chat_permission IN ('all', 'accepted_only')),
     location GEOGRAPHY(Point, 4326),
     expires_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT NOW()

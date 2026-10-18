@@ -219,6 +219,7 @@ Create an emergency or peer-to-peer blood request and trigger the Smart Matching
     "urgency": "critical",
     "patientName": "Sarah Jenkins",
     "notes": "Surgery unit 4",
+    "chatPermission": "all", // Optional: 'all' (default) or 'accepted_only'
     "latitude": 35.6762, // Optional: for P2P requests without hospital
     "longitude": 139.6503
   }
@@ -233,6 +234,40 @@ Create an emergency or peer-to-peer blood request and trigger the Smart Matching
         "id": "req_17920023",
         "requesterId": "usr_current",
         "hospitalId": "hosp_central",
+        "chatPermission": "all",
+        "bloodGroup": "B+",
+        "unitsNeeded": 2,
+        "urgency": "critical",
+        "patientName": "Sarah Jenkins",
+        "status": "open",
+        "createdAt": "2026-10-15T06:05:00.000Z"
+      },
+      "matchedDonorsCount": 2,
+      "topMatches": []
+    }
+  }
+  ```
+
+#### `PATCH /api/requests/:id/chat-permission`
+Toggle whether messages on this request are open to anyone or strictly limited to donors who have accepted.
+* **Auth:** Authenticated (Requester)
+* **Request Body:**
+  ```json
+  {
+    "chatPermission": "accepted_only" // 'all' | 'accepted_only'
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Blood request chat permission set to 'accepted_only'",
+    "data": {
+      "requestId": "req_17920023",
+      "chatPermission": "accepted_only"
+    }
+  }
+  ```
         "bloodGroup": "B+",
         "unitsNeeded": 2,
         "urgency": "critical",
@@ -443,11 +478,31 @@ Toggle whether the authenticated donor appears in the public P2P donor listing d
   }
   ```
 
+#### `PUT /api/donors/chat-permission`
+Configure donor communication preferences — allow text from everyone or only after a request has been accepted.
+* **Auth:** Authenticated
+* **Request Body:**
+  ```json
+  {
+    "chatPermission": "accepted_only" // 'all' | 'accepted_only'
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Donor chat permission updated to 'accepted_only'",
+    "data": {
+      "chatPermission": "accepted_only"
+    }
+  }
+  ```
+
 ---
 
 ### 7. In-App Direct Chat (`/api/chat`)
 
-Lightweight, real-time messaging tied to a specific blood request ID between requester and donors.
+Lightweight, real-time messaging tied to a specific blood request ID between requester and donors. Supports privacy protection settings (`'all'` vs `'accepted_only'`).
 
 #### `GET /api/chat/:requestId`
 Retrieve message history for a given blood request.
@@ -476,6 +531,8 @@ Send a new message in the blood request chat room. Broadcasts to WebSocket subsc
 * **Request Body:**
   ```json
   {
+    "senderId": "usr_donor_1", // Optional: defaults to authenticated user ID
+    "senderName": "Alex Rivera", // Optional: defaults to user name
     "message": "Thank you so much! We are waiting at Entrance B."
   }
   ```
@@ -493,6 +550,15 @@ Send a new message in the blood request chat room. Broadcasts to WebSocket subsc
       "message": "Thank you so much! We are waiting at Entrance B.",
       "createdAt": "2026-10-18T16:01:00.000Z"
     }
+  }
+  ```
+* **Error Response (403 Forbidden - Chat Restricted):**
+  Triggered when the request has `chatPermission: 'accepted_only'` and the sender has not yet accepted the donation request.
+  ```json
+  {
+    "success": false,
+    "message": "Chat restricted: You can only message after accepting this blood request.",
+    "code": "CHAT_PERMISSION_DENIED"
   }
   ```
 
@@ -561,5 +627,20 @@ Send a new message in the blood request chat room. Broadcasts to WebSocket subsc
   {
     "userName": "Alex Rivera",
     "isTyping": true
+  }
+  ```
+- **`chat:permission-changed`**: Broadcast when requester changes chat access settings.
+  ```json
+  {
+    "requestId": "req_001",
+    "chatPermission": "accepted_only"
+  }
+  ```
+- **`chat:error`**: Direct socket event sent back if a message is rejected due to restrictions.
+  ```json
+  {
+    "requestId": "req_001",
+    "message": "Chat restricted: You can only message after accepting this blood request.",
+    "code": "CHAT_PERMISSION_DENIED"
   }
   ```

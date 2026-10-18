@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { pool } from '../db/pool.js';
 import { socketService } from '../services/socketService.js';
+import { canUserChatOnRequest } from '../services/chatPermissionService.js';
 
 export const chatRouter = Router();
 
@@ -69,6 +70,17 @@ chatRouter.post('/:requestId', async (req: Request, res: Response, next: NextFun
     const senderName = parsed.senderName || (req as any).user?.name || 'LifeLink Member';
     const message = parsed.message;
     const dbSenderId = isUuid(senderId) ? senderId : null;
+
+    // Check chat permission ('all' vs 'accepted_only')
+    const permission = await canUserChatOnRequest(requestId, senderId);
+    if (!permission.allowed) {
+      res.status(403).json({
+        success: false,
+        message: permission.reason || 'Chat restricted: You can only message after accepting this blood request.',
+        code: 'CHAT_PERMISSION_DENIED',
+      });
+      return;
+    }
 
     const newMessage = {
       id: `msg_${Date.now()}`,

@@ -7,6 +7,7 @@ export type RequestStatus = 'open' | 'matching' | 'partially_fulfilled'
                           | 'fulfilled' | 'expired' | 'cancelled';
 export type ResponseStatus = 'notified' | 'accepted' | 'declined' | 'donated' | 'no_response';
 export type NotificationChannel = 'push' | 'sms' | 'in_app';
+export type ChatPermission = 'all' | 'accepted_only';
 
 export interface User {
   id: string;
@@ -20,6 +21,8 @@ export interface User {
   totalDonations: number;
   responseScore: number;
   lastDonationDate: string | null;
+  isAvailableP2P?: boolean;
+  chatPermission?: ChatPermission;
   createdAt: string;
 }
 
@@ -44,6 +47,7 @@ export interface BloodRequest {
   status: RequestStatus;
   patientName: string;
   notes?: string;
+  chatPermission?: ChatPermission;
   expiresAt?: string;
   createdAt: string;
 }

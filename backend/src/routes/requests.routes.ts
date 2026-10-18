@@ -16,6 +16,7 @@ const CreateRequestSchema = z.object({
   urgency: z.enum(['critical', 'urgent', 'normal']),
   patientName: z.string().min(2),
   notes: z.string().optional(),
+  chatPermission: z.enum(['all', 'accepted_only']).optional(),
   longitude: z.number().optional(),
   latitude: z.number().optional(),
 });
@@ -38,6 +39,7 @@ const sampleRequests = [
     status: 'open',
     patientName: 'Sarah Jenkins',
     notes: 'Emergency trauma surgery',
+    chatPermission: 'all' as const,
     createdAt: new Date().toISOString(),
   },
   {
@@ -51,12 +53,13 @@ const sampleRequests = [
     status: 'matching',
     patientName: 'David Chen',
     notes: 'Pediatric care unit',
+    chatPermission: 'all' as const,
     createdAt: new Date(Date.now() - 3600000).toISOString(),
   },
 ];
 
 // In-memory responses store for fallback when DB is offline
-const memoryResponses: Record<string, any> = {};
+export const memoryResponses: Record<string, any> = {};
 
 // GET /api/requests — List active blood requests
 requestsRouter.get('/', async (_req: Request, res: Response) => {
@@ -163,13 +166,15 @@ requestsRouter.post('/', async (req: Request, res: Response, next: NextFunction)
           }
         }
 
+        const chatPermission = data.chatPermission || 'all';
+
         const insertRes = await pool.query(
           `
-          INSERT INTO blood_requests (hospital_id, location_name, blood_group, units_needed, urgency, patient_name, notes, location)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, ST_SetSRID(ST_MakePoint($8, $9), 4326))
+          INSERT INTO blood_requests (hospital_id, location_name, blood_group, units_needed, urgency, patient_name, notes, chat_permission, location)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, ST_SetSRID(ST_MakePoint($9, $10), 4326))
           RETURNING id, created_at;
         `,
-          [data.hospitalId || null, data.locationName || hospitalName, data.bloodGroup, data.unitsNeeded, data.urgency, data.patientName, data.notes || '', lon, lat]
+          [data.hospitalId || null, data.locationName || hospitalName, data.bloodGroup, data.unitsNeeded, data.urgency, data.patientName, data.notes || '', chatPermission, lon, lat]
         );
 
         if (insertRes.rows.length > 0) {
@@ -185,6 +190,7 @@ requestsRouter.post('/', async (req: Request, res: Response, next: NextFunction)
       requesterId: 'usr_current',
       hospitalName,
       ...data,
+      chatPermission: data.chatPermission || 'all',
       status: 'open' as const,
       createdAt: new Date().toISOString(),
     };
@@ -211,6 +217,36 @@ requestsRouter.post('/', async (req: Request, res: Response, next: NextFunction)
         matchedDonorsCount: rankedMatches.length,
         topMatches: rankedMatches,
       },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const UpdateChatPermissionSchema = z.object({
+  chatPermission: z.enum(['all', 'accepted_only']),
+});
+
+// PATCH /api/requests/:id/chat-permission — Toggle chat permission ('all' or 'accepted_only')
+requestsRouter.patch('/:id/chat-permission', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const requestId = String(req.params.id);
+    const { chatPermission } = UpdateChatPermissionSchema.parse(req.body);
+
+    if (pool) {
+      await pool.query('UPDATE blood_requests SET chat_permission = $1 WHERE id = $2', [chatPermission, requestId]);
+    }
+
+    // Broadcast permission change to request room
+    socketService.notifyRequestRoom(requestId, 'chat:permission-changed', {
+      requestId,
+      chatPermission,
+    });
+
+    res.json({
+      success: true,
+      message: `Blood request chat permission set to '${chatPermission}'`,
+      data: { requestId, chatPermission },
     });
   } catch (error) {
     next(error);
