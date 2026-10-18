@@ -1,6 +1,8 @@
 import http from 'http';
 import { Server as SocketIOServer } from 'socket.io';
 import { io as ClientIO } from 'socket.io-client';
+import jwt from 'jsonwebtoken';
+import { config } from './config/env.js';
 import { createApp } from './app.js';
 import { socketService } from './services/socketService.js';
 
@@ -8,6 +10,18 @@ async function testP2PAndChat() {
   console.log('\n=============================================================');
   console.log('🩸 LIFELINK — P2P DIRECTORY & IN-APP CHAT VERIFICATION');
   console.log('=============================================================\n');
+
+  // Test auth tokens
+  const donorToken = jwt.sign(
+    { id: 'b0000000-0000-0000-0000-000000000001', role: 'donor', bloodGroup: 'B+' },
+    config.jwtSecret,
+    { expiresIn: '1h' }
+  );
+  const blockedDonorToken = jwt.sign(
+    { id: 'b0000000-0000-0000-0000-000000000002', role: 'donor', bloodGroup: 'O-' },
+    config.jwtSecret,
+    { expiresIn: '1h' }
+  );
 
   // 1. Boot local test server on 5002 to avoid port collision
   const TEST_PORT = 5002;
@@ -43,9 +57,11 @@ async function testP2PAndChat() {
     console.log('\n🔄 [Test 2] Updating donor P2P availability status...');
     const availRes = await fetch(`${API_BASE}/donors/availability`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${donorToken}`,
+      },
       body: JSON.stringify({
-        donorId: 'b0000000-0000-0000-0000-000000000001',
         isAvailableP2P: true,
       }),
     });
@@ -128,7 +144,10 @@ async function testP2PAndChat() {
     console.log('\n✉️  Sending chat message via POST /api/chat/:requestId...');
     const sendMsgRes = await fetch(`${API_BASE}/chat/${requestId}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${donorToken}`,
+      },
       body: JSON.stringify({
         message: 'Hello! Thank you for offering to donate. We are right by the main lobby.',
       }),
@@ -154,9 +173,11 @@ async function testP2PAndChat() {
     // A. Donor updates default chat permission
     const donorPermRes = await fetch(`${API_BASE}/donors/chat-permission`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${donorToken}`,
+      },
       body: JSON.stringify({
-        donorId: 'b0000000-0000-0000-0000-000000000001',
         chatPermission: 'accepted_only',
       }),
     });
@@ -176,7 +197,10 @@ async function testP2PAndChat() {
     const blockedDonorId = 'b0000000-0000-0000-0000-000000000002';
     const blockedSendRes = await fetch(`${API_BASE}/chat/${requestId}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${blockedDonorToken}`,
+      },
       body: JSON.stringify({
         senderId: blockedDonorId,
         senderName: 'Unaccepted Donor',
@@ -206,7 +230,10 @@ async function testP2PAndChat() {
     // E. Now accepted donor sends message -> Should SUCCEED (201 Created)
     const allowedSendRes = await fetch(`${API_BASE}/chat/${requestId}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${blockedDonorToken}`,
+      },
       body: JSON.stringify({
         senderId: blockedDonorId,
         senderName: 'Accepted Donor Maria',
