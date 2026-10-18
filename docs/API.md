@@ -76,117 +76,77 @@ Returns server operational status and timestamp.
 
 ### 2. Authentication (`/api/auth`)
 
-#### `POST /api/auth/register`
-Register a new donor, requester, or hospital admin.
-* **Auth:** Public
-* **Request Body:**
-  ```json
-  {
-    "name": "Sarah Jenkins",
-    "email": "sarah@example.com",
-    "phone": "+1234567890",
-    "role": "donor",
-    "bloodGroup": "O-",
-    "password": "securePassword123"
-  }
-  ```
-* **Response (201 Created):**
-  ```json
-  {
-    "success": true,
-    "message": "Account registered successfully",
-    "data": {
-      "user": {
-        "id": "usr_17920023",
-        "name": "Sarah Jenkins",
-        "email": "sarah@example.com",
-        "phone": "+1234567890",
-        "role": "donor",
-        "bloodGroup": "O-",
-        "isEligible": true,
-        "isVerified": false,
-        "totalDonations": 0,
-        "responseScore": 100,
-        "lastDonationDate": null,
-        "createdAt": "2026-10-15T06:00:00.000Z"
-      },
-      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-    }
-  }
-  ```
+> **How auth works in LifeLink:**
+> Email/password, Google OAuth, and session management are fully delegated to **Supabase Auth** on the mobile client.
+> The LifeLink backend only issues its own JWT after a Supabase sign-in via `POST /api/auth/supabase-sync`.
+> Phone/OTP verification is handled by the LifeLink backend directly (via Twilio SMS).
 
-#### `POST /api/auth/login`
-Authenticate user with email and password.
-* **Auth:** Public
-* **Request Body:**
-  ```json
-  {
-    "email": "sarah@example.com",
-    "password": "securePassword123"
-  }
-  ```
-* **Response (200 OK):**
-  ```json
-  {
-    "success": true,
-    "message": "Login successful",
-    "data": {
-      "user": {
-        "id": "usr_demo_123",
-        "name": "Sarah Jenkins",
-        "email": "sarah@example.com",
-        "phone": "+1234567890",
-        "role": "donor",
-        "bloodGroup": "O-",
-        "isEligible": true,
-        "isVerified": true,
-        "totalDonations": 3,
-        "responseScore": 94,
-        "lastDonationDate": "2026-06-15",
-        "createdAt": "2026-01-01T00:00:00.000Z"
-      },
-      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-    }
-  }
-  ```
+#### Auth Flow — Email / Password (via Supabase)
+```js
+// SIGN UP (mobile — no backend call needed)
+const { data, error } = await supabase.auth.signUp({ email, password });
+
+// SIGN IN (mobile — no backend call needed)
+const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+// PASSWORD RESET (mobile — no backend call needed)
+await supabase.auth.resetPasswordForEmail(email);
+
+// After any successful Supabase sign-in → sync to LifeLink:
+POST /api/auth/supabase-sync   ← returns LifeLink JWT
+```
+
+#### Auth Flow — Google OAuth (via Supabase)
+```js
+// SIGN IN WITH GOOGLE (mobile — opens browser)
+const { data, error } = await supabase.auth.signInWithOAuth({ provider: 'google' });
+
+// After redirect back to app → sync to LifeLink:
+POST /api/auth/supabase-sync   ← returns LifeLink JWT
+```
+
+#### `POST /api/auth/register` — ⛔ 410 Gone
+Retired. Use `supabase.auth.signUp()` on the mobile client instead.
+
+#### `POST /api/auth/login` — ⛔ 410 Gone
+Retired. Use `supabase.auth.signInWithPassword()` or `signInWithOAuth()` on the mobile client instead.
 
 #### `POST /api/auth/otp/send`
-Dispatch a 6-digit phone verification OTP via SMS (Twilio or development simulator).
+Dispatch a 6-digit phone verification OTP via SMS (Twilio or dev simulator).
 * **Auth:** Public
+* **Rate Limit:** 5 requests per phone number per hour
 * **Request Body:**
   ```json
-  {
-    "phone": "+923001234567"
-  }
+  { "phone": "+923001234567" }
   ```
+  > Phone must be in **E.164 format** — country code prefix required (e.g. `+92` for Pakistan)
 * **Response (200 OK):**
   ```json
   {
     "success": true,
-    "message": "OTP verification code dispatched via SMS",
     "data": {
       "phone": "+923001234567",
-      "simulated": false,
+      "simulated": true,
+      "debugOtpCode": "482910",
       "expiresInSeconds": 600
     }
   }
   ```
+  > `debugOtpCode` only appears in dev mode (when Twilio creds are placeholder). Never present in production.
+* **Error (429):** Too many OTP requests — wait before retrying.
 
 #### `POST /api/auth/otp/verify`
-Verify phone OTP code and issue authentication token.
+Verify phone OTP code and issue a 30-day LifeLink session token.
 * **Auth:** Public
+* **Rate Limit:** 10 attempts per IP per 15 min. Locked after 5 wrong codes.
 * **Request Body:**
   ```json
-  {
-    "phone": "+923001234567",
-    "code": "481920"
-  }
+  { "phone": "+923001234567", "code": "482910" }
   ```
 * **Response (200 OK):**
   ```json
   {
     "success": true,
-    "message": "Phone verified successfully",
     "data": {
       "phone": "+923001234567",
       "verified": true,
@@ -194,9 +154,11 @@ Verify phone OTP code and issue authentication token.
     }
   }
   ```
+* **Error (400):** Invalid code — shows remaining attempts (e.g. `"4 attempts remaining"`)
+* **Error (429):** Too many wrong attempts — request a new OTP
 
 #### `POST /api/auth/supabase-sync`
-Synchronize a user authenticated via Google OAuth on Supabase with the PostgreSQL PostGIS database.
+Synchronize a Supabase-authenticated user (email, Google, or any provider) into LifeLink PostgreSQL and issue a LifeLink JWT.
 * **Auth:** Public / Authenticated
 * **Request Body:**
   ```json

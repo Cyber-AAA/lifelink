@@ -9,16 +9,16 @@ import { notificationService } from '../services/notificationService.js';
 export const requestsRouter = Router();
 
 const CreateRequestSchema = z.object({
-  hospitalId: z.string().optional(),
-  locationName: z.string().optional(), // For independent P2P clinic/home requests
+  hospitalId: z.string().uuid('Invalid hospital ID format').optional(),
+  locationName: z.string().min(2).max(200, 'Location name too long').optional(),
   bloodGroup: z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']),
   unitsNeeded: z.number().int().positive().max(10),
   urgency: z.enum(['critical', 'urgent', 'normal']),
-  patientName: z.string().min(2),
-  notes: z.string().optional(),
+  patientName: z.string().min(2).max(100, 'Patient name too long'),
+  notes: z.string().max(500, 'Notes too long — max 500 characters').optional(),
   chatPermission: z.enum(['all', 'accepted_only']).optional(),
-  longitude: z.number().optional(),
-  latitude: z.number().optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  latitude: z.number().min(-90).max(90).optional(),
 });
 
 const ConfirmDonationSchema = z.object({

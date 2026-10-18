@@ -9,8 +9,12 @@ export const chatRouter = Router();
 
 const SendMessageSchema = z.object({
   senderId: z.string().optional(),
-  senderName: z.string().optional(),
-  message: z.string().min(1, 'Message cannot be empty').max(1000),
+  senderName: z.string().max(80, 'Sender name too long').optional(),
+  // Strip HTML tags to prevent XSS if mobile renders raw content
+  message: z.string()
+    .min(1, 'Message cannot be empty')
+    .max(1000, 'Message too long — max 1000 characters')
+    .transform((s) => s.replace(/<[^>]*>/g, '').trim()),
 });
 
 const isUuid = (val?: string): boolean =>
