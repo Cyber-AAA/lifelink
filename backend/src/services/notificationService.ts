@@ -1,5 +1,6 @@
 import { pool } from '../db/pool.js';
 import { socketService } from './socketService.js';
+import { smsService } from './smsService.js';
 
 export interface PushNotificationPayload {
   recipientId: string;
@@ -14,12 +15,12 @@ export class NotificationService {
    * Dispatch urgent blood request notification to a matched donor
    */
   async sendDonorDispatch(payload: PushNotificationPayload): Promise<{ delivered: boolean; channel: string }> {
-    const { recipientId, title, body, data } = payload;
+    const { recipientId, recipientPhone, title, body, data } = payload;
 
     console.log(`\n🚨 [NOTIFICATION DISPATCH] ---------------------------------`);
     console.log(`📱 Push Title: ${title}`);
     console.log(`💬 Push Body:  ${body}`);
-    console.log(`🎯 Recipient:  ${recipientId}`);
+    console.log(`🎯 Recipient:  ${recipientId} (${recipientPhone || 'No Phone'})`);
     console.log(`-----------------------------------------------------------\n`);
 
     // 1. Deliver in real-time via Socket.io
@@ -74,6 +75,18 @@ export class NotificationService {
           score: String(match.score),
         },
       });
+
+      // Dispatch SMS for critical / urgent alerts if phone is on file
+      if (donor.phone && (request.urgency === 'critical' || request.urgency === 'urgent')) {
+        await smsService.sendDispatchAlert(
+          donor.phone,
+          request.bloodGroup,
+          request.unitsNeeded,
+          request.hospitalName || 'Medical Center',
+          request.id
+        );
+      }
+
       count++;
     }
 

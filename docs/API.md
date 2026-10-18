@@ -150,6 +150,85 @@ Authenticate user with email and password.
   }
   ```
 
+#### `POST /api/auth/otp/send`
+Dispatch a 6-digit phone verification OTP via SMS (Twilio or development simulator).
+* **Auth:** Public
+* **Request Body:**
+  ```json
+  {
+    "phone": "+923001234567"
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "OTP verification code dispatched via SMS",
+    "data": {
+      "phone": "+923001234567",
+      "simulated": false,
+      "expiresInSeconds": 600
+    }
+  }
+  ```
+
+#### `POST /api/auth/otp/verify`
+Verify phone OTP code and issue authentication token.
+* **Auth:** Public
+* **Request Body:**
+  ```json
+  {
+    "phone": "+923001234567",
+    "code": "481920"
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Phone verified successfully",
+    "data": {
+      "phone": "+923001234567",
+      "verified": true,
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    }
+  }
+  ```
+
+#### `POST /api/auth/supabase-sync`
+Synchronize a user authenticated via Google OAuth on Supabase with the PostgreSQL PostGIS database.
+* **Auth:** Public / Authenticated
+* **Request Body:**
+  ```json
+  {
+    "id": "e0000000-0000-0000-0000-000000000099",
+    "email": "sarah.jenkins@gmail.com",
+    "name": "Sarah Jenkins",
+    "role": "donor",
+    "bloodGroup": "O-",
+    "phone": "+923001234567"
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Supabase OAuth user synced successfully",
+    "data": {
+      "user": {
+        "id": "e0000000-0000-0000-0000-000000000099",
+        "name": "Sarah Jenkins",
+        "email": "sarah.jenkins@gmail.com",
+        "phone": "+923001234567",
+        "role": "donor",
+        "bloodGroup": "O-",
+        "isVerified": true
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    }
+  }
+  ```
+
 ---
 
 ### 3. Blood Requests & Matching (`/api/requests`)
