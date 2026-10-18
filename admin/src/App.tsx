@@ -1,24 +1,22 @@
+// Routes and sidebar layout for the admin app
 import { Routes, Route } from 'react-router-dom';
-import { Activity, BarChart3 } from 'lucide-react';
-
-function Dashboard() {
-  return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold flex items-center gap-2">
-        <Activity className="w-6 h-6" /> LifeLink Admin
-      </h1>
-      <div className="mt-6">
-        <BarChart3 className="w-8 h-8 text-blue-600" />
-        <p className="text-sm text-gray-600 mt-2">Dashboard placeholder</p>
-      </div>
-    </div>
-  );
-}
+import SidebarLayout from './components/SidebarLayout';
+import DashboardPage from './pages/DashboardPage';
+import RequestsPage from './pages/RequestsPage';
+import HospitalsPage from './pages/HospitalsPage';
+import StockPage from './pages/StockPage';
+import ReportsPage from './pages/ReportsPage';
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/*" element={<Dashboard />} />
-    </Routes>
+    <SidebarLayout>
+      <Routes>
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/requests" element={<RequestsPage />} />
+        <Route path="/hospitals" element={<HospitalsPage />} />
+        <Route path="/stock" element={<StockPage />} />
+        <Route path="/reports" element={<ReportsPage />} />
+      </Routes>
+    </SidebarLayout>
   );
 }
