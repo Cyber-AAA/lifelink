@@ -7,6 +7,7 @@ export type RequestStatus = 'open' | 'matching' | 'partially_fulfilled'
                           | 'fulfilled' | 'expired' | 'cancelled';
 export type ResponseStatus = 'notified' | 'accepted' | 'declined' | 'donated' | 'no_response';
 export type NotificationChannel = 'push' | 'sms' | 'in_app';
+export type ChatPermission = 'all' | 'accepted_only';
 
 export interface User {
   id: string;
@@ -20,6 +21,8 @@ export interface User {
   totalDonations: number;
   responseScore: number;
   lastDonationDate: string | null;
+  isAvailableP2P?: boolean;
+  chatPermission?: ChatPermission;
   createdAt: string;
 }
 
@@ -36,14 +39,16 @@ export interface Hospital {
 export interface BloodRequest {
   id: string;
   requesterId: string;
-  hospitalId: string;
+  hospitalId?: string;
+  locationName?: string;
   bloodGroup: BloodGroup;
   unitsNeeded: number;
   urgency: Urgency;
   status: RequestStatus;
   patientName: string;
   notes?: string;
-  expiresAt: string;
+  chatPermission?: ChatPermission;
+  expiresAt?: string;
   createdAt: string;
 }
 
@@ -117,3 +122,25 @@ export interface PaginatedResponse<T> extends ApiResponse<T[]> {
   page: number;
   limit: number;
 }
+
+export interface ChatMessage {
+  id: string;
+  requestId: string;
+  senderId: string;
+  senderName: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface P2PDonorListing {
+  id: string;
+  name: string;
+  bloodGroup: BloodGroup;
+  isEligible: boolean;
+  responseScore: number;
+  totalDonations: number;
+  isAvailableP2P: boolean;
+  distanceKm?: number;
+  area?: string;
+}
+

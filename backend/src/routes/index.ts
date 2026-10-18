@@ -3,7 +3,8 @@ import { authRouter } from './auth.routes.js';
 import { requestsRouter } from './requests.routes.js';
 import { hospitalsRouter } from './hospitals.routes.js';
 import { campsRouter } from './camps.routes.js';
-
+import { donorsRouter } from './donors.routes.js';
+import { chatRouter } from './chat.routes.js';
 import { checkDatabaseConnection } from '../db/pool.js';
 
 export const apiRouter = Router();
@@ -30,3 +31,5 @@ apiRouter.use('/auth', authRouter);
 apiRouter.use('/requests', requestsRouter);
 apiRouter.use('/hospitals', hospitalsRouter);
 apiRouter.use('/camps', campsRouter);
+apiRouter.use('/donors', donorsRouter);
+apiRouter.use('/chat', chatRouter);

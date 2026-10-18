@@ -150,6 +150,85 @@ Authenticate user with email and password.
   }
   ```
 
+#### `POST /api/auth/otp/send`
+Dispatch a 6-digit phone verification OTP via SMS (Twilio or development simulator).
+* **Auth:** Public
+* **Request Body:**
+  ```json
+  {
+    "phone": "+923001234567"
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "OTP verification code dispatched via SMS",
+    "data": {
+      "phone": "+923001234567",
+      "simulated": false,
+      "expiresInSeconds": 600
+    }
+  }
+  ```
+
+#### `POST /api/auth/otp/verify`
+Verify phone OTP code and issue authentication token.
+* **Auth:** Public
+* **Request Body:**
+  ```json
+  {
+    "phone": "+923001234567",
+    "code": "481920"
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Phone verified successfully",
+    "data": {
+      "phone": "+923001234567",
+      "verified": true,
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    }
+  }
+  ```
+
+#### `POST /api/auth/supabase-sync`
+Synchronize a user authenticated via Google OAuth on Supabase with the PostgreSQL PostGIS database.
+* **Auth:** Public / Authenticated
+* **Request Body:**
+  ```json
+  {
+    "id": "e0000000-0000-0000-0000-000000000099",
+    "email": "sarah.jenkins@gmail.com",
+    "name": "Sarah Jenkins",
+    "role": "donor",
+    "bloodGroup": "O-",
+    "phone": "+923001234567"
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Supabase OAuth user synced successfully",
+    "data": {
+      "user": {
+        "id": "e0000000-0000-0000-0000-000000000099",
+        "name": "Sarah Jenkins",
+        "email": "sarah.jenkins@gmail.com",
+        "phone": "+923001234567",
+        "role": "donor",
+        "bloodGroup": "O-",
+        "isVerified": true
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    }
+  }
+  ```
+
 ---
 
 ### 3. Blood Requests & Matching (`/api/requests`)
@@ -207,17 +286,21 @@ Retrieve detailed status and timeline of a specific emergency request.
   ```
 
 #### `POST /api/requests`
-Create an emergency blood request and trigger the Smart Matching Engine.
+Create an emergency or peer-to-peer blood request and trigger the Smart Matching Engine.
 * **Auth:** Authenticated
 * **Request Body:**
   ```json
   {
-    "hospitalId": "hosp_central",
+    "hospitalId": "hosp_central", // Optional: leave null/omit for independent P2P citizen requests
+    "locationName": "Tokyo Central Station", // Optional: used for P2P requests without hospital
     "bloodGroup": "B+",
     "unitsNeeded": 2,
     "urgency": "critical",
     "patientName": "Sarah Jenkins",
-    "notes": "Surgery unit 4"
+    "notes": "Surgery unit 4",
+    "chatPermission": "all", // Optional: 'all' (default) or 'accepted_only'
+    "latitude": 35.6762, // Optional: for P2P requests without hospital
+    "longitude": 139.6503
   }
   ```
 * **Response (201 Created):**
@@ -230,6 +313,40 @@ Create an emergency blood request and trigger the Smart Matching Engine.
         "id": "req_17920023",
         "requesterId": "usr_current",
         "hospitalId": "hosp_central",
+        "chatPermission": "all",
+        "bloodGroup": "B+",
+        "unitsNeeded": 2,
+        "urgency": "critical",
+        "patientName": "Sarah Jenkins",
+        "status": "open",
+        "createdAt": "2026-10-15T06:05:00.000Z"
+      },
+      "matchedDonorsCount": 2,
+      "topMatches": []
+    }
+  }
+  ```
+
+#### `PATCH /api/requests/:id/chat-permission`
+Toggle whether messages on this request are open to anyone or strictly limited to donors who have accepted.
+* **Auth:** Authenticated (Requester)
+* **Request Body:**
+  ```json
+  {
+    "chatPermission": "accepted_only" // 'all' | 'accepted_only'
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Blood request chat permission set to 'accepted_only'",
+    "data": {
+      "requestId": "req_17920023",
+      "chatPermission": "accepted_only"
+    }
+  }
+  ```
         "bloodGroup": "B+",
         "unitsNeeded": 2,
         "urgency": "critical",
@@ -285,6 +402,31 @@ Donor accepts or declines an emergency dispatch notification.
       "status": "accepted",
       "qrConfirmationCode": "LL-QR-req_001-1792002356",
       "confirmedAt": "2026-10-15T06:10:00.000Z"
+    }
+  }
+  ```
+
+#### `POST /api/requests/:id/confirm`
+Hospital staff scans the donor's QR code to verify and complete the donation.
+* **Auth:** Authenticated (Hospital / Admin role)
+* **Request Body:**
+  ```json
+  {
+    "qrCode": "LL-QR-req_001-1792002356",
+    "hospitalId": "hosp_central"
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "✅ Donation verified successfully! Blood request fulfilled and donor credited.",
+    "data": {
+      "requestId": "req_001",
+      "donorId": "b0000000-0000-0000-0000-000000000001",
+      "status": "fulfilled",
+      "donationConfirmed": true,
+      "confirmedAt": "2026-10-18T13:30:00.000Z"
     }
   }
   ```
@@ -365,6 +507,142 @@ Retrieve upcoming community donation drives and camps.
 
 ---
 
+### 6. P2P Donors Directory (`/api/donors`)
+
+#### `GET /api/donors`
+Retrieve peer-to-peer available donors directory with privacy-preserving masked names (e.g., `"Alex R."`) and optional distance calculation.
+* **Auth:** Public / Authenticated
+* **Query Parameters:**
+  - `bloodGroup` (optional): Filter by blood group (`A+`, `O-`, etc.)
+  - `lat` (optional): User latitude (float)
+  - `lng` (optional): User longitude (float)
+  - `radiusKm` (optional, default: 50): Search radius in kilometers
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "total": 3,
+    "data": [
+      {
+        "id": "usr_donor_1",
+        "name": "Alex R.",
+        "bloodGroup": "O-",
+        "isEligible": true,
+        "totalDonations": 5,
+        "responseScore": 96,
+        "lastDonationDate": "2026-05-10",
+        "distanceKm": 3.4
+      }
+    ]
+  }
+  ```
+
+#### `PUT /api/donors/availability`
+Toggle whether the authenticated donor appears in the public P2P donor listing directory.
+* **Auth:** Authenticated
+* **Request Body:**
+  ```json
+  {
+    "isAvailable": true
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "P2P listing availability updated successfully",
+    "data": {
+      "isAvailable": true
+    }
+  }
+  ```
+
+#### `PUT /api/donors/chat-permission`
+Configure donor communication preferences — allow text from everyone or only after a request has been accepted.
+* **Auth:** Authenticated
+* **Request Body:**
+  ```json
+  {
+    "chatPermission": "accepted_only" // 'all' | 'accepted_only'
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Donor chat permission updated to 'accepted_only'",
+    "data": {
+      "chatPermission": "accepted_only"
+    }
+  }
+  ```
+
+---
+
+### 7. In-App Direct Chat (`/api/chat`)
+
+Lightweight, real-time messaging tied to a specific blood request ID between requester and donors. Supports privacy protection settings (`'all'` vs `'accepted_only'`).
+
+#### `GET /api/chat/:requestId`
+Retrieve message history for a given blood request.
+* **Auth:** Authenticated
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "data": [
+      {
+        "id": "msg_001",
+        "requestId": "req_001",
+        "senderId": "usr_donor_1",
+        "senderName": "Alex Rivera",
+        "senderRole": "donor",
+        "message": "Hello, I am on my way to the station.",
+        "createdAt": "2026-10-18T16:00:00.000Z"
+      }
+    ]
+  }
+  ```
+
+#### `POST /api/chat/:requestId`
+Send a new message in the blood request chat room. Broadcasts to WebSocket subscribers automatically.
+* **Auth:** Authenticated
+* **Request Body:**
+  ```json
+  {
+    "senderId": "usr_donor_1", // Optional: defaults to authenticated user ID
+    "senderName": "Alex Rivera", // Optional: defaults to user name
+    "message": "Thank you so much! We are waiting at Entrance B."
+  }
+  ```
+* **Response (201 Created):**
+  ```json
+  {
+    "success": true,
+    "message": "Message sent",
+    "data": {
+      "id": "msg_002",
+      "requestId": "req_001",
+      "senderId": "usr_requester_2",
+      "senderName": "Sarah Jenkins",
+      "senderRole": "requester",
+      "message": "Thank you so much! We are waiting at Entrance B.",
+      "createdAt": "2026-10-18T16:01:00.000Z"
+    }
+  }
+  ```
+* **Error Response (403 Forbidden - Chat Restricted):**
+  Triggered when the request has `chatPermission: 'accepted_only'` and the sender has not yet accepted the donation request.
+  ```json
+  {
+    "success": false,
+    "message": "Chat restricted: You can only message after accepting this blood request.",
+    "code": "CHAT_PERMISSION_DENIED"
+  }
+  ```
+
+---
+
 ## ⚡ WebSocket Real-Time Events (Socket.io)
 
 ### Connection
@@ -383,6 +661,24 @@ Retrieve upcoming community donation drives and camps.
      status: 'en_route' // 'accepted' | 'en_route' | 'arrived' | 'donated'
    });
    ```
+3. **Send In-App Chat Message (Real-Time):**
+   ```javascript
+   socket.emit('chat:send', {
+     requestId: 'req_001',
+     senderId: 'usr_donor_1',
+     senderName: 'Alex Rivera',
+     senderRole: 'donor',
+     message: 'I have arrived at the hospital entrance.'
+   });
+   ```
+4. **Typing Indicator:**
+   ```javascript
+   socket.emit('chat:typing', {
+     requestId: 'req_001',
+     userName: 'Alex Rivera',
+     isTyping: true
+   });
+   ```
 
 ### Server Broadcasts:
 - **`donor-status-changed`**: Broadcast to all room subscribers when any donor updates status.
@@ -391,5 +687,39 @@ Retrieve upcoming community donation drives and camps.
     "requestId": "req_001",
     "donorId": "donor_01",
     "status": "en_route"
+  }
+  ```
+- **`chat:message`**: Broadcast to all room subscribers when a new message is sent.
+  ```json
+  {
+    "id": "msg_003",
+    "requestId": "req_001",
+    "senderId": "usr_donor_1",
+    "senderName": "Alex Rivera",
+    "senderRole": "donor",
+    "message": "I have arrived at the hospital entrance.",
+    "createdAt": "2026-10-18T16:05:00.000Z"
+  }
+  ```
+- **`chat:typing`**: Broadcast to room participants when another user is typing.
+  ```json
+  {
+    "userName": "Alex Rivera",
+    "isTyping": true
+  }
+  ```
+- **`chat:permission-changed`**: Broadcast when requester changes chat access settings.
+  ```json
+  {
+    "requestId": "req_001",
+    "chatPermission": "accepted_only"
+  }
+  ```
+- **`chat:error`**: Direct socket event sent back if a message is rejected due to restrictions.
+  ```json
+  {
+    "requestId": "req_001",
+    "message": "Chat restricted: You can only message after accepting this blood request.",
+    "code": "CHAT_PERMISSION_DENIED"
   }
   ```
