@@ -289,6 +289,31 @@ Donor accepts or declines an emergency dispatch notification.
   }
   ```
 
+#### `POST /api/requests/:id/confirm`
+Hospital staff scans the donor's QR code to verify and complete the donation.
+* **Auth:** Authenticated (Hospital / Admin role)
+* **Request Body:**
+  ```json
+  {
+    "qrCode": "LL-QR-req_001-1792002356",
+    "hospitalId": "hosp_central"
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "✅ Donation verified successfully! Blood request fulfilled and donor credited.",
+    "data": {
+      "requestId": "req_001",
+      "donorId": "b0000000-0000-0000-0000-000000000001",
+      "status": "fulfilled",
+      "donationConfirmed": true,
+      "confirmedAt": "2026-10-18T13:30:00.000Z"
+    }
+  }
+  ```
+
 ---
 
 ### 4. Hospitals & Blood Banks (`/api/hospitals`)

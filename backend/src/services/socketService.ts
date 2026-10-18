@@ -1,0 +1,115 @@
+import { Server as SocketIOServer } from 'socket.io';
+
+class SocketService {
+  private io: SocketIOServer | null = null;
+  private connectedUsers: Map<string, string> = new Map(); // userId -> socketId
+
+  /**
+   * Initialize Socket.io with the HTTP server
+   */
+  init(ioInstance: SocketIOServer): void {
+    this.io = ioInstance;
+
+    this.io.on('connection', (socket) => {
+      console.log(`⚡ Client connected via WebSocket: ${socket.id}`);
+
+      // User authenticates/registers their socket
+      socket.on('register-user', ({ userId }: { userId: string }) => {
+        if (userId) {
+          this.connectedUsers.set(userId, socket.id);
+          socket.join(`user:${userId}`);
+          console.log(`👤 User registered on socket: ${userId} (${socket.id})`);
+        }
+      });
+
+      // Join a live tracking room for an emergency request
+      socket.on('join-request-room', ({ requestId }: { requestId: string }) => {
+        if (requestId) {
+          socket.join(`request:${requestId}`);
+          console.log(`📡 Socket ${socket.id} joined room request:${requestId}`);
+        }
+      });
+
+      // Leave a tracking room
+      socket.on('leave-request-room', ({ requestId }: { requestId: string }) => {
+        if (requestId) {
+          socket.leave(`request:${requestId}`);
+          console.log(`👋 Socket ${socket.id} left room request:${requestId}`);
+        }
+      });
+
+      // Donor updates status (e.g. en_route, arrived, donating)
+      socket.on('update-donor-status', (payload: { requestId: string; donorId: string; status: string }) => {
+        if (payload.requestId) {
+          this.notifyRequestRoom(payload.requestId, 'donor-status-changed', payload);
+        }
+      });
+
+      socket.on('disconnect', () => {
+        // Remove from connected users map
+        for (const [userId, sockId] of this.connectedUsers.entries()) {
+          if (sockId === socket.id) {
+            this.connectedUsers.delete(userId);
+            break;
+          }
+        }
+        console.log(`🔌 Client disconnected: ${socket.id}`);
+      });
+    });
+  }
+
+  /**
+   * Broadcast an alert to all subscribers of a specific request room
+   */
+  notifyRequestRoom(requestId: string, event: string, data: any): void {
+    if (this.io) {
+      this.io.to(`request:${requestId}`).emit(event, data);
+      console.log(`📢 [Socket] Broadcast '${event}' to room request:${requestId}`);
+    }
+  }
+
+  /**
+   * Direct alert to a specific user/donor
+   */
+  notifyUser(userId: string, event: string, data: any): void {
+    if (this.io) {
+      this.io.to(`user:${userId}`).emit(event, data);
+      console.log(`📲 [Socket] Sent '${event}' to user ${userId}`);
+    }
+  }
+
+  /**
+   * Broadcast emergency alert to matched donors
+   */
+  broadcastEmergencyAlert(request: any, matchedDonors: any[]): void {
+    if (this.io) {
+      // 1. Alert the request room (requester)
+      this.notifyRequestRoom(request.id, 'emergency:dispatched', {
+        request,
+        matchedDonorsCount: matchedDonors.length,
+      });
+
+      // 2. Direct alert to each matched donor's private socket channel
+      matchedDonors.forEach((match) => {
+        const donorId = match.donor?.id || match.id;
+        this.notifyUser(donorId, 'emergency:alert', {
+          request,
+          score: match.score,
+          distanceKm: match.donor?.distanceKm,
+        });
+      });
+
+      // 3. Global broadcast for public feed/map listener
+      this.io.emit('emergency:new', {
+        id: request.id,
+        hospitalId: request.hospitalId,
+        bloodGroup: request.bloodGroup,
+        urgency: request.urgency,
+        unitsNeeded: request.unitsNeeded,
+        createdAt: request.createdAt,
+      });
+    }
+  }
+}
+
+export const socketService = new SocketService();
