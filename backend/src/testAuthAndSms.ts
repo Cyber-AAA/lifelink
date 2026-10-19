@@ -56,7 +56,10 @@ async function testAuthAndSms() {
     };
     const syncRes = await fetch(`${API_BASE}/auth/supabase-sync`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer mock_supabase_access_token_for_test',
+      },
       body: JSON.stringify(googleUser),
     });
     const syncData: any = await syncRes.json();
@@ -68,13 +71,14 @@ async function testAuthAndSms() {
     console.log('🏆 ALL TESTS PASSED: SMS Service & Supabase Auth Sync Verified!');
     console.log('=============================================================\n');
   } finally {
-    server.close();
+    server.close(() => {
+      process.exit(0);
+    });
   }
 }
 
-testAuthAndSms()
-  .then(() => process.exit(0))
-  .catch((err) => {
-    console.error('❌ Test failed:', err);
-    process.exit(1);
-  });
+testAuthAndSms().catch((err) => {
+  console.error('❌ Test failed:', err);
+  if (server) server.close();
+  process.exit(1);
+});

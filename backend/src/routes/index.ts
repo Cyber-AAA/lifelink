@@ -5,6 +5,9 @@ import { hospitalsRouter } from './hospitals.routes.js';
 import { campsRouter } from './camps.routes.js';
 import { donorsRouter } from './donors.routes.js';
 import { chatRouter } from './chat.routes.js';
+import { certificatesRouter } from './certificates.routes.js';
+import { compatibilityRouter } from './compatibility.routes.js';
+import { notificationsRouter } from './notifications.routes.js';
 import { checkDatabaseConnection } from '../db/pool.js';
 
 export const apiRouter = Router();
@@ -17,12 +20,22 @@ apiRouter.get('/health', async (_req, res) => {
     status: 'ok',
     timestamp: new Date().toISOString(),
     service: 'lifelink-backend',
-    version: '1.0.0',
+    version: '1.2.0',
     database: {
       connected: dbHealth.connected,
       engine: dbHealth.connected ? 'PostgreSQL + PostGIS' : 'Mock Memory Fallback',
       details: dbHealth.version || dbHealth.error || 'Awaiting Supabase DATABASE_URL',
     },
+    features: [
+      'P2P Donor Matching (PostGIS)',
+      '90-Day Medical Cooldown Tracker',
+      '1-Tap Emergency SOS Panic Beacon',
+      'Digital Donor Certificates & Social Share',
+      'Donation Camp RSVP & Roster Booking',
+      'Smart Blood Compatibility Triage',
+      'Expo Push Notifications Gateway',
+      'Real-time WebSocket Chat & GPS Tracking',
+    ],
   });
 });
 
@@ -33,3 +46,6 @@ apiRouter.use('/hospitals', hospitalsRouter);
 apiRouter.use('/camps', campsRouter);
 apiRouter.use('/donors', donorsRouter);
 apiRouter.use('/chat', chatRouter);
+apiRouter.use('/certificates', certificatesRouter);
+apiRouter.use('/compatibility', compatibilityRouter);
+apiRouter.use('/notifications', notificationsRouter);

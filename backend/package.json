@@ -13,7 +13,8 @@
     "db:seed": "tsx src/db/migrate.ts --seed",
     "test:demo": "tsx src/testDemoMoment.ts",
     "test:p2p": "tsx src/testP2PAndChat.ts",
-    "test:auth": "tsx src/testAuthAndSms.ts"
+    "test:auth": "tsx src/testAuthAndSms.ts",
+    "test:advanced": "tsx src/testAdvancedFeatures.ts"
   },
   "keywords": [
     "blood-donation",

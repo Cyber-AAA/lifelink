@@ -6,12 +6,20 @@ import { config } from './config/env.js';
 import { createApp } from './app.js';
 import { socketService } from './services/socketService.js';
 
+let server: http.Server;
+
 async function testP2PAndChat() {
   console.log('\n=============================================================');
   console.log('🩸 LIFELINK — P2P DIRECTORY & IN-APP CHAT VERIFICATION');
   console.log('=============================================================\n');
 
   // Test auth tokens
+  const requesterId = 'c0000000-0000-0000-0000-000000000001';
+  const requesterToken = jwt.sign(
+    { id: requesterId, role: 'requester', bloodGroup: 'O-' },
+    config.jwtSecret,
+    { expiresIn: '1h' }
+  );
   const donorToken = jwt.sign(
     { id: 'b0000000-0000-0000-0000-000000000001', role: 'donor', bloodGroup: 'B+' },
     config.jwtSecret,
@@ -26,7 +34,7 @@ async function testP2PAndChat() {
   // 1. Boot local test server on 5002 to avoid port collision
   const TEST_PORT = 5002;
   const app = createApp();
-  const server = http.createServer(app);
+  server = http.createServer(app);
   const io = new SocketIOServer(server, { cors: { origin: '*' } });
   socketService.init(io);
 
@@ -72,7 +80,10 @@ async function testP2PAndChat() {
     console.log('\n🚑 [Test 3] Creating Independent P2P Blood Request (without hospital)...');
     const p2pReqRes = await fetch(`${API_BASE}/requests`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${requesterToken}`,
+      },
       body: JSON.stringify({
         locationName: 'Community Medical Center Annex',
         bloodGroup: 'O-',
@@ -160,7 +171,9 @@ async function testP2PAndChat() {
 
     // Fetch Chat History
     console.log('\n📜 [Test 5] Fetching chat history via GET /api/chat/:requestId...');
-    const historyRes = await fetch(`${API_BASE}/chat/${requestId}`);
+    const historyRes = await fetch(`${API_BASE}/chat/${requestId}`, {
+      headers: { Authorization: `Bearer ${donorToken}` },
+    });
     const historyData: any = await historyRes.json();
     console.log(`✅ [Test 5 Success] Retrieved ${historyData.data.length} messages in chat history:`);
     historyData.data.forEach((m: any, idx: number) => {
@@ -187,7 +200,10 @@ async function testP2PAndChat() {
     // B. Requester restricts blood request chat to 'accepted_only'
     const patchReqPermRes = await fetch(`${API_BASE}/requests/${requestId}/chat-permission`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${requesterToken}`,
+      },
       body: JSON.stringify({ chatPermission: 'accepted_only' }),
     });
     const patchReqPermData: any = await patchReqPermRes.json();
@@ -218,9 +234,11 @@ async function testP2PAndChat() {
     console.log(`📲 Donor ${blockedDonorId} accepts the request dispatch...`);
     const respondRes = await fetch(`${API_BASE}/requests/${requestId}/respond`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${blockedDonorToken}`,
+      },
       body: JSON.stringify({
-        donorId: blockedDonorId,
         status: 'accepted',
       }),
     });
@@ -253,15 +271,14 @@ async function testP2PAndChat() {
   } finally {
     if (requesterSocket) requesterSocket.disconnect();
     if (donorSocket) donorSocket.disconnect();
-    server.close();
+    server.close(() => {
+      process.exit(0);
+    });
   }
 }
 
-testP2PAndChat()
-  .then(() => {
-    process.exit(0);
-  })
-  .catch((err) => {
-    console.error('❌ Test failed:', err);
-    process.exit(1);
-  });
+testP2PAndChat().catch((err) => {
+  console.error('❌ Test failed:', err);
+  if (server) server.close();
+  process.exit(1);
+});

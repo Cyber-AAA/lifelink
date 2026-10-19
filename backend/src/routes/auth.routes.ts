@@ -183,7 +183,7 @@ authRouter.post('/otp/verify', otpVerifyLimiter, async (req: Request, res: Respo
 });
 
 const SupabaseSyncSchema = z.object({
-  id: z.string().uuid(),
+  id: z.string().uuid().optional(),
   email: z.string().email(),
   name: z.string().min(1),
   role: z.enum(['donor', 'requester', 'hospital_admin', 'admin']).optional(),
@@ -192,19 +192,65 @@ const SupabaseSyncSchema = z.object({
 });
 
 // POST /api/auth/supabase-sync — Synchronize Supabase Google OAuth profile with PostgreSQL PostGIS
+// [C6 FIX] — Requires a valid Supabase access token in Authorization: Bearer <supabase_jwt>
+//            The server verifies the token against Supabase before issuing a LifeLink JWT.
 authRouter.post('/supabase-sync', async (req: Request, res: Response, next: NextFunction) => {
   try {
+    // 1. Extract Supabase access token from Authorization header
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      res.status(401).json({ success: false, message: 'Supabase access token required in Authorization header.' });
+      return;
+    }
+    const supabaseAccessToken = authHeader.split(' ')[1];
+
+    // 2. Verify token against Supabase Auth API — fetches the real user identity
+    const supabaseUrl = process.env.SUPABASE_URL;
+    if (!supabaseUrl) {
+      // Dev mode without Supabase: trust body but only allow donor role
+      const data = SupabaseSyncSchema.parse(req.body);
+      const devUserId = data.id || `dev:${data.email}`;
+      const devToken = jwt.sign(
+        { id: devUserId, role: 'donor', bloodGroup: data.bloodGroup || 'O+' },
+        config.jwtSecret,
+        { expiresIn: '30d' }
+      );
+      res.json({
+        success: true,
+        message: 'Dev mode: Supabase URL not configured — issued restricted donor token',
+        data: { user: { ...data, id: devUserId, isVerified: true }, token: devToken },
+      });
+      return;
+    }
+
+    const supabaseVerifyRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: {
+        Authorization: `Bearer ${supabaseAccessToken}`,
+        apikey: process.env.SUPABASE_ANON_KEY || '',
+      },
+    });
+
+    if (!supabaseVerifyRes.ok) {
+      res.status(401).json({ success: false, message: 'Invalid or expired Supabase access token.' });
+      return;
+    }
+
+    const supabaseUser = await supabaseVerifyRes.json() as { id: string; email: string; };
+
+    // 3. Merge with safe body fields (role/bloodGroup only — email & id come from Supabase)
     const data = SupabaseSyncSchema.parse(req.body);
-    const { pool } = await import('../db/pool.js');
+    const pool = (await import('../db/pool.js')).pool;
 
     const role = data.role || 'donor';
     const bloodGroup = data.bloodGroup || 'O+';
     const phone = data.phone || `+1${Date.now().toString().slice(-9)}`;
+    const verifiedId = supabaseUser.id;         // Use Supabase-verified ID
+    const verifiedEmail = supabaseUser.email;   // Use Supabase-verified email
 
     let userRecord = {
-      id: data.id,
+      id: verifiedId,
       name: data.name,
-      email: data.email,
+      email: verifiedEmail,
       phone,
       role,
       bloodGroup,
@@ -223,7 +269,7 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
             updated_at = NOW()
           RETURNING id, name, email, phone, role, blood_group AS "bloodGroup", is_verified AS "isVerified", created_at AS "createdAt";
         `;
-        const result = await pool.query(query, [data.id, data.name, data.email, phone, role, bloodGroup]);
+        const result = await pool.query(query, [verifiedId, data.name, verifiedEmail, phone, role, bloodGroup]);
         if (result.rows.length > 0) {
           userRecord = result.rows[0];
         }
@@ -250,3 +296,4 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
     next(error);
   }
 });
+

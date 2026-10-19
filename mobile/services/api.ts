@@ -84,8 +84,9 @@ export const requestService = {
     const response = await api.post('/requests', requestData);
     return response.data;
   },
-  respondToRequest: async (requestId: string, status: 'accepted' | 'declined', donorId?: string) => {
-    const response = await api.post(`/requests/${requestId}/respond`, { status, donorId });
+  respondToRequest: async (requestId: string, status: 'accepted' | 'declined') => {
+    // [M4] donorId is no longer sent — the server takes it from the authenticated JWT
+    const response = await api.post(`/requests/${requestId}/respond`, { status });
     return response.data;
   },
   confirmDonation: async (requestId: string, qrCode: string) => {

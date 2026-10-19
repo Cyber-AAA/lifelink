@@ -173,3 +173,92 @@ donorsRouter.put('/chat-permission', requireAuth, async (req: AuthRequest, res: 
   }
 });
 
+// GET /api/donors/eligibility — Check 90-day medical cooldown and donation readiness
+// [C4 FIX] — Requires authentication; can only fetch your own eligibility data
+donorsRouter.get('/eligibility', requireAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const donorId = req.user!.id;  // [C4] Always use authenticated user's own ID
+    let lastDonationDate: string | null = null;
+    let isEligible = true;
+    let totalDonations = 0;
+    let dbEligibilitySet = false;
+
+    if (pool) {
+      try {
+        const result = await pool.query(
+          `SELECT 
+             id, 
+             name, 
+             blood_group AS "bloodGroup",
+             is_eligible AS "isEligible",
+             last_donation_date AS "lastDonationDate",
+             total_donations AS "totalDonations"
+           FROM users
+           WHERE id = $1;`,
+          [donorId]
+        );
+        if (result.rows.length > 0) {
+          const row = result.rows[0];
+          lastDonationDate = row.lastDonationDate ? new Date(row.lastDonationDate).toISOString().split('T')[0] : null;
+          isEligible = row.isEligible;
+          totalDonations = row.totalDonations || 0;
+          dbEligibilitySet = true;
+        }
+      } catch (err: any) {
+        console.warn('⚠️ DB query error for eligibility:', err.message);
+      }
+    }
+
+    // Cooldown logic: 90 days required between whole blood donations
+    const COOLDOWN_DAYS = 90;
+    let daysSinceLastDonation = 999; // Unknown — don't assume eligible
+    let daysRemaining = 0;
+    let nextEligibleDate = new Date().toISOString().split('T')[0];
+
+    if (lastDonationDate) {
+      const last = new Date(lastDonationDate).getTime();
+      const now = Date.now();
+      daysSinceLastDonation = Math.floor((now - last) / (1000 * 60 * 60 * 24));
+      daysRemaining = Math.max(0, COOLDOWN_DAYS - daysSinceLastDonation);
+      const nextDate = new Date(last + COOLDOWN_DAYS * 24 * 60 * 60 * 1000);
+      nextEligibleDate = nextDate.toISOString().split('T')[0];
+      // [M5] Only override isEligible from cooldown when we have a real donation date;
+      // preserve DB flag if manually set (e.g. medical deferral by hospital staff)
+      if (dbEligibilitySet) {
+        isEligible = isEligible && daysSinceLastDonation >= COOLDOWN_DAYS;
+      } else {
+        isEligible = daysSinceLastDonation >= COOLDOWN_DAYS;
+      }
+    } else if (!dbEligibilitySet) {
+      // No DB, no donation date — default to eligible for display purposes only
+      daysSinceLastDonation = 999;
+      isEligible = true;
+    }
+    // If dbEligibilitySet but no lastDonationDate: trust the DB flag as-is (e.g. medical deferral)
+
+    const cooldownProgress = daysSinceLastDonation >= 999
+      ? 100
+      : Math.min(100, Math.round((daysSinceLastDonation / COOLDOWN_DAYS) * 100));
+
+    res.json({
+      success: true,
+      data: {
+        donorId,
+        isEligible,
+        status: isEligible ? 'eligible' : 'on_cooldown',
+        cooldownDaysRequired: COOLDOWN_DAYS,
+        daysSinceLastDonation: daysSinceLastDonation >= 999 ? null : daysSinceLastDonation,
+        daysRemaining,
+        nextEligibleDate,
+        cooldownProgress,
+        totalDonations,
+        livesSavedEstimate: totalDonations * 3,
+        lastDonationDate,
+        medicalGuideline: 'Under WHO and Red Cross hematology standards, whole blood donation requires a 90-day (12-week) rest interval to allow bone marrow to fully replenish red blood cell hemoglobin iron stores.',
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+

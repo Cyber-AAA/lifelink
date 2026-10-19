@@ -5,8 +5,33 @@ import { pool } from '../db/pool.js';
 import { BloodGroup } from '../services/matchingEngine.js';
 import { socketService } from '../services/socketService.js';
 import { notificationService } from '../services/notificationService.js';
+import { generateCertificateRecord } from './certificates.routes.js';
+import { requireAuth, AuthRequest } from '../middleware/auth.js';
+import rateLimit from 'express-rate-limit';
 
 export const requestsRouter = Router();
+
+const isUuid = (val?: string): boolean =>
+  typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+
+// [C2] Strict rate limit for the SOS beacon — max 3 per hour per authenticated user IP
+const sosRateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 3,
+  keyGenerator: (req) => (req as AuthRequest).user?.id || req.ip || 'anon',
+  message: { success: false, message: 'SOS beacon limit reached (3/hour). Please contact emergency services directly.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { keyGeneratorIpFallback: false },
+});
+
+const SosRequestSchema = z.object({
+  bloodGroup: z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']),
+  unitsNeeded: z.number().int().min(1).max(10).default(2),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  locationName: z.string().optional().default('Emergency GPS Location'),
+});
 
 const CreateRequestSchema = z.object({
   hospitalId: z.string().uuid('Invalid hospital ID format').optional(),
@@ -150,7 +175,8 @@ requestsRouter.get('/:id', async (req: Request, res: Response) => {
 });
 
 // POST /api/requests — Create emergency request, trigger PostGIS & dispatch notifications
-requestsRouter.post('/', async (req: Request, res: Response, next: NextFunction) => {
+// [C3 FIX] — Requires authentication; requesterId is taken from the verified JWT
+requestsRouter.post('/', requireAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const data = CreateRequestSchema.parse(req.body);
 
@@ -174,11 +200,11 @@ requestsRouter.post('/', async (req: Request, res: Response, next: NextFunction)
 
         const insertRes = await pool.query(
           `
-          INSERT INTO blood_requests (hospital_id, location_name, blood_group, units_needed, urgency, patient_name, notes, chat_permission, location)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, ST_SetSRID(ST_MakePoint($9, $10), 4326))
+          INSERT INTO blood_requests (requester_id, hospital_id, location_name, blood_group, units_needed, urgency, patient_name, notes, chat_permission, location)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, ST_SetSRID(ST_MakePoint($10, $11), 4326))
           RETURNING id, created_at;
         `,
-          [data.hospitalId || null, data.locationName || hospitalName, data.bloodGroup, data.unitsNeeded, data.urgency, data.patientName, data.notes || '', chatPermission, lon, lat]
+          [isUuid(req.user!.id) ? req.user!.id : null, data.hospitalId || null, data.locationName || hospitalName, data.bloodGroup, data.unitsNeeded, data.urgency, data.patientName, data.notes || '', chatPermission, lon, lat]
         );
 
         if (insertRes.rows.length > 0) {
@@ -191,7 +217,7 @@ requestsRouter.post('/', async (req: Request, res: Response, next: NextFunction)
 
     const newRequest = {
       id: requestId,
-      requesterId: 'usr_current',
+      requesterId: req.user!.id,  // [C3] Use verified identity — never trust client-supplied
       hospitalName,
       ...data,
       chatPermission: data.chatPermission || 'all',
@@ -227,17 +253,35 @@ requestsRouter.post('/', async (req: Request, res: Response, next: NextFunction)
   }
 });
 
+
 const UpdateChatPermissionSchema = z.object({
   chatPermission: z.enum(['all', 'accepted_only']),
 });
 
 // PATCH /api/requests/:id/chat-permission — Toggle chat permission ('all' or 'accepted_only')
-requestsRouter.patch('/:id/chat-permission', async (req: Request, res: Response, next: NextFunction) => {
+// [H3 FIX] — Requires authentication AND ownership of the blood request
+requestsRouter.patch('/:id/chat-permission', requireAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const requestId = String(req.params.id);
     const { chatPermission } = UpdateChatPermissionSchema.parse(req.body);
+    const callerId = req.user!.id;
 
-    if (pool) {
+    // Ownership guard: only the requester (or admin) may change their own request
+    if (pool && isUuid(requestId)) {
+      const ownerRes = await pool.query(
+        'SELECT requester_id FROM blood_requests WHERE id = $1',
+        [requestId]
+      );
+      if (ownerRes.rows.length > 0) {
+        const ownerId = ownerRes.rows[0].requester_id;
+        if (ownerId && ownerId !== callerId && req.user!.role !== 'admin') {
+          res.status(403).json({
+            success: false,
+            message: 'Forbidden: You can only update chat permissions for your own blood requests.',
+          });
+          return;
+        }
+      }
       await pool.query('UPDATE blood_requests SET chat_permission = $1 WHERE id = $2', [chatPermission, requestId]);
     }
 
@@ -257,9 +301,101 @@ requestsRouter.patch('/:id/chat-permission', async (req: Request, res: Response,
   }
 });
 
+
+// POST /api/requests/sos — 1-Tap Emergency SOS Panic Beacon
+// [C2 FIX] — Requires authentication + strict rate limit (3 SOS per hour)
+requestsRouter.post('/sos', requireAuth, sosRateLimiter, async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const parsed = SosRequestSchema.parse(req.body);
+    const { bloodGroup, unitsNeeded, latitude, longitude, locationName } = parsed;
+
+    const sosId = `sos_${Date.now()}`;
+    const sosRequest: any = {
+      id: sosId,
+      requesterId: req.user!.id,  // [C2] Always set from verified JWT
+      patientName: 'CRITICAL EMERGENCY TRAUMA (SOS BEACON)',
+      hospitalName: locationName || 'Emergency GPS Coordinates',
+      locationName: locationName || 'Emergency GPS Coordinates',
+      bloodGroup,
+      unitsNeeded,
+      urgency: 'critical',
+      status: 'open',
+      notes: '🚨 1-Tap Rapid Panic Beacon triggered. Highest dispatch siren priority.',
+      chatPermission: 'all',
+      latitude,
+      longitude,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (pool) {
+      try {
+        const insertQuery = `
+          INSERT INTO blood_requests (
+            requester_id, blood_group, units_needed, urgency, status, patient_name, notes, chat_permission, location
+          )
+          VALUES (
+            $1, $2, $3, 'critical', 'open', 'CRITICAL EMERGENCY TRAUMA (SOS BEACON)', $4, 'all',
+            ST_SetSRID(ST_MakePoint($5, $6), 4326)
+          )
+          RETURNING id, created_at AS "createdAt";
+        `;
+        const result = await pool.query(insertQuery, [
+          req.user!.id,
+          bloodGroup,
+          unitsNeeded,
+          sosRequest.notes,
+          longitude,
+          latitude,
+        ]);
+        if (result.rows.length > 0) {
+          sosRequest.id = result.rows[0].id;
+        }
+      } catch (err: any) {
+        console.warn('⚠️ Could not insert SOS request into DB:', err.message);
+      }
+    }
+
+    // 1. PostGIS Find and Rank matching donors within 15 km
+    const matchedDonors = await dbMatchingEngine.findAndRankDonors({
+      bloodGroup: bloodGroup as BloodGroup,
+      longitude,
+      latitude,
+      radiusMeters: 15000,
+    });
+
+    // 2. Broadcast Siren on Socket
+    socketService.broadcastEmergencySOS({
+      sosId: sosRequest.id,
+      bloodGroup,
+      unitsNeeded,
+      latitude,
+      longitude,
+      timestamp: new Date().toISOString(),
+    });
+
+    // 3. Dispatch Push Notifications & SMS to all matched donors
+    const dispatchedCount = await notificationService.dispatchToMatchedDonors(sosRequest, matchedDonors);
+
+    res.status(201).json({
+      success: true,
+      message: '🚨 CRITICAL EMERGENCY SOS BEACON ACTIVE! Surrounding donors alerted immediately.',
+      data: {
+        request: sosRequest,
+        radiusKm: 15,
+        matchingDonorsCount: matchedDonors.length,
+        notificationsDispatched: dispatchedCount,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // POST /api/requests/:id/respond — Donor accepts/declines & generates QR Code
-requestsRouter.post('/:id/respond', async (req: Request, res: Response) => {
-  const { status, donorId = 'b0000000-0000-0000-0000-000000000001' } = req.body;
+// [C1 FIX] — Requires authentication; donorId always taken from the verified JWT token
+requestsRouter.post('/:id/respond', requireAuth, async (req: AuthRequest, res: Response) => {
+  const { status } = req.body;
+  const donorId = req.user!.id;  // [C1] Never trust body.donorId — use JWT identity
   const requestId = String(req.params.id);
   const qrCode = status === 'accepted' ? `LL-QR-${requestId}-${donorId.slice(-6)}-${Date.now()}` : null;
 
@@ -326,22 +462,30 @@ requestsRouter.post('/:id/respond', async (req: Request, res: Response) => {
 });
 
 // POST /api/requests/:id/confirm — Hospital scans QR code to verify donation
-requestsRouter.post('/:id/confirm', async (req: Request, res: Response, next: NextFunction) => {
+// [C5 FIX] — Removes the insecure 'LL-QR-' prefix bypass that let forged codes succeed when DB was offline
+// [H5 FIX] — Fetches actual bloodGroup and hospitalName from DB instead of hardcoded values
+requestsRouter.post('/:id/confirm', requireAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { qrCode } = ConfirmDonationSchema.parse(req.body);
     const requestId = String(req.params.id);
 
     let confirmedDonorId = 'donor_unknown';
     let verified = false;
+    let certBloodGroup = 'O+';
+    let certHospitalName = 'General Hospital';
+    let certUnits = 1;
 
     if (pool) {
       try {
         // 1. Verify QR code in request_responses
         const respRes = await pool.query(
           `
-          SELECT donor_id, request_id 
-          FROM request_responses 
-          WHERE qr_confirmation_code = $1 AND request_id = $2;
+          SELECT rr.donor_id, rr.request_id,
+                 br.blood_group, h.name AS hospital_name
+          FROM request_responses rr
+          JOIN blood_requests br ON br.id = rr.request_id
+          LEFT JOIN hospitals h ON h.id = br.hospital_id
+          WHERE rr.qr_confirmation_code = $1 AND rr.request_id = $2;
         `,
           [qrCode, requestId]
         );
@@ -349,6 +493,9 @@ requestsRouter.post('/:id/confirm', async (req: Request, res: Response, next: Ne
         if (respRes.rows.length > 0) {
           confirmedDonorId = respRes.rows[0].donor_id;
           verified = true;
+          // [H5] Use real values from DB
+          certBloodGroup = respRes.rows[0].blood_group || certBloodGroup;
+          certHospitalName = respRes.rows[0].hospital_name || certHospitalName;
 
           // Mark response as confirmed
           await pool.query(
@@ -396,18 +543,50 @@ requestsRouter.post('/:id/confirm', async (req: Request, res: Response, next: Ne
       }
     }
 
-    // Memory cache fallback check if database was offline or bypassed
+    // Memory cache fallback — only for cases where the QR was generated while DB was offline
     if (!verified && memoryResponses[qrCode]) {
       confirmedDonorId = memoryResponses[qrCode].donorId;
       verified = true;
     }
 
-    if (!verified && !qrCode.startsWith('LL-QR-')) {
+    // [C5] Removed insecure 'LL-QR-' bypass — if nothing verifies, reject hard
+    if (!verified) {
       res.status(400).json({
         success: false,
         message: 'Invalid or expired QR confirmation code.',
       });
       return;
+    }
+
+    // Generate verifiable Digital LifeSaver Certificate & Social Share Card
+    // [H5] Now uses real bloodGroup and hospitalName fetched from DB
+    const certificate = generateCertificateRecord({
+      requestId,
+      donorId: confirmedDonorId,
+      bloodGroup: certBloodGroup,
+      hospitalName: certHospitalName,
+      units: certUnits,
+    });
+
+    if (pool) {
+      try {
+        await pool.query(
+          `INSERT INTO certificates (hash, request_id, donor_id, donor_name, blood_group, hospital_name, units, donation_date)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_DATE)
+           ON CONFLICT (hash) DO NOTHING;`,
+          [
+            certificate.hash,
+            requestId,
+            confirmedDonorId,
+            certificate.donorName,
+            certificate.bloodGroup,
+            certificate.hospitalName,
+            certificate.units,
+          ]
+        );
+      } catch (err: any) {
+        console.warn('⚠️ Could not insert certificate into DB:', err.message);
+      }
     }
 
     // Broadcast celebration to request room: Requester sees 'Fulfilled'!
@@ -416,26 +595,30 @@ requestsRouter.post('/:id/confirm', async (req: Request, res: Response, next: Ne
       donorId: confirmedDonorId,
       status: 'fulfilled',
       confirmedAt: new Date().toISOString(),
+      certificate,
     });
 
     // Send direct badge celebration alert to donor
     socketService.notifyUser(confirmedDonorId, 'badge:earned', {
       badge: '🏅 LifeSaver Milestone',
-      message: 'Your donation has been verified by the hospital! Thank you for saving a life.',
+      message: 'Your donation has been verified by the hospital! Your LifeSaver Certificate is ready to share.',
+      certificate,
     });
 
     res.json({
       success: true,
-      message: '✅ Donation verified successfully! Blood request fulfilled and donor credited.',
+      message: '✅ Donation verified successfully! Blood request fulfilled and LifeSaver Certificate generated.',
       data: {
         requestId,
         donorId: confirmedDonorId,
         status: 'fulfilled',
         donationConfirmed: true,
         confirmedAt: new Date().toISOString(),
+        certificate,
       },
     });
   } catch (error) {
     next(error);
   }
 });
+

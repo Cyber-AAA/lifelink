@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { pool } from '../db/pool.js';
-import { requireAuth, AuthRequest } from '../middleware/auth.js';
+import { requireAuth, requireRole, AuthRequest } from '../middleware/auth.js';
 
 export const hospitalsRouter = Router();
 
@@ -248,7 +248,8 @@ const RegisterHospitalSchema = z.object({
 });
 
 // POST /api/hospitals — Register a new hospital or verified blood bank
-hospitalsRouter.post('/', async (req: Request, res: Response, next: NextFunction) => {
+// [M2 FIX] — Admin-only endpoint; requires hospital_admin or admin role
+hospitalsRouter.post('/', requireAuth, requireRole('admin', 'hospital_admin'), async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const data = RegisterHospitalSchema.parse(req.body);
     const lon = data.longitude ?? 74.3587;

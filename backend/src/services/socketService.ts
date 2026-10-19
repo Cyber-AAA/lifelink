@@ -1,4 +1,6 @@
 import { Server as SocketIOServer } from 'socket.io';
+import jwt from 'jsonwebtoken';
+import { config } from '../config/env.js';
 
 class SocketService {
   private io: SocketIOServer | null = null;
@@ -13,12 +15,21 @@ class SocketService {
     this.io.on('connection', (socket) => {
       console.log(`⚡ Client connected via WebSocket: ${socket.id}`);
 
-      // User authenticates/registers their socket
-      socket.on('register-user', ({ userId }: { userId: string }) => {
-        if (userId) {
+      // [H4 FIX] — User MUST supply a valid JWT; client-provided userId is no longer trusted
+      socket.on('register-user', ({ token }: { token: string }) => {
+        if (!token) {
+          socket.emit('auth:error', { message: 'Authentication token required to register socket.' });
+          return;
+        }
+        try {
+          const decoded = jwt.verify(token, config.jwtSecret) as { id: string };
+          const userId = decoded.id;
           this.connectedUsers.set(userId, socket.id);
           socket.join(`user:${userId}`);
-          console.log(`👤 User registered on socket: ${userId} (${socket.id})`);
+          socket.emit('auth:success', { userId });
+          console.log(`👤 User verified and registered on socket: ${userId} (${socket.id})`);
+        } catch (_err) {
+          socket.emit('auth:error', { message: 'Invalid or expired authentication token.' });
         }
       });
 
@@ -177,6 +188,23 @@ class SocketService {
         unitsNeeded: request.unitsNeeded,
         createdAt: request.createdAt,
       });
+    }
+  }
+
+  /**
+   * Broadcast high-priority 1-Tap SOS siren to all connected mobile clients
+   */
+  broadcastEmergencySOS(payload: any): void {
+    if (this.io) {
+      this.io.emit('emergency:sos', payload);
+      this.io.emit('emergency:new', {
+        id: payload.sosId,
+        bloodGroup: payload.bloodGroup,
+        urgency: 'critical',
+        unitsNeeded: payload.unitsNeeded,
+        createdAt: payload.timestamp,
+      });
+      console.log(`🚨 [Socket] GLOBAL EMERGENCY SOS SIREN BROADCAST: ${payload.bloodGroup} needed immediately!`);
     }
   }
 }

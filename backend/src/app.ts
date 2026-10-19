@@ -35,7 +35,7 @@ export function createApp(): Express {
     res.json({
       message: '🩸 LifeLink API Server',
       docs: '/api/health',
-      version: '1.0.0',
+      version: '1.2.0',
     });
   });
 
