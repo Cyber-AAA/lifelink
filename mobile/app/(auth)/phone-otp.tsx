@@ -165,7 +165,7 @@ export default function PhoneOtpScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#18060B',
   },
   container: {
     flex: 1,
@@ -183,38 +183,38 @@ const s = StyleSheet.create({
   backBtn: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    backgroundColor: '#260B12',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
     alignItems: 'center',
     justifyContent: 'center',
   },
   topBarTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#230B12',
     borderRadius: 24,
     padding: 22,
     marginTop: 14,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#38121D',
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.04)',
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
       },
     }),
   },
   badgeIcon: {
     width: 56,
     height: 56,
-    borderRadius: 28,
-    backgroundColor: '#FFF0F2',
+    borderRadius: 16,
+    backgroundColor: '#6B1B2A',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#882236',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -222,11 +222,11 @@ const s = StyleSheet.create({
   headline: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   subline: {
     fontSize: 13,
-    color: '#6B7280',
+    color: '#D1B8BE',
     marginTop: 6,
     lineHeight: 18,
     marginBottom: 18,
@@ -244,13 +244,13 @@ const s = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 999,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#260B12',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
   },
   countryTabActive: {
-    backgroundColor: '#E11D48',
-    borderColor: '#E11D48',
+    backgroundColor: '#6B1B2A',
+    borderColor: '#882236',
   },
   countryTabFlag: {
     fontSize: 14,
@@ -258,7 +258,7 @@ const s = StyleSheet.create({
   countryTabCode: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#4B5563',
+    color: '#D1B8BE',
   },
   countryTabCodeActive: {
     color: '#FFFFFF',
@@ -266,26 +266,26 @@ const s = StyleSheet.create({
   inputLabel: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: '#888888',
+    color: '#D1B8BE',
     letterSpacing: 0.5,
     marginBottom: 8,
   },
   phoneInputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#260B12',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
     overflow: 'hidden',
     marginBottom: 18,
   },
   dialCodeTag: {
     paddingHorizontal: 14,
     paddingVertical: 13,
-    backgroundColor: '#FFF0F2',
+    backgroundColor: '#20080F',
     borderRightWidth: 1,
-    borderRightColor: '#FCEAEA',
+    borderRightColor: '#38121D',
   },
   dialCodeTagText: {
     fontSize: 14,
@@ -298,7 +298,7 @@ const s = StyleSheet.create({
     height: 48,
     fontSize: 15,
     fontWeight: '600',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   sendBtn: {
     backgroundColor: '#E11D48',
@@ -319,7 +319,7 @@ const s = StyleSheet.create({
   },
   securityNotice: {
     fontSize: 11,
-    color: '#9CA3AF',
+    color: '#9C7D85',
     textAlign: 'center',
     marginTop: 14,
     lineHeight: 15,

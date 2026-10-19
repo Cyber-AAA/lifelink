@@ -16,7 +16,7 @@ function DonationSceneArt() {
   return (
     <View style={artStyles.wrap}>
       <Svg width={300} height={250} viewBox="0 0 300 250" fill="none">
-        <Circle cx="150" cy="130" r="100" fill="#FFEAEA" opacity={0.8} />
+        <Circle cx="150" cy="130" r="100" fill="#260B12" />
 
         {/* IV Pole & Blood Bag */}
         <Line x1="120" y1="35" x2="120" y2="190" stroke="#7A8B99" strokeWidth="3" />
@@ -67,7 +67,7 @@ function HelpingHandsHeroArt() {
   return (
     <View style={artStyles.wrap}>
       <Svg width={300} height={250} viewBox="0 0 300 250" fill="none">
-        <Circle cx="150" cy="130" r="95" fill="#FFEAEA" opacity={0.7} />
+        <Circle cx="150" cy="130" r="95" fill="#260B12" />
 
         {/* Upper Hand with Red Vein */}
         <Path
@@ -212,7 +212,7 @@ export default function OnboardingScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#18060B',
   },
   scrollContainer: {
     flexGrow: 1,
@@ -234,12 +234,12 @@ const styles = StyleSheet.create({
   backIcon: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#333333',
+    color: '#D1B8BE',
   },
   brandTitle: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#111827',
+    color: '#FFFFFF',
     letterSpacing: -0.5,
   },
   brandTitleRuby: {
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   skipButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#666666',
+    color: '#D1B8BE',
     minWidth: 40,
     textAlign: 'right',
   },
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
   headlineText: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#111827',
+    color: '#FFFFFF',
     textAlign: 'center',
     lineHeight: 33,
     marginBottom: 10,
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   },
   subtitleText: {
     fontSize: 13.5,
-    color: '#6B7280',
+    color: '#D1B8BE',
     textAlign: 'center',
     lineHeight: 20,
     paddingHorizontal: 12,
@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
   },
   dotPillInactive: {
     width: 7,
-    backgroundColor: '#FCE7E7',
+    backgroundColor: '#38121D',
   },
 
   bottomBar: {

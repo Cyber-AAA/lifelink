@@ -49,15 +49,24 @@ function BellNotificationIcon({ size = 18, color = '#FFFFFF' }: { size?: number;
 
 function BloodDropVectorGraphic({ size = 32 }: { size?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Svg width={size} height={size * 1.15} viewBox="0 0 32 38" fill="none">
       <Path
-        d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"
-        fill="#FFFFFF"
+        d="M16 2.5 C16 2.5 5 15.8 5 24.2 C5 30.5 9.9 35.5 16 35.5 C22.1 35.5 27 30.5 27 24.2 C27 15.8 16 2.5 16 2.5 Z"
+        fill="#DC2626"
+        stroke="#23080F"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
       />
       <Path
-        d="M10 8.5a2.5 2.5 0 0 0-2 2.4"
-        stroke="#E11D48"
-        strokeWidth="1.6"
+        d="M9.5 22.5 C9.5 18 13 11 15 8"
+        stroke="rgba(255, 255, 255, 0.45)"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <Path
+        d="M10.5 26.5 C11 29.5 13.5 32 16 32.5"
+        stroke="rgba(255, 255, 255, 0.25)"
+        strokeWidth="1.4"
         strokeLinecap="round"
       />
     </Svg>
@@ -174,18 +183,17 @@ export default function HomeScreen() {
             </View>
 
             <Text style={styles.bannerHeadline}>
-              Urgent Blood{'\n'}
-              <Text style={{ fontWeight: '900' }}>Matching</Text> Network
+              Urgent Blood{'\n'}Matching Network
             </Text>
 
             <Text style={styles.bannerSubtext}>
-              15 minutes is all that needed to save someone life.
+              15 minutes is all that's needed to save someone's life.
             </Text>
           </View>
 
           <View style={styles.heroRightArt}>
             <View style={styles.bloodDropBadge}>
-              <BloodDropVectorGraphic size={30} />
+              <BloodDropVectorGraphic size={32} />
             </View>
           </View>
         </View>
@@ -460,7 +468,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#18060B',
   },
   flex: {
     flex: 1,
@@ -478,7 +486,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingVertical: 12,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#18060B',
     maxWidth: 420,
     alignSelf: 'center',
     width: '100%',
@@ -491,8 +499,10 @@ const styles = StyleSheet.create({
   iconCircleBtn: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: '#E11D48',
+    borderRadius: 12,
+    backgroundColor: '#260B12',
+    borderWidth: 1,
+    borderColor: '#3D131F',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -502,11 +512,11 @@ const styles = StyleSheet.create({
   brandTitleText: {
     fontSize: 18,
     fontWeight: '900',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   brandSubText: {
     fontSize: 11,
-    color: '#6B7280',
+    color: '#D1B8BE',
     fontWeight: '500',
   },
   topHeaderRight: {
@@ -521,19 +531,21 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: '#10B981',
     borderWidth: 2,
-    borderColor: '#FFF9F9',
+    borderColor: '#18060B',
   },
   heroRubyBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#E11D48',
+    backgroundColor: '#260B12',
     borderRadius: 24,
     padding: 20,
     marginTop: 8,
+    borderWidth: 1,
+    borderColor: '#3D131F',
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(225, 29, 72, 0.25)',
+        boxShadow: '0 12px 32px rgba(0, 0, 0, 0.45)',
       },
     }),
   },
@@ -544,52 +556,54 @@ const styles = StyleSheet.create({
   beaconBadgePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
-    paddingVertical: 3,
+    backgroundColor: '#140509',
+    paddingVertical: 4,
     paddingHorizontal: 10,
-    borderRadius: 6,
+    borderRadius: 999,
     alignSelf: 'flex-start',
-    marginBottom: 8,
-    gap: 5,
+    marginBottom: 10,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: '#2F0F17',
   },
   beaconDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#34D399',
+    width: 6.5,
+    height: 6.5,
+    borderRadius: 3.5,
+    backgroundColor: '#10B981',
   },
   beaconBadgePillText: {
     color: '#FFFFFF',
     fontSize: 9.5,
     fontWeight: '800',
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
   },
   bannerHeadline: {
     color: '#FFFFFF',
-    fontSize: 19,
-    fontWeight: '700',
-    lineHeight: 24,
+    fontSize: 21,
+    fontWeight: '800',
+    lineHeight: 27,
   },
   bannerSubtext: {
-    color: '#FCE7E7',
-    fontSize: 11,
+    color: '#D4BAC1',
+    fontSize: 12,
     fontWeight: '400',
     marginTop: 6,
-    lineHeight: 15,
+    lineHeight: 16,
   },
   heroRightArt: {
     alignItems: 'center',
     justifyContent: 'center',
   },
   bloodDropBadge: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    width: 68,
+    height: 68,
+    borderRadius: 20,
+    backgroundColor: '#6B1B2A',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.4)',
+    borderWidth: 1.2,
+    borderColor: '#882236',
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -601,7 +615,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   viewAllText: {
     fontSize: 12,
@@ -618,12 +632,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   serviceCircle: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#FCEAEA',
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    backgroundColor: '#260B12',
+    borderWidth: 1,
+    borderColor: '#3D131F',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 6,
@@ -631,12 +645,12 @@ const styles = StyleSheet.create({
   serviceCircleText: {
     fontSize: 15,
     fontWeight: '900',
-    color: '#E11D48',
+    color: '#FFFFFF',
   },
   serviceItemLabel: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#4B5563',
+    color: '#D1B8BE',
   },
   filterPillsRow: {
     flexDirection: 'row',
@@ -647,55 +661,55 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 14,
     borderRadius: 999,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#260B12',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
   },
   filterPillActive: {
-    backgroundColor: '#111827',
-    borderColor: '#111827',
+    backgroundColor: '#6B1B2A',
+    borderColor: '#882236',
   },
   filterPillActiveCritical: {
-    backgroundColor: '#FFF0F2',
+    backgroundColor: '#4A121F',
     borderColor: '#E11D48',
   },
   filterPillActiveUrgent: {
-    backgroundColor: '#FFFBEB',
+    backgroundColor: '#3B1E08',
     borderColor: '#F59E0B',
   },
   filterPillText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#6B7280',
+    color: '#D1B8BE',
   },
   filterPillTextActive: {
     color: '#FFFFFF',
   },
   filterPillTextActiveCritical: {
-    color: '#E11D48',
+    color: '#FFFFFF',
   },
   filterPillTextActiveUrgent: {
-    color: '#D97706',
+    color: '#FFFFFF',
   },
   cardsStack: {
     gap: 12,
     marginTop: 4,
   },
   requestCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#230B12',
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#38121D',
     ...Platform.select({
       web: {
-        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.03)',
+        boxShadow: '0 6px 20px rgba(0, 0, 0, 0.3)',
       },
     }),
   },
   requestCardCritical: {
-    borderColor: '#FECDD3',
-    backgroundColor: '#FFFAFA',
+    borderColor: '#882236',
+    backgroundColor: '#2A0E17',
   },
   cardTopRow: {
     flexDirection: 'row',
@@ -709,11 +723,11 @@ const styles = StyleSheet.create({
   patientName: {
     fontSize: 15.5,
     fontWeight: '800',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   hospitalText: {
     fontSize: 12,
-    color: '#6B7280',
+    color: '#D1B8BE',
     marginTop: 2,
     fontWeight: '500',
   },
@@ -728,22 +742,24 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   urgencyCritical: {
-    backgroundColor: '#FFE4E6',
+    backgroundColor: '#4A121F',
   },
   urgencyUrgent: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: '#3B1E08',
   },
   urgencyPillText: {
     fontSize: 9.5,
     fontWeight: '800',
-    color: '#B45309',
+    color: '#F59E0B',
     letterSpacing: 0.5,
   },
   bloodTypeBadge: {
     width: 36,
     height: 36,
-    borderRadius: 18,
-    backgroundColor: '#E11D48',
+    borderRadius: 12,
+    backgroundColor: '#6B1B2A',
+    borderWidth: 1,
+    borderColor: '#882236',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -762,7 +778,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#F3E8E8',
+    backgroundColor: '#38121D',
     overflow: 'hidden',
   },
   progressBarFill: {
@@ -772,7 +788,7 @@ const styles = StyleSheet.create({
   },
   unitsCountText: {
     fontSize: 11,
-    color: '#6B7280',
+    color: '#D1B8BE',
     fontWeight: '600',
   },
   cardFooterRow: {
@@ -782,7 +798,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#FDF2F2',
+    borderTopColor: '#38121D',
   },
   footerMetaCol: {
     gap: 2,
@@ -790,11 +806,11 @@ const styles = StyleSheet.create({
   distanceText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#374151',
+    color: '#D1B8BE',
   },
   timeAgoText: {
     fontSize: 10.5,
-    color: '#9CA3AF',
+    color: '#9C7D85',
     fontWeight: '500',
   },
   donateBtn: {
@@ -821,13 +837,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#111827',
+    backgroundColor: '#6B1B2A',
+    borderWidth: 1,
+    borderColor: '#882236',
     paddingVertical: 12,
     paddingHorizontal: 20,
     borderRadius: 999,
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)',
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)',
       },
     }),
   },
@@ -853,12 +871,14 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
   },
   notificationsCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#20080F',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
+    borderWidth: 1,
+    borderColor: '#38121D',
     padding: 22,
     maxHeight: '80%',
     maxWidth: 420,
@@ -866,7 +886,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     ...Platform.select({
       web: {
-        boxShadow: '0 -10px 30px rgba(0, 0, 0, 0.15)',
+        boxShadow: '0 -10px 30px rgba(0, 0, 0, 0.6)',
       },
     }),
   },
@@ -879,18 +899,18 @@ const styles = StyleSheet.create({
   notifTitle: {
     fontSize: 18,
     fontWeight: '900',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   notifSub: {
     fontSize: 12,
-    color: '#6B7280',
+    color: '#D1B8BE',
     marginTop: 2,
   },
   closeBtn: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#FFF0F2',
+    backgroundColor: '#2C0B14',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -908,9 +928,9 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 12,
     borderRadius: 16,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#260B12',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#38121D',
     alignItems: 'flex-start',
   },
   notifDotCritical: {
@@ -937,22 +957,22 @@ const styles = StyleSheet.create({
   notifItemTitle: {
     fontSize: 10.5,
     fontWeight: '900',
-    color: '#111827',
+    color: '#FFFFFF',
     letterSpacing: 0.5,
   },
   notifItemBody: {
     fontSize: 12.5,
-    color: '#4B5563',
+    color: '#D1B8BE',
     marginTop: 2,
     lineHeight: 16,
   },
   notifTime: {
     fontSize: 10.5,
-    color: '#9CA3AF',
+    color: '#9C7D85',
     marginTop: 4,
   },
   dismissBtn: {
-    backgroundColor: '#111827',
+    backgroundColor: '#6B1B2A',
     borderRadius: 999,
     paddingVertical: 12,
     alignItems: 'center',

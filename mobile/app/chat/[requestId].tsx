@@ -205,7 +205,7 @@ export default function DirectChatScreen() {
           <TextInput
             style={s.textInput}
             placeholder="Type your emergency update..."
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor="#9C7D85"
             value={inputMessage}
             onChangeText={(text) => {
               setInputMessage(text);
@@ -239,7 +239,7 @@ export default function DirectChatScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#18060B',
   },
   topBar: {
     flexDirection: 'row',
@@ -247,9 +247,9 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#20080F',
     borderBottomWidth: 1,
-    borderBottomColor: '#FCEAEA',
+    borderBottomColor: '#38121D',
     maxWidth: 420,
     alignSelf: 'center',
     width: '100%',
@@ -258,7 +258,9 @@ const s = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#260B12',
+    borderWidth: 1,
+    borderColor: '#3D131F',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -269,18 +271,20 @@ const s = StyleSheet.create({
   headerTitleText: {
     fontSize: 15,
     fontWeight: '900',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   headerSubText: {
     fontSize: 11,
-    color: '#6B7280',
+    color: '#D1B8BE',
     fontWeight: '500',
   },
   livePulseBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#140509',
+    borderWidth: 1,
+    borderColor: '#10B981',
     paddingVertical: 3,
     paddingHorizontal: 8,
     borderRadius: 999,
@@ -294,7 +298,7 @@ const s = StyleSheet.create({
   liveText: {
     fontSize: 9.5,
     fontWeight: '900',
-    color: '#059669',
+    color: '#10B981',
   },
   chatList: {
     flex: 1,
@@ -308,17 +312,17 @@ const s = StyleSheet.create({
     gap: 12,
   },
   encryptionNotice: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#230B12',
     padding: 10,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#38121D',
     alignItems: 'center',
     marginBottom: 8,
   },
   encryptionNoticeText: {
     fontSize: 10.5,
-    color: '#888888',
+    color: '#D1B8BE',
     textAlign: 'center',
     lineHeight: 14,
   },
@@ -337,14 +341,16 @@ const s = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#FFF0F2',
+    backgroundColor: '#6B1B2A',
+    borderWidth: 1,
+    borderColor: '#882236',
     alignItems: 'center',
     justifyContent: 'center',
   },
   senderAvatarText: {
     fontSize: 11,
     fontWeight: '900',
-    color: '#E11D48',
+    color: '#FFFFFF',
   },
   messageBubble: {
     maxWidth: '78%',
@@ -357,10 +363,10 @@ const s = StyleSheet.create({
     borderBottomRightRadius: 4,
   },
   bubbleOther: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#230B12',
     borderBottomLeftRadius: 4,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#38121D',
   },
   senderNameText: {
     fontSize: 10.5,
@@ -370,7 +376,7 @@ const s = StyleSheet.create({
   },
   messageText: {
     fontSize: 13,
-    color: '#1F2937',
+    color: '#FFFFFF',
     lineHeight: 17,
   },
   messageTextMe: {
@@ -379,7 +385,7 @@ const s = StyleSheet.create({
   },
   timeText: {
     fontSize: 9.5,
-    color: '#9CA3AF',
+    color: '#9C7D85',
     marginTop: 4,
     alignSelf: 'flex-end',
   },
@@ -399,9 +405,9 @@ const s = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#20080F',
     borderTopWidth: 1,
-    borderTopColor: '#FCEAEA',
+    borderTopColor: '#38121D',
     maxWidth: 420,
     alignSelf: 'center',
     width: '100%',
@@ -409,20 +415,22 @@ const s = StyleSheet.create({
   },
   textInput: {
     flex: 1,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#260B12',
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
     paddingHorizontal: 16,
     height: 44,
     fontSize: 13,
-    color: '#111827',
+    color: '#FFFFFF',
   },
   sendBtn: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#E11D48',
+    backgroundColor: '#6B1B2A',
+    borderWidth: 1,
+    borderColor: '#882236',
     alignItems: 'center',
     justifyContent: 'center',
   },

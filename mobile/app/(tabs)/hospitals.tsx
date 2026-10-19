@@ -232,7 +232,7 @@ export default function HospitalsScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#18060B',
   },
   container: {
     flex: 1,
@@ -247,20 +247,20 @@ const s = StyleSheet.create({
   screenTitle: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   screenSubtitle: {
     fontSize: 12,
-    color: '#6B7280',
+    color: '#D1B8BE',
     marginTop: 2,
   },
   toggleRow: {
     flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#260B12',
     borderRadius: 999,
     padding: 4,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
     marginBottom: 14,
   },
   toggleBtn: {
@@ -270,12 +270,12 @@ const s = StyleSheet.create({
     borderRadius: 999,
   },
   toggleBtnActive: {
-    backgroundColor: '#E11D48',
+    backgroundColor: '#6B1B2A',
   },
   toggleBtnText: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#6B7280',
+    color: '#D1B8BE',
   },
   toggleBtnTextActive: {
     color: '#FFFFFF',
@@ -285,14 +285,14 @@ const s = StyleSheet.create({
     paddingBottom: 20,
   },
   hospitalCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#230B12',
     borderRadius: 22,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#38121D',
     ...Platform.select({
       web: {
-        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.03)',
+        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3)',
       },
     }),
   },
@@ -302,25 +302,29 @@ const s = StyleSheet.create({
     gap: 12,
   },
   hospIconCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: '#E11D48',
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: '#6B1B2A',
+    borderWidth: 1,
+    borderColor: '#882236',
     alignItems: 'center',
     justifyContent: 'center',
   },
   hospName: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   hospAddress: {
     fontSize: 11.5,
-    color: '#6B7280',
+    color: '#D1B8BE',
     marginTop: 2,
   },
   distPill: {
-    backgroundColor: '#FFF0F2',
+    backgroundColor: '#2A0E17',
+    borderWidth: 1,
+    borderColor: '#3D131F',
     paddingVertical: 4,
     paddingHorizontal: 8,
     borderRadius: 6,
@@ -333,7 +337,7 @@ const s = StyleSheet.create({
   stockTitle: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#888888',
+    color: '#D1B8BE',
     letterSpacing: 0.5,
     marginTop: 14,
     marginBottom: 8,
@@ -352,23 +356,29 @@ const s = StyleSheet.create({
     alignItems: 'center',
   },
   stockBadgeIn: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#0F291E',
+    borderWidth: 1,
+    borderColor: '#10B981',
   },
   stockBadgeLow: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: '#3B1E08',
+    borderWidth: 1,
+    borderColor: '#F59E0B',
   },
   stockBadgeOut: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: '#4A121F',
+    borderWidth: 1,
+    borderColor: '#E11D48',
   },
   stockBadgeType: {
     fontSize: 12,
     fontWeight: '900',
-    color: '#065F46',
+    color: '#FFFFFF',
   },
   stockBadgeUnits: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#047857',
+    color: '#D1B8BE',
   },
   hospActionRow: {
     flexDirection: 'row',
@@ -377,7 +387,7 @@ const s = StyleSheet.create({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#FDF2F2',
+    borderTopColor: '#38121D',
     gap: 8,
   },
   callBtn: {
@@ -388,14 +398,14 @@ const s = StyleSheet.create({
     gap: 6,
     paddingVertical: 9,
     borderRadius: 999,
-    backgroundColor: '#FFF0F2',
+    backgroundColor: '#260B12',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
   },
   callBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#E11D48',
+    color: '#FFFFFF',
   },
   requestHereBtn: {
     flex: 1.2,
@@ -412,10 +422,10 @@ const s = StyleSheet.create({
   },
   mapPlaceholder: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#230B12',
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#38121D',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
@@ -424,34 +434,36 @@ const s = StyleSheet.create({
   mapPinMarker: {
     width: 64,
     height: 64,
-    borderRadius: 32,
-    backgroundColor: '#E11D48',
+    borderRadius: 20,
+    backgroundColor: '#6B1B2A',
+    borderWidth: 1,
+    borderColor: '#882236',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(225, 29, 72, 0.35)',
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)',
       },
     }),
   },
   mapTitle: {
     fontSize: 18,
     fontWeight: '900',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   mapSub: {
     fontSize: 12.5,
-    color: '#6B7280',
+    color: '#D1B8BE',
     textAlign: 'center',
     marginTop: 6,
     lineHeight: 18,
   },
   mapSwitchBtn: {
     marginTop: 20,
-    backgroundColor: '#FFF0F2',
+    backgroundColor: '#6B1B2A',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#882236',
     borderRadius: 999,
     paddingVertical: 10,
     paddingHorizontal: 20,
@@ -459,6 +471,6 @@ const s = StyleSheet.create({
   mapSwitchBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#E11D48',
+    color: '#FFFFFF',
   },
 });

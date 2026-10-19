@@ -738,7 +738,7 @@ export default function LoginScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#18060B',
     width: '100%',
   },
   flex: {
@@ -765,12 +765,12 @@ const s = StyleSheet.create({
   backIcon: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#333333',
+    color: '#D1B8BE',
   },
   brandLogo: {
     fontSize: 24,
     fontWeight: '900',
-    color: '#111827',
+    color: '#FFFFFF',
     letterSpacing: -0.5,
   },
   brandLogoRuby: {
@@ -780,9 +780,11 @@ const s = StyleSheet.create({
   /* Mode Switcher */
   modeSwitcherPill: {
     flexDirection: 'row',
-    backgroundColor: '#FCEAEA',
+    backgroundColor: '#260B12',
     borderRadius: 14,
     padding: 4,
+    borderWidth: 1,
+    borderColor: '#3D131F',
     marginBottom: 18,
   },
   modePillBtn: {
@@ -792,12 +794,12 @@ const s = StyleSheet.create({
     borderRadius: 10,
   },
   modePillBtnActive: {
-    backgroundColor: '#E11D48',
+    backgroundColor: '#6B1B2A',
   },
   modePillBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#777777',
+    color: '#D1B8BE',
   },
   modePillBtnTextActive: {
     color: '#FFFFFF',
@@ -805,27 +807,27 @@ const s = StyleSheet.create({
 
   /* Card */
   whiteCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#230B12',
     borderRadius: 24,
     padding: 20,
     marginBottom: 16,
     borderWidth: 1.2,
-    borderColor: '#FCEAEA',
+    borderColor: '#38121D',
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(225, 29, 72, 0.08)',
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
       },
     }),
   },
   cardSectionTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#111827',
+    color: '#FFFFFF',
     marginBottom: 4,
   },
   cardSectionSubtitle: {
     fontSize: 12.5,
-    color: '#6B7280',
+    color: '#D1B8BE',
     marginBottom: 18,
   },
 
@@ -844,18 +846,21 @@ const s = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: '#FCEAEA',
+    backgroundColor: '#260B12',
+    borderWidth: 1,
+    borderColor: '#3D131F',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
   },
   stepCircleActive: {
-    backgroundColor: '#E11D48',
+    backgroundColor: '#6B1B2A',
+    borderColor: '#882236',
   },
   stepCircleText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#8A8A8A',
+    color: '#D1B8BE',
   },
   stepCircleTextActive: {
     color: '#FFFFFF',
@@ -863,7 +868,7 @@ const s = StyleSheet.create({
   stepTextLabel: {
     fontSize: 10.5,
     fontWeight: '600',
-    color: '#8A8A8A',
+    color: '#D1B8BE',
   },
   stepTextLabelActive: {
     color: '#E11D48',
@@ -872,7 +877,7 @@ const s = StyleSheet.create({
   stepLine: {
     flex: 1,
     height: 2,
-    backgroundColor: '#FCEAEA',
+    backgroundColor: '#38121D',
     marginHorizontal: 8,
     marginBottom: 18,
   },
@@ -882,15 +887,15 @@ const s = StyleSheet.create({
 
   /* Role Card */
   roleChoiceCard: {
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#260B12',
     borderRadius: 16,
     padding: 14,
     marginBottom: 12,
     borderWidth: 1.5,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
   },
   roleChoiceCardActive: {
-    backgroundColor: '#FFF0F2',
+    backgroundColor: '#2E1119',
     borderColor: '#E11D48',
   },
   roleTopRow: {
@@ -900,15 +905,16 @@ const s = StyleSheet.create({
   roleIconCircle: {
     width: 44,
     height: 44,
-    borderRadius: 22,
-    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    backgroundColor: '#20080F',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#38121D',
   },
   roleIconCircleActive: {
-    backgroundColor: '#E11D48',
+    backgroundColor: '#6B1B2A',
+    borderColor: '#882236',
   },
   roleEmoji: {
     fontSize: 20,
@@ -916,14 +922,14 @@ const s = StyleSheet.create({
   roleChoiceTitle: {
     fontSize: 14.5,
     fontWeight: '800',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   roleChoiceTitleActive: {
     color: '#E11D48',
   },
   roleChoiceDesc: {
     fontSize: 11.5,
-    color: '#6B7280',
+    color: '#D1B8BE',
     marginTop: 2,
     lineHeight: 16,
   },
@@ -932,7 +938,7 @@ const s = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: '#CCCCCC',
+    borderColor: '#551C2B',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -957,21 +963,21 @@ const s = StyleSheet.create({
     flexBasis: '22%',
     flexGrow: 1,
     height: 46,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#260B12',
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
     alignItems: 'center',
     justifyContent: 'center',
   },
   brickItemActive: {
-    backgroundColor: '#E11D48',
-    borderColor: '#E11D48',
+    backgroundColor: '#6B1B2A',
+    borderColor: '#882236',
   },
   brickItemText: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#333333',
+    color: '#D1B8BE',
   },
   brickItemTextActive: {
     color: '#FFFFFF',
@@ -979,11 +985,11 @@ const s = StyleSheet.create({
 
   /* Compatibility Box */
   compatibilityBox: {
-    backgroundColor: '#FFF0F2',
+    backgroundColor: '#260B12',
     borderRadius: 14,
     padding: 14,
     borderWidth: 1.2,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
     marginBottom: 16,
   },
   compatHeaderRow: {
@@ -994,8 +1000,8 @@ const s = StyleSheet.create({
   compatTypeBadge: {
     width: 40,
     height: 40,
-    borderRadius: 10,
-    backgroundColor: '#E11D48',
+    borderRadius: 12,
+    backgroundColor: '#6B1B2A',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1012,7 +1018,7 @@ const s = StyleSheet.create({
   },
   compatDescText: {
     fontSize: 11,
-    color: '#555555',
+    color: '#D1B8BE',
     marginTop: 2,
     lineHeight: 15,
   },
@@ -1020,18 +1026,18 @@ const s = StyleSheet.create({
     marginTop: 6,
     paddingTop: 6,
     borderTopWidth: 1,
-    borderTopColor: '#FBD5DA',
+    borderTopColor: '#38121D',
   },
   compatKey: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#888888',
+    color: '#D1B8BE',
     textTransform: 'uppercase',
   },
   compatVal: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#222222',
+    color: '#FFFFFF',
     marginTop: 1,
   },
 
@@ -1039,7 +1045,7 @@ const s = StyleSheet.create({
   inputLabel: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: '#666666',
+    color: '#D1B8BE',
     letterSpacing: 0.5,
     marginBottom: 6,
     marginTop: 10,
@@ -1055,10 +1061,10 @@ const s = StyleSheet.create({
     color: '#E11D48',
   },
   inputWrapper: {
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#260B12',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
     justifyContent: 'center',
     marginBottom: 4,
   },
@@ -1066,7 +1072,7 @@ const s = StyleSheet.create({
     height: 46,
     paddingHorizontal: 14,
     fontSize: 13.5,
-    color: '#1A1A1A',
+    color: '#FFFFFF',
     fontWeight: '500',
   },
 
@@ -1095,17 +1101,17 @@ const s = StyleSheet.create({
     marginTop: 14,
   },
   backSecondaryButton: {
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#260B12',
     borderRadius: 999,
     paddingVertical: 14,
     paddingHorizontal: 18,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
     alignItems: 'center',
     justifyContent: 'center',
   },
   backSecondaryButtonText: {
-    color: '#666666',
+    color: '#D1B8BE',
     fontSize: 13,
     fontWeight: '700',
   },
@@ -1113,7 +1119,7 @@ const s = StyleSheet.create({
   footerText: {
     textAlign: 'center',
     fontSize: 12,
-    color: '#888888',
+    color: '#9C7D85',
     fontWeight: '500',
     marginTop: 6,
   },
@@ -1127,12 +1133,12 @@ const s = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#ECD6D6',
+    backgroundColor: '#38121D',
   },
   dividerText: {
     marginHorizontal: 10,
     fontSize: 11,
-    color: '#888888',
+    color: '#9C7D85',
     fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -1141,23 +1147,23 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#260B12',
     borderWidth: 1.2,
-    borderColor: '#ECD6D6',
+    borderColor: '#3D131F',
     borderRadius: 999,
     paddingVertical: 12,
     gap: 10,
     marginBottom: 12,
     ...Platform.select({
       web: {
-        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.2)',
       },
     }),
   },
   googleLoginBtnText: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: '#1F2937',
+    color: '#FFFFFF',
   },
   biometricRow: {
     flexDirection: 'row',
@@ -1168,9 +1174,9 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFF0F2',
+    backgroundColor: '#260B12',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
     borderRadius: 14,
     paddingVertical: 12,
     gap: 8,
@@ -1189,7 +1195,7 @@ const s = StyleSheet.create({
   bioQuickBarLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#888888',
+    color: '#D1B8BE',
     letterSpacing: 0.6,
     marginBottom: 6,
     textTransform: 'uppercase',
@@ -1203,9 +1209,9 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFF0F2',
+    backgroundColor: '#260B12',
     borderWidth: 1.2,
-    borderColor: '#FCE4E8',
+    borderColor: '#3D131F',
     borderRadius: 12,
     paddingVertical: 10,
     gap: 8,
@@ -1220,9 +1226,9 @@ const s = StyleSheet.create({
   regSummaryPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF0F2',
+    backgroundColor: '#260B12',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
     borderRadius: 12,
     paddingVertical: 8,
     paddingHorizontal: 12,
@@ -1237,7 +1243,7 @@ const s = StyleSheet.create({
   },
   regSummaryText: {
     fontSize: 12,
-    color: '#374151',
+    color: '#FFFFFF',
     fontWeight: '700',
   },
   phoneOtpQuickBtn: {

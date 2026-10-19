@@ -157,7 +157,7 @@ export default function VerifyOtpScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#18060B',
   },
   container: {
     flex: 1,
@@ -175,38 +175,38 @@ const s = StyleSheet.create({
   backBtn: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    backgroundColor: '#260B12',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
     alignItems: 'center',
     justifyContent: 'center',
   },
   topBarTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#230B12',
     borderRadius: 24,
     padding: 22,
     marginTop: 14,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#38121D',
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.04)',
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
       },
     }),
   },
   badgeIcon: {
     width: 56,
     height: 56,
-    borderRadius: 28,
-    backgroundColor: '#FFF0F2',
+    borderRadius: 16,
+    backgroundColor: '#6B1B2A',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#882236',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -214,20 +214,20 @@ const s = StyleSheet.create({
   headline: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   subline: {
     fontSize: 13,
-    color: '#6B7280',
+    color: '#D1B8BE',
     marginTop: 6,
     lineHeight: 18,
     marginBottom: 24,
   },
   inputWrapper: {
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#260B12',
     borderRadius: 16,
     borderWidth: 1.5,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
     paddingVertical: 12,
     marginBottom: 16,
     alignItems: 'center',
@@ -248,7 +248,7 @@ const s = StyleSheet.create({
   },
   timerText: {
     fontSize: 12,
-    color: '#6B7280',
+    color: '#D1B8BE',
     fontWeight: '500',
   },
   timerHighlight: {
@@ -280,7 +280,7 @@ const s = StyleSheet.create({
   },
   resendText: {
     fontSize: 12.5,
-    color: '#6B7280',
+    color: '#D1B8BE',
     fontWeight: '500',
   },
 });

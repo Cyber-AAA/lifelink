@@ -283,7 +283,7 @@ export default function RequestTrackerScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#18060B',
   },
   topBar: {
     flexDirection: 'row',
@@ -298,25 +298,25 @@ const s = StyleSheet.create({
   backBtn: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    backgroundColor: '#260B12',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
     alignItems: 'center',
     justifyContent: 'center',
   },
   topBarTitle: {
     fontSize: 15,
     fontWeight: '900',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   chatHeaderBtn: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: '#FFF0F2',
+    borderRadius: 12,
+    backgroundColor: '#260B12',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -328,14 +328,14 @@ const s = StyleSheet.create({
     width: '100%',
   },
   headerCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#230B12',
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#38121D',
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.04)',
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
       },
     }),
   },
@@ -347,7 +347,7 @@ const s = StyleSheet.create({
   patientName: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   hospitalName: {
     fontSize: 13,
@@ -357,14 +357,16 @@ const s = StyleSheet.create({
   },
   locationDetail: {
     fontSize: 11.5,
-    color: '#6B7280',
+    color: '#D1B8BE',
     marginTop: 2,
   },
   bloodBadge: {
     width: 48,
     height: 48,
-    borderRadius: 24,
-    backgroundColor: '#E11D48',
+    borderRadius: 14,
+    backgroundColor: '#6B1B2A',
+    borderWidth: 1,
+    borderColor: '#882236',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -376,7 +378,7 @@ const s = StyleSheet.create({
   progressLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#888888',
+    color: '#D1B8BE',
     letterSpacing: 0.6,
     marginTop: 20,
     marginBottom: 10,
@@ -394,18 +396,18 @@ const s = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#F3E8E8',
+    backgroundColor: '#260B12',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
   },
   stepCircleActive: {
-    backgroundColor: '#E11D48',
+    backgroundColor: '#6B1B2A',
   },
   stepNum: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#888888',
+    color: '#D1B8BE',
   },
   stepNumActive: {
     color: '#FFFFFF',
@@ -413,19 +415,19 @@ const s = StyleSheet.create({
   stepText: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#888888',
+    color: '#D1B8BE',
   },
   stepTextActive: {
     color: '#E11D48',
     fontWeight: '800',
   },
   meterCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#230B12',
     borderRadius: 20,
     padding: 16,
     marginTop: 12,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#38121D',
   },
   meterTextRow: {
     flexDirection: 'row',
@@ -436,17 +438,17 @@ const s = StyleSheet.create({
   meterTitle: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   meterCount: {
     fontSize: 12,
-    color: '#6B7280',
+    color: '#D1B8BE',
     fontWeight: '600',
   },
   meterTrack: {
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#F3E8E8',
+    backgroundColor: '#38121D',
     overflow: 'hidden',
   },
   meterFill: {
@@ -457,7 +459,7 @@ const s = StyleSheet.create({
   sectionHeader: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#888888',
+    color: '#D1B8BE',
     letterSpacing: 0.6,
     marginTop: 20,
     marginBottom: 10,
@@ -469,34 +471,36 @@ const s = StyleSheet.create({
   responderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#230B12',
     padding: 12,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#38121D',
     gap: 10,
   },
   donorAvatar: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: '#FFF0F2',
+    borderRadius: 12,
+    backgroundColor: '#6B1B2A',
+    borderWidth: 1,
+    borderColor: '#882236',
     alignItems: 'center',
     justifyContent: 'center',
   },
   donorAvatarText: {
     fontSize: 14,
     fontWeight: '900',
-    color: '#E11D48',
+    color: '#FFFFFF',
   },
   responderName: {
     fontSize: 13.5,
     fontWeight: '800',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   responderSub: {
     fontSize: 11,
-    color: '#6B7280',
+    color: '#D1B8BE',
     marginTop: 1,
   },
   statusPill: {
@@ -505,10 +509,10 @@ const s = StyleSheet.create({
     borderRadius: 6,
   },
   statusAccepted: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#0F291E',
   },
   statusNotified: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: '#3B1E08',
   },
   statusPillText: {
     fontSize: 10,
@@ -542,14 +546,14 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#260B12',
     borderWidth: 1.2,
-    borderColor: '#ECD6D6',
+    borderColor: '#3D131F',
     borderRadius: 999,
     paddingVertical: 13,
   },
   chatBtnText: {
-    color: '#111827',
+    color: '#FFFFFF',
     fontSize: 13.5,
     fontWeight: '800',
   },

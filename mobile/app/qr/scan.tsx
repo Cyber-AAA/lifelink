@@ -127,7 +127,7 @@ export default function QrScanScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#0F172A', // Dark medical scanner mode
+    backgroundColor: '#18060B', // Dark wine scanner mode
   },
   container: {
     flex: 1,
@@ -147,8 +147,10 @@ const s = StyleSheet.create({
   backBtn: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 12,
+    backgroundColor: '#260B12',
+    borderWidth: 1,
+    borderColor: '#3D131F',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -162,7 +164,7 @@ const s = StyleSheet.create({
     marginVertical: 20,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
+    borderColor: '#38121D',
     backgroundColor: 'rgba(0, 0, 0, 0.4)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -215,8 +217,10 @@ const s = StyleSheet.create({
   cameraIconBadge: {
     width: 64,
     height: 64,
-    borderRadius: 32,
-    backgroundColor: 'rgba(225, 29, 72, 0.3)',
+    borderRadius: 20,
+    backgroundColor: '#6B1B2A',
+    borderWidth: 1,
+    borderColor: '#882236',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -228,26 +232,28 @@ const s = StyleSheet.create({
   },
   viewfinderSub: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: '#D1B8BE',
     marginTop: 4,
   },
   manualBox: {
-    backgroundColor: '#1E293B',
+    backgroundColor: '#230B12',
     borderRadius: 24,
     padding: 20,
+    borderWidth: 1,
+    borderColor: '#38121D',
   },
   manualLabel: {
     fontSize: 9.5,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: '#D1B8BE',
     letterSpacing: 0.5,
     marginBottom: 8,
   },
   manualInput: {
-    backgroundColor: '#0F172A',
+    backgroundColor: '#260B12',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#3D131F',
     paddingHorizontal: 14,
     height: 46,
     fontSize: 13,

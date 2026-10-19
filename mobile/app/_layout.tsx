@@ -61,11 +61,11 @@ export default function RootLayout() {
 
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: '#FFF9F9' },
+          contentStyle: { backgroundColor: '#18060B' },
           animation: 'fade',
         }}
       >

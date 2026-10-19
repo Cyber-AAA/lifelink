@@ -76,7 +76,7 @@ export default function DonorsScreen() {
           <TextInput
             style={s.searchInput}
             placeholder="Search by donor name, sector, or blood group..."
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor="#9C7D85"
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
@@ -117,13 +117,13 @@ export default function DonorsScreen() {
           }
         >
           <Text style={s.resultCount}>
-            Found <Text style={{ fontWeight: '800', color: '#111827' }}>{filteredDonors.length}</Text> nearby donors
+            Found <Text style={{ fontWeight: '800', color: '#FFFFFF' }}>{filteredDonors.length}</Text> nearby donors
           </Text>
 
           {filteredDonors.map((donor) => (
             <View key={donor.id} style={s.donorCard}>
               <View style={s.cardTopRow}>
-                {/* Blood Group Pill */}
+                {/* Blood Group Squircle */}
                 <View style={s.bloodBadge}>
                   <Text style={s.bloodBadgeText}>{donor.bloodGroup}</Text>
                 </View>
@@ -150,7 +150,7 @@ export default function DonorsScreen() {
               <View style={s.cardBottomRow}>
                 <View style={s.metaCol}>
                   <Text style={s.metaText}>
-                    Donations: <Text style={{ fontWeight: '800', color: '#111827' }}>{donor.totalDonations} lives</Text>
+                    Donations: <Text style={{ fontWeight: '800', color: '#FFFFFF' }}>{donor.totalDonations} lives</Text>
                   </Text>
                   <Text style={s.metaSub}>Last: {donor.lastDonated || 'Recent'}</Text>
                 </View>
@@ -176,7 +176,7 @@ export default function DonorsScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#18060B',
   },
   container: {
     flex: 1,
@@ -191,21 +191,21 @@ const s = StyleSheet.create({
   screenTitle: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   screenSubtitle: {
     fontSize: 12,
-    color: '#6B7280',
+    color: '#D1B8BE',
     marginTop: 2,
   },
   searchBarWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#260B12',
     borderRadius: 14,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
     gap: 10,
     marginBottom: 12,
     height: 46,
@@ -213,7 +213,7 @@ const s = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 13,
-    color: '#111827',
+    color: '#FFFFFF',
     fontWeight: '500',
   },
   chipsScroll: {
@@ -225,18 +225,18 @@ const s = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 14,
     borderRadius: 999,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#260B12',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
   },
   chipActive: {
-    backgroundColor: '#E11D48',
-    borderColor: '#E11D48',
+    backgroundColor: '#6B1B2A',
+    borderColor: '#882236',
   },
   chipText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#4B5563',
+    color: '#D1B8BE',
   },
   chipTextActive: {
     color: '#FFFFFF',
@@ -247,18 +247,18 @@ const s = StyleSheet.create({
   },
   resultCount: {
     fontSize: 12,
-    color: '#6B7280',
+    color: '#D1B8BE',
     marginBottom: 4,
   },
   donorCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#230B12',
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#38121D',
     ...Platform.select({
       web: {
-        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.03)',
+        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3)',
       },
     }),
   },
@@ -270,8 +270,10 @@ const s = StyleSheet.create({
   bloodBadge: {
     width: 44,
     height: 44,
-    borderRadius: 22,
-    backgroundColor: '#E11D48',
+    borderRadius: 14,
+    backgroundColor: '#6B1B2A',
+    borderWidth: 1,
+    borderColor: '#882236',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -291,22 +293,24 @@ const s = StyleSheet.create({
   donorName: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   verifiedTag: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#140509',
     paddingVertical: 2,
     paddingHorizontal: 6,
     borderRadius: 4,
+    borderWidth: 1,
+    borderColor: '#10B981',
   },
   verifiedTagText: {
     fontSize: 8.5,
     fontWeight: '800',
-    color: '#059669',
+    color: '#10B981',
   },
   distanceText: {
     fontSize: 11.5,
-    color: '#6B7280',
+    color: '#D1B8BE',
     marginTop: 2,
     fontWeight: '500',
   },
@@ -316,11 +320,11 @@ const s = StyleSheet.create({
   scoreText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#D97706',
+    color: '#F59E0B',
   },
   scoreSub: {
     fontSize: 9.5,
-    color: '#9CA3AF',
+    color: '#9C7D85',
   },
   cardBottomRow: {
     flexDirection: 'row',
@@ -329,23 +333,23 @@ const s = StyleSheet.create({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#FDF2F2',
+    borderTopColor: '#38121D',
   },
   metaCol: {
     gap: 2,
   },
   metaText: {
     fontSize: 11.5,
-    color: '#6B7280',
+    color: '#D1B8BE',
   },
   metaSub: {
     fontSize: 10,
-    color: '#9CA3AF',
+    color: '#9C7D85',
   },
   contactBtn: {
-    backgroundColor: '#FFF0F2',
+    backgroundColor: '#6B1B2A',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#882236',
     borderRadius: 999,
     paddingVertical: 8,
     paddingHorizontal: 16,
@@ -353,6 +357,6 @@ const s = StyleSheet.create({
   contactBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#E11D48',
+    color: '#FFFFFF',
   },
 });

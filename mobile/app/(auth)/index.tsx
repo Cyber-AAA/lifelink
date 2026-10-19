@@ -12,15 +12,24 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 function BloodDropVector({ size = 52 }: { size?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Svg width={size} height={size * 1.15} viewBox="0 0 32 38" fill="none">
       <Path
-        d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"
-        fill="#E11D48"
+        d="M16 2.5 C16 2.5 5 15.8 5 24.2 C5 30.5 9.9 35.5 16 35.5 C22.1 35.5 27 30.5 27 24.2 C27 15.8 16 2.5 16 2.5 Z"
+        fill="#DC2626"
+        stroke="#23080F"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
       />
       <Path
-        d="M10 8.5a2.5 2.5 0 0 0-2 2.4"
-        stroke="#FFFFFF"
-        strokeWidth="1.6"
+        d="M9.5 22.5 C9.5 18 13 11 15 8"
+        stroke="rgba(255, 255, 255, 0.45)"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <Path
+        d="M10.5 26.5 C11 29.5 13.5 32 16 32.5"
+        stroke="rgba(255, 255, 255, 0.25)"
+        strokeWidth="1.4"
         strokeLinecap="round"
       />
     </Svg>
@@ -133,7 +142,7 @@ export default function AuthChoiceScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#18060B',
   },
   container: {
     flex: 1,
@@ -151,23 +160,23 @@ const s = StyleSheet.create({
   iconGlowBadge: {
     width: 88,
     height: 88,
-    borderRadius: 44,
-    backgroundColor: '#FFF0F2',
-    borderWidth: 2,
-    borderColor: '#FCEAEA',
+    borderRadius: 24,
+    backgroundColor: '#6B1B2A',
+    borderWidth: 1.5,
+    borderColor: '#882236',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(225, 29, 72, 0.15)',
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.4)',
       },
     }),
   },
   brandTitle: {
     fontSize: 32,
     fontWeight: '900',
-    color: '#111827',
+    color: '#FFFFFF',
     letterSpacing: -0.5,
   },
   brandSlogan: {
@@ -180,21 +189,21 @@ const s = StyleSheet.create({
   },
   brandSubtitle: {
     fontSize: 13,
-    color: '#6B7280',
+    color: '#D1B8BE',
     textAlign: 'center',
     marginTop: 10,
     paddingHorizontal: 16,
     lineHeight: 18,
   },
   actionsCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#230B12',
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#38121D',
     ...Platform.select({
       web: {
-        boxShadow: '0 10px 30px rgba(0, 0, 0, 0.05)',
+        boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3)',
       },
     }),
   },
@@ -202,9 +211,9 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#260B12',
     borderWidth: 1.2,
-    borderColor: '#ECD6D6',
+    borderColor: '#3D131F',
     borderRadius: 999,
     paddingVertical: 14,
     gap: 12,
@@ -213,7 +222,7 @@ const s = StyleSheet.create({
   googleBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#1F2937',
+    color: '#FFFFFF',
   },
   phoneBtn: {
     flexDirection: 'row',
@@ -242,12 +251,12 @@ const s = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#F3E8E8',
+    backgroundColor: '#38121D',
   },
   dividerText: {
     marginHorizontal: 12,
     fontSize: 11,
-    color: '#9CA3AF',
+    color: '#9C7D85',
     fontWeight: '600',
     textTransform: 'uppercase',
   },
@@ -256,18 +265,18 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 12,
     borderRadius: 999,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#260B12',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
   },
   emailBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#6B7280',
+    color: '#D1B8BE',
   },
   footerNote: {
     fontSize: 11,
-    color: '#9CA3AF',
+    color: '#9C7D85',
     textAlign: 'center',
     lineHeight: 15,
   },

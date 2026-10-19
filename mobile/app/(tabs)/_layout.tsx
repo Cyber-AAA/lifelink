@@ -83,22 +83,23 @@ export default function TabLayout() {
           bottom: 18,
           left: 20,
           right: 20,
-          height: 60,
-          backgroundColor: '#E11D48',
-          borderRadius: 30,
-          borderTopWidth: 0,
+          height: 62,
+          backgroundColor: '#20080F',
+          borderRadius: 24,
+          borderWidth: 1,
+          borderColor: '#3D131F',
           elevation: 10,
           paddingHorizontal: 8,
           maxWidth: 420,
           marginHorizontal: 'auto',
           ...Platform.select({
             web: {
-              boxShadow: '0 10px 28px rgba(225, 29, 72, 0.35)',
+              boxShadow: '0 12px 32px rgba(0, 0, 0, 0.55)',
             },
             default: {
-              shadowColor: '#E11D48',
+              shadowColor: '#000000',
               shadowOffset: { width: 0, height: 8 },
-              shadowOpacity: 0.35,
+              shadowOpacity: 0.5,
               shadowRadius: 14,
             },
           }),
@@ -111,7 +112,7 @@ export default function TabLayout() {
           title: 'Emergency Feed',
           tabBarIcon: ({ focused }) => (
             <View style={[styles.iconWrap, focused && styles.iconWrapFocused]}>
-              <HomeNavIcon color="#FFFFFF" />
+              <HomeNavIcon color={focused ? '#FFFFFF' : '#9C7D85'} />
             </View>
           ),
         }}
@@ -122,7 +123,7 @@ export default function TabLayout() {
           title: 'P2P Donors',
           tabBarIcon: ({ focused }) => (
             <View style={[styles.iconWrap, focused && styles.iconWrapFocused]}>
-              <DonorsNavIcon color="#FFFFFF" />
+              <DonorsNavIcon color={focused ? '#FFFFFF' : '#9C7D85'} />
             </View>
           ),
         }}
@@ -133,7 +134,7 @@ export default function TabLayout() {
           title: 'Hospitals & Banks',
           tabBarIcon: ({ focused }) => (
             <View style={[styles.iconWrap, focused && styles.iconWrapFocused]}>
-              <HospitalNavIcon color="#FFFFFF" />
+              <HospitalNavIcon color={focused ? '#FFFFFF' : '#9C7D85'} />
             </View>
           ),
         }}
@@ -144,7 +145,7 @@ export default function TabLayout() {
           title: 'Donor Profile',
           tabBarIcon: ({ focused }) => (
             <View style={[styles.iconWrap, focused && styles.iconWrapFocused]}>
-              <ProfileNavIcon color="#FFFFFF" />
+              <ProfileNavIcon color={focused ? '#FFFFFF' : '#9C7D85'} />
             </View>
           ),
         }}
@@ -162,13 +163,15 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   iconWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconWrapFocused: {
-    backgroundColor: 'rgba(255, 255, 255, 0.24)',
+    backgroundColor: '#6B1B2A',
+    borderWidth: 1,
+    borderColor: '#882236',
   },
 });

@@ -197,8 +197,8 @@ export default function ProfileScreen() {
             <Switch
               value={isAvailableP2P}
               onValueChange={handleToggleP2P}
-              trackColor={{ false: '#E5E7EB', true: '#FECDD3' }}
-              thumbColor={isAvailableP2P ? '#E11D48' : '#9CA3AF'}
+              trackColor={{ false: '#38121D', true: '#6B1B2A' }}
+              thumbColor={isAvailableP2P ? '#E11D48' : '#9C7D85'}
             />
           </View>
 
@@ -261,7 +261,7 @@ export default function ProfileScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#18060B',
   },
   topBarRow: {
     flexDirection: 'row',
@@ -277,17 +277,17 @@ const s = StyleSheet.create({
   topBarTitle: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   topBarSub: {
     fontSize: 12,
-    color: '#6B7280',
+    color: '#D1B8BE',
     marginTop: 2,
   },
   quickLogoutBtn: {
-    backgroundColor: '#FFF0F2',
+    backgroundColor: '#260B12',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
     paddingVertical: 6,
     paddingHorizontal: 14,
     borderRadius: 999,
@@ -305,14 +305,14 @@ const s = StyleSheet.create({
     width: '100%',
   },
   profileCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#230B12',
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#38121D',
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.04)',
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
       },
     }),
   },
@@ -324,8 +324,10 @@ const s = StyleSheet.create({
   avatarCircle: {
     width: 52,
     height: 52,
-    borderRadius: 26,
-    backgroundColor: '#E11D48',
+    borderRadius: 16,
+    backgroundColor: '#6B1B2A',
+    borderWidth: 1,
+    borderColor: '#882236',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -342,10 +344,12 @@ const s = StyleSheet.create({
   profileName: {
     fontSize: 17,
     fontWeight: '900',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   heroBadge: {
-    backgroundColor: '#FFF0F2',
+    backgroundColor: '#2A0E17',
+    borderWidth: 1,
+    borderColor: '#3D131F',
     paddingVertical: 2,
     paddingHorizontal: 6,
     borderRadius: 4,
@@ -357,23 +361,23 @@ const s = StyleSheet.create({
   },
   donorHandle: {
     fontSize: 12,
-    color: '#6B7280',
+    color: '#D1B8BE',
     marginTop: 2,
   },
   bloodPill: {
-    backgroundColor: '#FFF0F2',
-    borderWidth: 1.5,
-    borderColor: '#FCEAEA',
+    backgroundColor: '#6B1B2A',
+    borderWidth: 1,
+    borderColor: '#882236',
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   bloodPillText: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#E11D48',
+    color: '#FFFFFF',
   },
   statsGrid: {
     flexDirection: 'row',
@@ -381,7 +385,7 @@ const s = StyleSheet.create({
     marginTop: 18,
     paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: '#FDF2F2',
+    borderTopColor: '#38121D',
   },
   statBox: {
     flex: 1,
@@ -390,17 +394,17 @@ const s = StyleSheet.create({
   statNumber: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   statLabel: {
     fontSize: 11,
-    color: '#6B7280',
+    color: '#D1B8BE',
     marginTop: 2,
   },
   sectionTitle: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#888888',
+    color: '#D1B8BE',
     letterSpacing: 0.6,
     marginTop: 22,
     marginBottom: 10,
@@ -412,22 +416,24 @@ const s = StyleSheet.create({
   },
   qrToolCard: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#230B12',
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#38121D',
     ...Platform.select({
       web: {
-        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.03)',
+        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.3)',
       },
     }),
   },
   qrToolIconCircle: {
     width: 42,
     height: 42,
-    borderRadius: 21,
-    backgroundColor: '#FFF0F2',
+    borderRadius: 12,
+    backgroundColor: '#260B12',
+    borderWidth: 1,
+    borderColor: '#3D131F',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 10,
@@ -435,20 +441,20 @@ const s = StyleSheet.create({
   qrToolTitle: {
     fontSize: 13.5,
     fontWeight: '800',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   qrToolSubtitle: {
     fontSize: 11,
-    color: '#6B7280',
+    color: '#D1B8BE',
     marginTop: 2,
     lineHeight: 14,
   },
   settingsCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#230B12',
     borderRadius: 22,
     padding: 18,
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#38121D',
   },
   settingRow: {
     flexDirection: 'row',
@@ -458,17 +464,17 @@ const s = StyleSheet.create({
   settingTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#111827',
+    color: '#FFFFFF',
   },
   settingDesc: {
     fontSize: 11.5,
-    color: '#6B7280',
+    color: '#D1B8BE',
     marginTop: 2,
     lineHeight: 16,
   },
   divider: {
     height: 1,
-    backgroundColor: '#FDF2F2',
+    backgroundColor: '#38121D',
     marginVertical: 14,
   },
   privacyPillsRow: {
@@ -481,27 +487,27 @@ const s = StyleSheet.create({
     paddingVertical: 9,
     alignItems: 'center',
     borderRadius: 999,
-    backgroundColor: '#FFF9F9',
+    backgroundColor: '#260B12',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
   },
   privacyPillActive: {
-    backgroundColor: '#E11D48',
-    borderColor: '#E11D48',
+    backgroundColor: '#6B1B2A',
+    borderColor: '#882236',
   },
   privacyPillText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#6B7280',
+    color: '#D1B8BE',
   },
   privacyPillTextActive: {
     color: '#FFFFFF',
   },
   logoutBtn: {
     marginTop: 22,
-    backgroundColor: '#FFF0F2',
+    backgroundColor: '#260B12',
     borderWidth: 1,
-    borderColor: '#FCEAEA',
+    borderColor: '#3D131F',
     borderRadius: 999,
     paddingVertical: 14,
     alignItems: 'center',
@@ -513,7 +519,7 @@ const s = StyleSheet.create({
   },
   versionTag: {
     fontSize: 11,
-    color: '#9CA3AF',
+    color: '#9C7D85',
     textAlign: 'center',
     marginTop: 18,
   },
