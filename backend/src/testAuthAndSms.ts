@@ -1,6 +1,8 @@
 import http from 'http';
 import { createApp } from './app.js';
 
+let server: http.Server;
+
 async function testAuthAndSms() {
   console.log('\n=============================================================');
   console.log('📱 LIFELINK — TWILIO SMS & GOOGLE/SUPABASE AUTH TEST');
@@ -8,7 +10,7 @@ async function testAuthAndSms() {
 
   const TEST_PORT = 5003;
   const app = createApp();
-  const server = http.createServer(app);
+  server = http.createServer(app);
 
   await new Promise<void>((resolve) => {
     server.listen(TEST_PORT, () => {
@@ -71,9 +73,7 @@ async function testAuthAndSms() {
     console.log('🏆 ALL TESTS PASSED: SMS Service & Supabase Auth Sync Verified!');
     console.log('=============================================================\n');
   } finally {
-    server.close(() => {
-      process.exit(0);
-    });
+    server.close();
   }
 }
 

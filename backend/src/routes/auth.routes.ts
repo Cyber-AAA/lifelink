@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import jwt from 'jsonwebtoken';
 import rateLimit from 'express-rate-limit';
+import crypto from 'crypto';
 import { config } from '../config/env.js';
 
 export const authRouter = Router();
@@ -59,7 +60,7 @@ setInterval(() => {
   for (const phone of Object.keys(otpStore)) {
     if (otpStore[phone].expiresAt < now) delete otpStore[phone];
   }
-}, 10 * 60 * 1000);
+}, 10 * 60 * 1000).unref();
 
 const SendOtpSchema = z.object({
   // E.164 format: +<country_code><number>, 8-15 digits total
@@ -97,7 +98,7 @@ authRouter.post('/otp/send', otpSendLimiter, async (req: Request, res: Response,
     const { phone } = SendOtpSchema.parse(req.body);
     const { smsService } = await import('../services/smsService.js');
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = crypto.randomInt(100000, 1000000).toString();
     otpStore[phone] = {
       code,
       expiresAt: Date.now() + 10 * 60 * 1000, // 10 minutes
@@ -113,8 +114,8 @@ authRouter.post('/otp/send', otpSendLimiter, async (req: Request, res: Response,
         phone,
         simulated: result.simulated ?? false,
         expiresInSeconds: 600,
-        // In dev / test mode without Twilio, return code to facilitate testing
-        ...(result.simulated ? { debugOtpCode: code } : {}),
+        // In dev / test mode only, return code to facilitate automated testing — NEVER in production
+        ...(result.simulated && process.env.NODE_ENV !== 'production' ? { debugOtpCode: code } : {}),
       },
     });
   } catch (error) {
@@ -184,16 +185,19 @@ authRouter.post('/otp/verify', otpVerifyLimiter, async (req: Request, res: Respo
 
 const SupabaseSyncSchema = z.object({
   id: z.string().uuid().optional(),
-  email: z.string().email(),
-  name: z.string().min(1),
-  role: z.enum(['donor', 'requester', 'hospital_admin', 'admin']).optional(),
+  email: z.string().email().optional(),
+  name: z.string().min(1).max(100),
   bloodGroup: z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']).optional(),
   phone: z.string().optional(),
 });
 
 // POST /api/auth/supabase-sync — Synchronize Supabase Google OAuth profile with PostgreSQL PostGIS
-// [C6 FIX] — Requires a valid Supabase access token in Authorization: Bearer <supabase_jwt>
-//            The server verifies the token against Supabase before issuing a LifeLink JWT.
+// Security hardened:
+// 1. Requires Authorization: Bearer <supabase_access_token>
+// 2. Verified id & email extracted exclusively from Supabase Auth API
+// 3. Client-supplied 'role' is rejected/ignored — new users are always 'donor'
+// 4. isVerified is set strictly from Supabase confirmed_at timestamp
+// 5. DB failures return 500 — never issue a token on unpersisted/failed state
 authRouter.post('/supabase-sync', async (req: Request, res: Response, next: NextFunction) => {
   try {
     // 1. Extract Supabase access token from Authorization header
@@ -207,9 +211,19 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
     // 2. Verify token against Supabase Auth API — fetches the real user identity
     const supabaseUrl = process.env.SUPABASE_URL;
     if (!supabaseUrl) {
-      // Dev mode without Supabase: trust body but only allow donor role
+      if (process.env.NODE_ENV === 'production') {
+        res.status(500).json({
+          success: false,
+          message: 'Server configuration error: SUPABASE_URL is required in production.',
+        });
+        return;
+      }
+
+      // Dev / Test mode without Supabase connection:
+      // Always enforce role: 'donor' — prevent any role escalation
       const data = SupabaseSyncSchema.parse(req.body);
-      const devUserId = data.id || `dev:${data.email}`;
+      const devEmail = data.email || 'developer@example.com';
+      const devUserId = data.id || `dev:${devEmail}`;
       const devToken = jwt.sign(
         { id: devUserId, role: 'donor', bloodGroup: data.bloodGroup || 'O+' },
         config.jwtSecret,
@@ -218,7 +232,19 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
       res.json({
         success: true,
         message: 'Dev mode: Supabase URL not configured — issued restricted donor token',
-        data: { user: { ...data, id: devUserId, isVerified: true }, token: devToken },
+        data: {
+          user: {
+            id: devUserId,
+            name: data.name,
+            email: devEmail,
+            phone: data.phone || `+1${Date.now().toString().slice(-9)}`,
+            role: 'donor',
+            bloodGroup: data.bloodGroup || 'O+',
+            isVerified: false,
+            createdAt: new Date().toISOString(),
+          },
+          token: devToken,
+        },
       });
       return;
     }
@@ -235,46 +261,68 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
       return;
     }
 
-    const supabaseUser = await supabaseVerifyRes.json() as { id: string; email: string; };
+    const supabaseUser = await supabaseVerifyRes.json() as {
+      id: string;
+      email: string;
+      email_confirmed_at?: string;
+      phone_confirmed_at?: string;
+      confirmed_at?: string;
+    };
 
-    // 3. Merge with safe body fields (role/bloodGroup only — email & id come from Supabase)
+    // 3. Safe parameters: verified id and email come exclusively from Supabase token
     const data = SupabaseSyncSchema.parse(req.body);
     const pool = (await import('../db/pool.js')).pool;
 
-    const role = data.role || 'donor';
     const bloodGroup = data.bloodGroup || 'O+';
     const phone = data.phone || `+1${Date.now().toString().slice(-9)}`;
-    const verifiedId = supabaseUser.id;         // Use Supabase-verified ID
-    const verifiedEmail = supabaseUser.email;   // Use Supabase-verified email
+    const verifiedId = supabaseUser.id;
+    const verifiedEmail = supabaseUser.email;
+    const isVerified = Boolean(
+      supabaseUser.email_confirmed_at ||
+      supabaseUser.phone_confirmed_at ||
+      supabaseUser.confirmed_at ||
+      false
+    );
 
     let userRecord = {
       id: verifiedId,
       name: data.name,
       email: verifiedEmail,
       phone,
-      role,
+      role: 'donor', // Default: new sync users are always donors
       bloodGroup,
-      isVerified: true,
+      isVerified,
       createdAt: new Date().toISOString(),
     };
 
     if (pool) {
       try {
+        // Role is hardcoded to 'donor' for new rows.
+        // On conflict (existing user logging in), role is NOT overwritten,
+        // preserving existing admin/hospital_admin privileges assigned in DB.
         const query = `
           INSERT INTO users (id, name, email, phone, role, blood_group, is_verified)
-          VALUES ($1, $2, $3, $4, $5, $6, true)
+          VALUES ($1, $2, $3, $4, 'donor', $5, $6)
           ON CONFLICT (email) 
           DO UPDATE SET 
             name = EXCLUDED.name,
             updated_at = NOW()
           RETURNING id, name, email, phone, role, blood_group AS "bloodGroup", is_verified AS "isVerified", created_at AS "createdAt";
         `;
-        const result = await pool.query(query, [verifiedId, data.name, verifiedEmail, phone, role, bloodGroup]);
+        const result = await pool.query(query, [verifiedId, data.name, verifiedEmail, phone, bloodGroup, isVerified]);
         if (result.rows.length > 0) {
           userRecord = result.rows[0];
+        } else {
+          res.status(500).json({ success: false, message: 'Database synchronization failed to return user record.' });
+          return;
         }
       } catch (err: any) {
-        console.warn('⚠️ Could not upsert Supabase OAuth user into PostgreSQL:', err.message);
+        console.error('❌ Could not upsert Supabase OAuth user into PostgreSQL:', err.message);
+        res.status(500).json({
+          success: false,
+          message: 'Failed to synchronize user profile with database. Please try again.',
+        });
+        return;
       }
     }
 

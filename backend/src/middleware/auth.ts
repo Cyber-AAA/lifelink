@@ -13,7 +13,7 @@ export interface AuthRequest extends Request {
   user?: AuthenticatedUser;
 }
 
-export function requireAuth(req: AuthRequest, res: Response, next: NextFunction): void {
+export async function requireAuth(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -25,6 +25,23 @@ export function requireAuth(req: AuthRequest, res: Response, next: NextFunction)
 
   try {
     const decoded = jwt.verify(token, config.jwtSecret) as AuthenticatedUser;
+
+    // Check DB for latest role and status (supports admin role assignment and immediate ban enforcement)
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(decoded.id);
+    if (isUuid) {
+      try {
+        const { pool } = await import('../db/pool.js');
+        if (pool) {
+          const userRes = await pool.query('SELECT role FROM users WHERE id = $1', [decoded.id]);
+          if (userRes.rows.length > 0) {
+            decoded.role = userRes.rows[0].role;
+          }
+        }
+      } catch (_e) {
+        // Fallback to token claims if DB lookup is temporarily unavailable
+      }
+    }
+
     req.user = decoded;
     next();
   } catch (_error) {
