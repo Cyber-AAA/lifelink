@@ -342,8 +342,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   filterPillActive: {
-    backgroundColor: '#DC2626',
-    borderColor: '#DC2626',
+    backgroundColor: '#7A0010',
+    borderColor: '#7A0010',
   },
   filterText: {
     fontSize: 13,
@@ -379,11 +379,13 @@ const styles = StyleSheet.create({
   bloodBadge: {
     width: 44,
     height: 44,
-    borderRadius: 10,
-    backgroundColor: '#DC2626',
+    borderRadius: 12,
+    backgroundColor: '#7A0010',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
   },
   bloodBadgeText: {
     fontSize: 18,
@@ -473,10 +475,15 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   primaryActionBtn: {
-    backgroundColor: '#DC2626',
-    borderRadius: 8,
-    paddingVertical: 10,
+    backgroundColor: '#7A0010',
+    borderRadius: 10,
+    paddingVertical: 12,
     alignItems: 'center',
+    shadowColor: '#7A0010',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 3,
   },
   actionDisabled: {
     backgroundColor: '#94A3B8',

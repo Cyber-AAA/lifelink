@@ -159,7 +159,7 @@ export default function ProfileScreen() {
             <Switch
               value={isAvailable}
               onValueChange={toggleAvailability}
-              trackColor={{ false: '#CBD5E1', true: '#DC2626' }}
+              trackColor={{ false: '#CBD5E1', true: '#7A0010' }}
               thumbColor="#FFFFFF"
             />
           </View>
@@ -258,8 +258,8 @@ const styles = StyleSheet.create({
   },
   signOutText: {
     fontSize: 14,
-    fontWeight: '700',
-    color: '#DC2626',
+    fontWeight: '800',
+    color: '#7A0010',
   },
   scroll: {
     flex: 1,
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   idBrand: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#DC2626',
+    color: '#990014',
     letterSpacing: 1,
   },
   idName: {
@@ -305,9 +305,11 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#DC2626',
+    backgroundColor: '#7A0010',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
   },
   bloodText: {
     fontSize: 18,
@@ -441,8 +443,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   permissionBtnActive: {
-    backgroundColor: '#DC2626',
-    borderColor: '#DC2626',
+    backgroundColor: '#7A0010',
+    borderColor: '#7A0010',
   },
   permissionText: {
     fontSize: 12,

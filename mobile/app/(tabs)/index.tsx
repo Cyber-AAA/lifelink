@@ -1,450 +1,940 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
-  ActivityIndicator,
-  FlatList,
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
   RefreshControl,
   SafeAreaView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+  Platform,
+  Dimensions,
+  ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Colors } from '../../constants/Colors';
+import { LinearGradient } from 'expo-linear-gradient';
+import Colors from '../../constants/Colors';
 import { requestService } from '../../services/api';
 
-/* ─── Fallback Sample Data ─── */
-const FALLBACK_REQUESTS = [
+const { width } = Dimensions.get('window');
+
+interface BloodRequestItem {
+  id: string;
+  patientName: string;
+  hospitalName: string;
+  bloodGroup: string;
+  unitsNeeded: number;
+  unitsFulfilled?: number;
+  urgency: 'critical' | 'urgent' | 'normal';
+  distanceKm?: number;
+  timeAgo?: string;
+  status?: string;
+}
+
+const FALLBACK_FEED: BloodRequestItem[] = [
   {
     id: 'req_001',
     patientName: 'Sarah Jenkins',
+    hospitalName: 'Mayo Emergency Trauma Center',
     bloodGroup: 'B+',
-    hospitalName: 'City General Hospital',
+    unitsNeeded: 3,
+    unitsFulfilled: 1,
     urgency: 'critical',
-    unitsNeeded: 2,
-    locationName: 'Trauma Surgery OR-3',
-    createdAt: new Date().toISOString(),
+    distanceKm: 1.4,
+    timeAgo: '4m ago',
+    status: 'open',
   },
   {
     id: 'req_002',
     patientName: 'David Chen',
+    hospitalName: 'Services Hospital Pediatric Unit',
     bloodGroup: 'O-',
-    hospitalName: 'Metropolitan Health Center',
-    urgency: 'urgent',
-    unitsNeeded: 1,
-    locationName: 'Pediatric Care Unit',
-    createdAt: new Date(Date.now() - 3600000).toISOString(),
+    unitsNeeded: 2,
+    unitsFulfilled: 0,
+    urgency: 'critical',
+    distanceKm: 2.8,
+    timeAgo: '12m ago',
+    status: 'open',
   },
   {
     id: 'req_003',
-    patientName: 'Zainab Bibi',
+    patientName: 'Ayesha Malik',
+    hospitalName: 'Jinnah Hospital Surgical Ward',
     bloodGroup: 'A+',
-    hospitalName: null,
-    locationName: 'Al-Shifa Community Clinic',
-    urgency: 'normal',
-    unitsNeeded: 1,
-    createdAt: new Date(Date.now() - 7200000).toISOString(),
+    unitsNeeded: 4,
+    unitsFulfilled: 2,
+    urgency: 'urgent',
+    distanceKm: 4.1,
+    timeAgo: '28m ago',
+    status: 'matching',
   },
 ];
 
-type UrgencyLevel = 'all' | 'critical' | 'urgent';
-
-export default function EmergencyFeedScreen() {
+export default function FeedScreen() {
   const router = useRouter();
-  const [requests, setRequests] = useState<any[]>(FALLBACK_REQUESTS);
-  const [loading, setLoading] = useState(true);
+  const [requests, setRequests] = useState<BloodRequestItem[]>(FALLBACK_FEED);
+  const [filter, setFilter] = useState<'all' | 'critical' | 'urgent'>('all');
   const [refreshing, setRefreshing] = useState(false);
-  const [selectedUrgency, setSelectedUrgency] = useState<UrgencyLevel>('all');
+  const [loading, setLoading] = useState(false);
 
-  const fetchRequests = useCallback(async () => {
+  const fetchFeed = useCallback(async () => {
     try {
       const res = await requestService.getRequests();
-      if (res?.data && res.data.length > 0) {
-        setRequests(res.data);
+      if (res && res.data && Array.isArray(res.data) && res.data.length > 0) {
+        const mapped = res.data.map((r: any, idx: number) => ({
+          id: r.id || `req_${idx}`,
+          patientName: r.patientName || 'Emergency Patient',
+          hospitalName: r.hospitalName || r.locationName || 'Regional Hospital Center',
+          bloodGroup: r.bloodGroup || 'O+',
+          unitsNeeded: r.unitsNeeded || 2,
+          unitsFulfilled: Math.min(1, r.unitsNeeded || 2),
+          urgency: r.urgency === 'critical' ? 'critical' : r.urgency === 'urgent' ? 'urgent' : 'normal',
+          distanceKm: r.distanceKm ? Number((r.distanceKm / 1000).toFixed(1)) : 1.4 + idx * 0.9,
+          timeAgo: 'Just now',
+          status: r.status || 'open',
+        }));
+        setRequests(mapped);
       }
-    } catch (_err) {
-      // Offline fallback
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+    } catch {
+      // Keep fallbacks
     }
   }, []);
 
   useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
+    fetchFeed();
+  }, [fetchFeed]);
 
-  const onRefresh = () => {
+  const onRefresh = async () => {
     setRefreshing(true);
-    fetchRequests();
+    await fetchFeed();
+    setRefreshing(false);
   };
 
   const filteredRequests = requests.filter((r) => {
-    if (selectedUrgency === 'all') return true;
-    return r.urgency === selectedUrgency;
+    if (filter === 'all') return true;
+    return r.urgency === filter;
   });
 
-  const criticalCount = requests.filter((r) => r.urgency === 'critical').length;
-
   return (
-    <SafeAreaView style={styles.container}>
-      {/* ── Top Header ── */}
-      <View style={styles.topHeader}>
-        <View>
-          <View style={styles.brandRow}>
-            <Text style={styles.brandIcon}>🩸</Text>
-            <Text style={styles.brandTitle}>LifeLink</Text>
+    <SafeAreaView style={styles.safe}>
+      {/* ── 1. Sticky Top App Header ── */}
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <View style={styles.logoBadge}>
+            <Text style={styles.logoEmoji}>🩸</Text>
           </View>
-          <Text style={styles.brandSub}>Real-Time Emergency Blood Network</Text>
+          <View>
+            <Text style={styles.headerBrand}>LifeLink</Text>
+            <View style={styles.radarPill}>
+              <View style={styles.radarDot} />
+              <Text style={styles.radarText}>LIVE RADAR</Text>
+            </View>
+          </View>
         </View>
 
-        <TouchableOpacity
-          style={styles.newRequestBtn}
-          activeOpacity={0.85}
-          onPress={() => router.push('/request/new')}
-        >
-          <Text style={styles.newRequestBtnText}>+ Request</Text>
-        </TouchableOpacity>
+        <View style={styles.headerRight}>
+          <TouchableOpacity
+            style={styles.bellBtn}
+            onPress={() => router.push('/request/new')}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.bellIcon}>🔔</Text>
+            <View style={styles.unreadDot} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.avatarBtn}
+            onPress={() => router.push('/(tabs)/profile')}
+            activeOpacity={0.8}
+          >
+            <LinearGradient
+              colors={['#8C0014', '#4A0008']}
+              style={styles.avatarGradient}
+            >
+              <Text style={styles.avatarText}>AK</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
       </View>
 
-      {/* ── Emergency Siren Banner ── */}
-      {criticalCount > 0 && (
-        <View style={styles.sirenBanner}>
-          <Text style={styles.sirenIcon}>🚨</Text>
-          <View style={styles.sirenTextWrap}>
-            <Text style={styles.sirenTitle}>
-              {criticalCount} Critical Emergenc{criticalCount === 1 ? 'y' : 'ies'} Nearby
-            </Text>
-            <Text style={styles.sirenSub}>Immediate donor response required</Text>
-          </View>
-        </View>
-      )}
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />
+        }
+      >
+        {/* ── 2. Hero Urgent Dispatch Card (Shiny Deep Crimson) ── */}
+        <View style={styles.heroOuter}>
+          <LinearGradient
+            colors={['#7A0010', '#5C000C', '#3B0007']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.heroCard}
+          >
+            {/* Top specular highlight line for glass reflection */}
+            <View style={styles.specularLine} />
 
-      {/* ── Filter Pills ── */}
-      <View style={styles.filterRow}>
-        {(['all', 'critical', 'urgent'] as UrgencyLevel[]).map((tab) => {
-          const active = selectedUrgency === tab;
-          const label =
-            tab === 'all'
-              ? `All (${requests.length})`
-              : tab === 'critical'
-              ? 'Critical 🚨'
-              : 'Urgent ⚡';
-          return (
+            {/* Ambient glowing sheen circle */}
+            <View style={styles.ambientSheen} />
+
+            {/* Header pill */}
+            <View style={styles.liveDispatchBadge}>
+              <View style={styles.pulseDot} />
+              <Text style={styles.liveDispatchText}>LIVE EMERGENCY DISPATCH</Text>
+            </View>
+
+            <View style={styles.heroContentRow}>
+              <View style={styles.heroTextCol}>
+                <Text style={styles.heroTitle}>Urgent Blood Matching Network</Text>
+                <Text style={styles.heroSubtitle}>
+                  15 minutes is all that's needed to save someone's life.
+                </Text>
+              </View>
+
+              {/* 3D-styled glossy ruby blood drop icon tile */}
+              <LinearGradient
+                colors={['#990014', '#59000C']}
+                style={styles.glossyDropTile}
+              >
+                <View style={styles.dropSheen} />
+                <Text style={styles.dropEmoji}>🩸</Text>
+              </LinearGradient>
+            </View>
+          </LinearGradient>
+        </View>
+
+        {/* ── 3. Services Quick-Access Row ── */}
+        <View style={styles.servicesRow}>
+          <TouchableOpacity
+            style={styles.servicePill}
+            onPress={() => router.push('/(tabs)/donors')}
+            activeOpacity={0.85}
+          >
+            <View style={styles.serviceIconWrap}>
+              <Text style={styles.serviceEmoji}>🩸</Text>
+            </View>
+            <Text style={styles.serviceTitle}>Donate</Text>
+            <Text style={styles.serviceSub}>O- Universal</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.servicePill}
+            onPress={() => router.push('/request/new')}
+            activeOpacity={0.85}
+          >
+            <View style={styles.serviceIconWrap}>
+              <Text style={styles.serviceEmoji}>⚡</Text>
+            </View>
+            <Text style={styles.serviceTitle}>Request</Text>
+            <Text style={styles.serviceSub}>All Types</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.servicePill, styles.serviceEmergency]}
+            onPress={() => router.push('/request/new')}
+            activeOpacity={0.85}
+          >
+            <View style={[styles.serviceIconWrap, styles.iconEmergency]}>
+              <Text style={styles.serviceEmoji}>🚨</Text>
+            </View>
+            <Text style={[styles.serviceTitle, styles.titleEmergency]}>SOS</Text>
+            <Text style={styles.serviceSub}>Emergency</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.servicePill}
+            onPress={() => router.push('/(tabs)/hospitals')}
+            activeOpacity={0.85}
+          >
+            <View style={styles.serviceIconWrap}>
+              <Text style={styles.serviceEmoji}>🏥</Text>
+            </View>
+            <Text style={styles.serviceTitle}>Blood Bank</Text>
+            <Text style={styles.serviceSub}>Live Stock</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* ── 4. Filter Row & Live Feed ── */}
+        <View style={styles.feedHeaderRow}>
+          <View>
+            <Text style={styles.feedSectionTitle}>Emergency Feed</Text>
+            <Text style={styles.feedSectionSub}>Active real-time hospital broadcasts</Text>
+          </View>
+
+          {/* Filter Pills */}
+          <View style={styles.filterGroup}>
             <TouchableOpacity
-              key={tab}
-              style={[styles.filterPill, active && styles.filterPillActive]}
-              onPress={() => setSelectedUrgency(tab)}
+              style={[styles.filterPill, filter === 'all' && styles.filterPillActive]}
+              onPress={() => setFilter('all')}
             >
-              <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
-                {label}
+              <Text style={[styles.filterText, filter === 'all' && styles.filterTextActive]}>
+                All ({requests.length})
               </Text>
             </TouchableOpacity>
-          );
-        })}
-      </View>
 
-      {/* ── Requests List ── */}
-      {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={Colors.primary} />
-          <Text style={styles.loadingText}>Locating blood emergencies…</Text>
+            <TouchableOpacity
+              style={[styles.filterPill, filter === 'critical' && styles.filterPillActive]}
+              onPress={() => setFilter('critical')}
+            >
+              <Text style={[styles.filterText, filter === 'critical' && styles.filterTextActive]}>
+                Critical 🚨
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.filterPill, filter === 'urgent' && styles.filterPillActive]}
+              onPress={() => setFilter('urgent')}
+            >
+              <Text style={[styles.filterText, filter === 'urgent' && styles.filterTextActive]}>
+                Urgent ⚡
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
-      ) : (
-        <FlatList
-          data={filteredRequests}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={Colors.primary}
-            />
-          }
-          renderItem={({ item }) => {
-            const isCritical = item.urgency === 'critical';
-            const urgencyBg = isCritical ? Colors.urgentBg : Colors.moderateBg;
-            const urgencyColor = isCritical ? Colors.urgentText : Colors.moderateText;
-            const hospitalDisplay = item.hospitalName || item.locationName || 'Medical Facility';
+
+        {/* Request Cards Feed */}
+        <View style={styles.feedList}>
+          {filteredRequests.map((item) => {
+            const isCrit = item.urgency === 'critical';
+            const progress = (item.unitsFulfilled || 0) / (item.unitsNeeded || 1);
 
             return (
-              <View style={styles.card}>
-                {/* Card Top: Blood Badge & Urgency Pill */}
+              <View key={item.id} style={styles.card}>
+                {/* Top Specular Inner Rim */}
+                <View style={styles.cardSpecularTop} />
+
+                {/* Card Header Row */}
                 <View style={styles.cardHeader}>
-                  <View style={styles.bloodBadge}>
-                    <Text style={styles.bloodBadgeText}>{item.bloodGroup}</Text>
+                  <View style={styles.patientBlock}>
+                    <Text style={styles.patientName}>{item.patientName}</Text>
+                    <Text style={styles.hospitalText}>🏥 {item.hospitalName}</Text>
                   </View>
 
-                  <View style={[styles.urgencyBadge, { backgroundColor: urgencyBg }]}>
-                    <Text style={[styles.urgencyText, { color: urgencyColor }]}>
-                      {item.urgency?.toUpperCase()} • {item.unitsNeeded} UNIT{item.unitsNeeded > 1 ? 'S' : ''}
-                    </Text>
+                  <View style={styles.badgeCol}>
+                    <View style={[styles.urgencyBadge, isCrit ? styles.badgeCrit : styles.badgeUrg]}>
+                      <Text style={[styles.urgencyBadgeText, isCrit ? styles.textCrit : styles.textUrg]}>
+                        {isCrit ? 'CRITICAL' : 'URGENT'}
+                      </Text>
+                    </View>
+                    <Text style={styles.timeText}>{item.timeAgo || 'Just now'}</Text>
                   </View>
                 </View>
 
-                {/* Patient & Location */}
-                <Text style={styles.patientName}>{item.patientName}</Text>
-                <Text style={styles.locationText}>🏥  {hospitalDisplay}</Text>
-                {item.notes ? (
-                  <Text style={styles.notesText} numberOfLines={2}>
-                    “{item.notes}”
-                  </Text>
-                ) : null}
+                {/* Blood Group & Progress Row */}
+                <View style={styles.cardMiddle}>
+                  {/* Glossy Ruby Blood Badge */}
+                  <LinearGradient
+                    colors={['#8C0014', '#59000C']}
+                    style={styles.rubyBloodBadge}
+                  >
+                    <View style={styles.bloodSheen} />
+                    <Text style={styles.rubyBloodText}>{item.bloodGroup}</Text>
+                  </LinearGradient>
 
-                {/* Card Footer Actions */}
-                <View style={styles.cardFooter}>
-                  <Text style={styles.metaTime}>
-                    Status: <Text style={styles.statusOpen}>Active</Text>
-                  </Text>
+                  {/* Unit Progress Bar */}
+                  <View style={styles.progressCol}>
+                    <View style={styles.progressLabelRow}>
+                      <Text style={styles.progressLabel}>Fulfilled Units</Text>
+                      <Text style={styles.progressValues}>
+                        {item.unitsFulfilled || 0}/{item.unitsNeeded} units
+                      </Text>
+                    </View>
+                    <View style={styles.progressBarBg}>
+                      <LinearGradient
+                        colors={['#8C0014', '#DC2626']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={[styles.progressBarFill, { width: `${Math.max(15, progress * 100)}%` }]}
+                      />
+                    </View>
+                  </View>
+                </View>
+
+                {/* Proximity & Action Row */}
+                <View style={styles.cardBottom}>
+                  <View style={styles.distanceBadge}>
+                    <Text style={styles.distanceText}>📍 {item.distanceKm || 1.4} km away</Text>
+                  </View>
 
                   <TouchableOpacity
-                    style={styles.donateBtn}
+                    style={styles.respondBtnOuter}
                     activeOpacity={0.85}
                     onPress={() => router.push(`/request/${item.id}`)}
                   >
-                    <Text style={styles.donateBtnText}>View Details →</Text>
+                    <LinearGradient
+                      colors={['#8C0014', '#60000D']}
+                      style={styles.respondBtnGradient}
+                    >
+                      {/* Top specular highlight sheen */}
+                      <View style={styles.btnSpecularTop} />
+                      <Text style={styles.respondBtnText}>Respond Now →</Text>
+                    </LinearGradient>
                   </TouchableOpacity>
                 </View>
               </View>
             );
-          }}
-          ListEmptyComponent={
-            <View style={styles.emptyBox}>
-              <Text style={styles.emptyIcon}>✅</Text>
-              <Text style={styles.emptyTitle}>No active requests found</Text>
-              <Text style={styles.emptySub}>All regional requests are currently fulfilled!</Text>
-            </View>
-          }
-        />
-      )}
+          })}
+        </View>
+
+        <View style={{ height: 90 }} />
+      </ScrollView>
+
+      {/* ── 5. Floating Urgent Action Button (+ Request Blood) ── */}
+      <View style={styles.fabContainer}>
+        <TouchableOpacity
+          activeOpacity={0.88}
+          onPress={() => router.push('/request/new')}
+          style={styles.fabOuter}
+        >
+          <LinearGradient
+            colors={['#8C0014', '#4A0008']}
+            style={styles.fabGradient}
+          >
+            <View style={styles.fabSpecular} />
+            <Text style={styles.fabIcon}>+</Text>
+            <Text style={styles.fabText}>Request Blood</Text>
+          </LinearGradient>
+        </TouchableOpacity>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safe: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: '#F8F9FA',
   },
-  topHeader: {
+  header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 12,
-    backgroundColor: Colors.card,
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === 'android' ? 24 : 12,
+    paddingBottom: 14,
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    borderBottomColor: 'rgba(122, 0, 16, 0.08)',
   },
-  brandRow: {
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  logoBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#FFF5F5',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(122, 0, 16, 0.12)',
+  },
+  logoEmoji: {
+    fontSize: 20,
+  },
+  headerBrand: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#1A1A1A',
+    letterSpacing: -0.5,
+  },
+  radarPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 1,
+  },
+  radarDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#10B981',
+  },
+  radarText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#059669',
+    letterSpacing: 0.5,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  bellBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#F8F9FA',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(122, 0, 16, 0.08)',
+    position: 'relative',
+  },
+  bellIcon: {
+    fontSize: 18,
+  },
+  unreadDot: {
+    position: 'absolute',
+    top: 9,
+    right: 9,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#990014',
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+  },
+  avatarBtn: {
+    borderRadius: 20,
+  },
+  avatarGradient: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  avatarText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: 18,
+    gap: 18,
+  },
+  heroOuter: {
+    shadowColor: '#800012',
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.35,
+    shadowRadius: 24,
+    elevation: 8,
+  },
+  heroCard: {
+    borderRadius: 24,
+    padding: 22,
+    position: 'relative',
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+  },
+  specularLine: {
+    position: 'absolute',
+    top: 0,
+    left: 20,
+    right: 20,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.35)',
+  },
+  ambientSheen: {
+    position: 'absolute',
+    top: -50,
+    right: -50,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  liveDispatchBadge: {
+    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    marginBottom: 14,
   },
-  brandIcon: {
-    fontSize: 20,
+  pulseDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#34D399',
   },
-  brandTitle: {
-    fontSize: 20,
+  liveDispatchText: {
+    fontSize: 10,
     fontWeight: '800',
-    color: Colors.text,
-    letterSpacing: -0.5,
-  },
-  brandSub: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginTop: 1,
-  },
-  newRequestBtn: {
-    backgroundColor: Colors.primary,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  newRequestBtnText: {
     color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 13,
+    letterSpacing: 0.6,
   },
-  sirenBanner: {
+  heroContentRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: 16,
-    marginTop: 14,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: Colors.urgentBg,
-    borderWidth: 1,
-    borderColor: '#FECACA',
-    gap: 10,
+    justifyContent: 'space-between',
+    gap: 14,
   },
-  sirenIcon: {
-    fontSize: 22,
-  },
-  sirenTextWrap: {
+  heroTextCol: {
     flex: 1,
   },
-  sirenTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: Colors.urgentText,
+  heroTitle: {
+    fontSize: 21,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    letterSpacing: -0.4,
+    lineHeight: 26,
   },
-  sirenSub: {
-    fontSize: 11,
-    color: Colors.urgentText,
-    opacity: 0.85,
-    marginTop: 1,
+  heroSubtitle: {
+    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.82)',
+    marginTop: 6,
+    lineHeight: 17,
   },
-  filterRow: {
+  glossyDropTile: {
+    width: 60,
+    height: 60,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  dropSheen: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 25,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+  },
+  dropEmoji: {
+    fontSize: 28,
+  },
+  servicesRow: {
     flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 8,
+    gap: 10,
+  },
+  servicePill: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(122, 0, 16, 0.08)',
+    shadowColor: 'rgba(122, 0, 16, 0.06)',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 1,
+    shadowRadius: 16,
+    elevation: 2,
+  },
+  serviceEmergency: {
+    borderColor: 'rgba(153, 0, 20, 0.25)',
+    backgroundColor: '#FFF5F5',
+  },
+  serviceIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#F8F9FA',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  iconEmergency: {
+    backgroundColor: '#FEE2E2',
+  },
+  serviceEmoji: {
+    fontSize: 18,
+  },
+  serviceTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#1A1A1A',
+  },
+  titleEmergency: {
+    color: '#990014',
+  },
+  serviceSub: {
+    fontSize: 10,
+    color: '#718096',
+    marginTop: 2,
+  },
+  feedHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    marginTop: 4,
+  },
+  feedSectionTitle: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#1A1A1A',
+    letterSpacing: -0.3,
+  },
+  feedSectionSub: {
+    fontSize: 12,
+    color: '#718096',
+    marginTop: 2,
+  },
+  filterGroup: {
+    flexDirection: 'row',
+    gap: 6,
   },
   filterPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 20,
-    backgroundColor: Colors.card,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: 'rgba(122, 0, 16, 0.08)',
   },
   filterPillActive: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
+    backgroundColor: '#7A0010',
+    borderColor: '#7A0010',
   },
-  filterPillText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.textSecondary,
+  filterText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#4A5568',
   },
-  filterPillTextActive: {
+  filterTextActive: {
     color: '#FFFFFF',
   },
-  listContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 24,
+  feedList: {
+    gap: 14,
   },
   card: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 18,
     borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 2,
+    borderColor: 'rgba(122, 0, 16, 0.08)',
+    shadowColor: 'rgba(122, 0, 16, 0.07)',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 24,
+    elevation: 3,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  cardSpecularTop: {
+    position: 'absolute',
+    top: 0,
+    left: 20,
+    right: 20,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
   },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
+    alignItems: 'flex-start',
   },
-  bloodBadge: {
-    backgroundColor: Colors.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-  bloodBadgeText: {
-    color: '#FFFFFF',
-    fontWeight: '900',
-    fontSize: 15,
-    letterSpacing: 0.5,
-  },
-  urgencyBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  urgencyText: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.4,
+  patientBlock: {
+    flex: 1,
   },
   patientName: {
     fontSize: 16,
     fontWeight: '800',
-    color: Colors.text,
-    marginBottom: 3,
+    color: '#1A1A1A',
   },
-  locationText: {
-    fontSize: 13,
-    color: Colors.textSecondary,
+  hospitalText: {
+    fontSize: 12,
+    color: '#4A5568',
+    marginTop: 3,
+  },
+  badgeCol: {
+    alignItems: 'flex-end',
+  },
+  urgencyBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  badgeCrit: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+  },
+  badgeUrg: {
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+  },
+  urgencyBadgeText: {
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 0.5,
+  },
+  textCrit: {
+    color: '#990014',
+  },
+  textUrg: {
+    color: '#D97706',
+  },
+  timeText: {
+    fontSize: 10,
+    color: '#A0AEC0',
+    marginTop: 4,
+  },
+  cardMiddle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    marginTop: 14,
+    backgroundColor: '#FAFAFA',
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(122, 0, 16, 0.04)',
+  },
+  rubyBloodBadge: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
+  },
+  bloodSheen: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 18,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  rubyBloodText: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#FFFFFF',
+  },
+  progressCol: {
+    flex: 1,
+  },
+  progressLabelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     marginBottom: 6,
   },
-  notesText: {
-    fontSize: 12,
-    color: Colors.textMuted,
-    fontStyle: 'italic',
-    marginBottom: 10,
+  progressLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#718096',
   },
-  cardFooter: {
+  progressValues: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#1A1A1A',
+  },
+  progressBarBg: {
+    height: 7,
+    backgroundColor: '#E2E8F0',
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  progressBarFill: {
+    height: '100%',
+    borderRadius: 4,
+  },
+  cardBottom: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    marginTop: 14,
   },
-  metaTime: {
-    fontSize: 12,
-    color: Colors.textMuted,
-  },
-  statusOpen: {
-    fontWeight: '700',
-    color: Colors.primary,
-  },
-  donateBtn: {
-    backgroundColor: Colors.primary,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+  distanceBadge: {
+    backgroundColor: '#FFF5F5',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(122, 0, 16, 0.08)',
   },
-  donateBtnText: {
+  distanceText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#7A0010',
+  },
+  respondBtnOuter: {
+    borderRadius: 20,
+    shadowColor: '#800012',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+  respondBtnGradient: {
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+    borderRadius: 20,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  btnSpecularTop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+  },
+  respondBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
     color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
+    letterSpacing: 0.2,
   },
-  centerBox: {
-    flex: 1,
-    justifyContent: 'center',
+  fabContainer: {
+    position: 'absolute',
+    bottom: 20,
+    alignSelf: 'center',
+  },
+  fabOuter: {
+    shadowColor: '#800012',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.4,
+    shadowRadius: 18,
+    elevation: 6,
+  },
+  fabGradient: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingTop: 40,
+    gap: 8,
+    paddingHorizontal: 22,
+    paddingVertical: 13,
+    borderRadius: 30,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
+    position: 'relative',
+    overflow: 'hidden',
   },
-  loadingText: {
-    marginTop: 10,
-    fontSize: 13,
-    color: Colors.textSecondary,
+  fabSpecular: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
   },
-  emptyBox: {
-    alignItems: 'center',
-    paddingVertical: 40,
+  fabIcon: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#FFFFFF',
   },
-  emptyIcon: {
-    fontSize: 32,
-    marginBottom: 8,
-  },
-  emptyTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  emptySub: {
-    fontSize: 12,
-    color: Colors.textMuted,
-    marginTop: 2,
+  fabText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: 0.3,
   },
 });

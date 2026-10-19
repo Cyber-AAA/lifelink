@@ -410,8 +410,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   filterPillActive: {
-    backgroundColor: '#DC2626',
-    borderColor: '#DC2626',
+    backgroundColor: '#7A0010',
+    borderColor: '#7A0010',
   },
   filterText: {
     fontSize: 13,
@@ -568,10 +568,15 @@ const styles = StyleSheet.create({
   },
   requestBtn: {
     flex: 1.3,
-    backgroundColor: '#DC2626',
+    backgroundColor: '#7A0010',
     borderRadius: 8,
     paddingVertical: 10,
     alignItems: 'center',
+    shadowColor: '#7A0010',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 3,
   },
   requestBtnText: {
     fontSize: 13,

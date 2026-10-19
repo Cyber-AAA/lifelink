@@ -27,7 +27,7 @@ export default function TabsLayout() {
         name="index"
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabIcon emoji="🩸" label="Requests" focused={focused} />
+            <TabIcon emoji="🩸" label="Home" focused={focused} />
           ),
         }}
       />
@@ -35,7 +35,7 @@ export default function TabsLayout() {
         name="donors"
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabIcon emoji="👥" label="Donors" focused={focused} />
+            <TabIcon emoji="👥" label="Directory" focused={focused} />
           ),
         }}
       />
@@ -61,16 +61,16 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   bar: {
-    height: Platform.OS === 'ios' ? 88 : 72,
+    height: Platform.OS === 'ios' ? 88 : 74,
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    borderTopColor: 'rgba(122, 0, 16, 0.08)',
     paddingTop: 8,
     paddingBottom: Platform.OS === 'ios' ? 24 : 10,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
+    shadowColor: 'rgba(122, 0, 16, 0.1)',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 1,
+    shadowRadius: 16,
     elevation: 8,
   },
   tabIcon: {
@@ -84,16 +84,16 @@ const styles = StyleSheet.create({
   },
   emojiFocused: {
     opacity: 1,
-    transform: [{ scale: 1.1 }],
+    transform: [{ scale: 1.12 }],
   },
   tabLabel: {
     fontSize: 11,
-    fontWeight: '600',
-    color: '#64748B',
+    fontWeight: '700',
+    color: '#718096',
     letterSpacing: -0.2,
   },
   tabLabelActive: {
-    color: Colors.primary,
-    fontWeight: '800',
+    color: '#7A0010',
+    fontWeight: '900',
   },
 });
