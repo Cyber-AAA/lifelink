@@ -33,19 +33,29 @@ export default function RootLayout() {
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: '#FAFAFA' },
+          contentStyle: { backgroundColor: '#F8FAFC' },
           animation: 'fade',
         }}
       >
         <Stack.Screen name="login" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen
-          name="modal"
+          name="request/new"
           options={{
             presentation: 'modal',
-            headerShown: true,
-            headerTitle: 'Details',
-            headerTintColor: '#991B1B',
+            animation: 'slide_from_bottom',
+          }}
+        />
+        <Stack.Screen
+          name="request/[id]"
+          options={{
+            animation: 'slide_from_right',
+          }}
+        />
+        <Stack.Screen
+          name="chat/[requestId]"
+          options={{
+            animation: 'slide_from_right',
           }}
         />
       </Stack>

@@ -1,9 +1,7 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
-
-const ACTIVE = '#991B1B';
-const INACTIVE = '#9CA3AF';
+import { StyleSheet, Text, View, Platform } from 'react-native';
+import Colors from '../../constants/Colors';
 
 function TabIcon({ label, emoji, focused }: { label: string; emoji: string; focused: boolean }) {
   return (
@@ -21,8 +19,8 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarShowLabel: false,
         tabBarStyle: styles.bar,
-        tabBarActiveTintColor: ACTIVE,
-        tabBarInactiveTintColor: INACTIVE,
+        tabBarActiveTintColor: Colors.primary,
+        tabBarInactiveTintColor: Colors.textMuted,
       }}
     >
       <Tabs.Screen
@@ -34,10 +32,26 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="explore"
+        name="donors"
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabIcon emoji="🔍" label="Explore" focused={focused} />
+            <TabIcon emoji="👥" label="Donors" focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="hospitals"
+        options={{
+          tabBarIcon: ({ focused }) => (
+            <TabIcon emoji="🏥" label="Hospitals" focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          tabBarIcon: ({ focused }) => (
+            <TabIcon emoji="👤" label="Profile" focused={focused} />
           ),
         }}
       />
@@ -47,15 +61,15 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   bar: {
-    height: 72,
+    height: Platform.OS === 'ios' ? 88 : 72,
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
-    paddingTop: 6,
-    paddingBottom: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.04,
+    borderTopColor: '#E2E8F0',
+    paddingTop: 8,
+    paddingBottom: Platform.OS === 'ios' ? 24 : 10,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.05,
     shadowRadius: 8,
     elevation: 8,
   },
@@ -64,20 +78,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emoji: {
-    fontSize: 22,
-    marginBottom: 2,
-    opacity: 0.5,
+    fontSize: 21,
+    marginBottom: 3,
+    opacity: 0.45,
   },
   emojiFocused: {
     opacity: 1,
+    transform: [{ scale: 1.1 }],
   },
   tabLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: INACTIVE,
+    color: '#64748B',
+    letterSpacing: -0.2,
   },
   tabLabelActive: {
-    color: ACTIVE,
+    color: Colors.primary,
     fontWeight: '800',
   },
 });
