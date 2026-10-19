@@ -151,7 +151,7 @@ export default function RequestTrackerScreen() {
           onPress={() => router.push(`/chat/${requestId}`)}
           style={s.chatHeaderBtn}
         >
-          <ChatBubbleIcon size={16} color="#E11D48" />
+          <ChatBubbleIcon size={16} color="#B91C1C" />
         </TouchableOpacity>
       </View>
 
@@ -196,7 +196,7 @@ export default function RequestTrackerScreen() {
           <View style={s.meterTextRow}>
             <Text style={s.meterTitle}>Units Collected</Text>
             <Text style={s.meterCount}>
-              <Text style={{ fontWeight: '900', color: '#E11D48' }}>
+              <Text style={{ fontWeight: '900', color: '#B91C1C' }}>
                 {reqData.unitsCollected || 0}
               </Text>{' '}
               / {reqData.unitsNeeded || 2} Bags
@@ -218,7 +218,7 @@ export default function RequestTrackerScreen() {
         </View>
 
         {/* Responding Donors Stream */}
-        <Text style={s.sectionHeader}>RESPONDING HEROES & ACTIVITY</Text>
+        <Text style={s.sectionHeader}>RESPONDING DONORS & ACTIVITY</Text>
         <View style={s.respondersList}>
           {responders.map((r) => (
             <View key={r.id} style={s.responderRow}>
@@ -283,7 +283,7 @@ export default function RequestTrackerScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#18060B',
+    backgroundColor: '#F9FAFB',
   },
   topBar: {
     flexDirection: 'row',
@@ -298,25 +298,25 @@ const s = StyleSheet.create({
   backBtn: {
     width: 38,
     height: 38,
-    borderRadius: 12,
-    backgroundColor: '#260B12',
+    borderRadius: 19,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
   },
   topBarTitle: {
     fontSize: 15,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   chatHeaderBtn: {
     width: 38,
     height: 38,
-    borderRadius: 12,
-    backgroundColor: '#260B12',
+    borderRadius: 19,
+    backgroundColor: '#FEF2F2',
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -328,14 +328,14 @@ const s = StyleSheet.create({
     width: '100%',
   },
   headerCard: {
-    backgroundColor: '#230B12',
+    backgroundColor: '#FFFFFF',
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.04)',
       },
     }),
   },
@@ -347,26 +347,24 @@ const s = StyleSheet.create({
   patientName: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   hospitalName: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#E11D48',
+    color: '#B91C1C',
     marginTop: 3,
   },
   locationDetail: {
     fontSize: 11.5,
-    color: '#D1B8BE',
+    color: '#6B7280',
     marginTop: 2,
   },
   bloodBadge: {
     width: 48,
     height: 48,
-    borderRadius: 14,
-    backgroundColor: '#6B1B2A',
-    borderWidth: 1,
-    borderColor: '#882236',
+    borderRadius: 24,
+    backgroundColor: '#B91C1C',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -378,7 +376,7 @@ const s = StyleSheet.create({
   progressLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#D1B8BE',
+    color: '#888888',
     letterSpacing: 0.6,
     marginTop: 20,
     marginBottom: 10,
@@ -396,18 +394,18 @@ const s = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#260B12',
+    backgroundColor: '#F3F4F6',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
   },
   stepCircleActive: {
-    backgroundColor: '#6B1B2A',
+    backgroundColor: '#B91C1C',
   },
   stepNum: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#D1B8BE',
+    color: '#888888',
   },
   stepNumActive: {
     color: '#FFFFFF',
@@ -415,19 +413,19 @@ const s = StyleSheet.create({
   stepText: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#D1B8BE',
+    color: '#888888',
   },
   stepTextActive: {
-    color: '#E11D48',
+    color: '#B91C1C',
     fontWeight: '800',
   },
   meterCard: {
-    backgroundColor: '#230B12',
+    backgroundColor: '#FFFFFF',
     borderRadius: 20,
     padding: 16,
     marginTop: 12,
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
   },
   meterTextRow: {
     flexDirection: 'row',
@@ -438,28 +436,28 @@ const s = StyleSheet.create({
   meterTitle: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   meterCount: {
     fontSize: 12,
-    color: '#D1B8BE',
+    color: '#6B7280',
     fontWeight: '600',
   },
   meterTrack: {
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#38121D',
+    backgroundColor: '#F3F4F6',
     overflow: 'hidden',
   },
   meterFill: {
     height: '100%',
-    backgroundColor: '#E11D48',
+    backgroundColor: '#B91C1C',
     borderRadius: 4,
   },
   sectionHeader: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#D1B8BE',
+    color: '#888888',
     letterSpacing: 0.6,
     marginTop: 20,
     marginBottom: 10,
@@ -471,36 +469,34 @@ const s = StyleSheet.create({
   responderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#230B12',
+    backgroundColor: '#FFFFFF',
     padding: 12,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
     gap: 10,
   },
   donorAvatar: {
     width: 38,
     height: 38,
-    borderRadius: 12,
-    backgroundColor: '#6B1B2A',
-    borderWidth: 1,
-    borderColor: '#882236',
+    borderRadius: 19,
+    backgroundColor: '#FEF2F2',
     alignItems: 'center',
     justifyContent: 'center',
   },
   donorAvatarText: {
     fontSize: 14,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#B91C1C',
   },
   responderName: {
     fontSize: 13.5,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   responderSub: {
     fontSize: 11,
-    color: '#D1B8BE',
+    color: '#6B7280',
     marginTop: 1,
   },
   statusPill: {
@@ -509,10 +505,10 @@ const s = StyleSheet.create({
     borderRadius: 6,
   },
   statusAccepted: {
-    backgroundColor: '#0F291E',
+    backgroundColor: '#ECFDF5',
   },
   statusNotified: {
-    backgroundColor: '#3B1E08',
+    backgroundColor: '#FEF3C7',
   },
   statusPillText: {
     fontSize: 10,
@@ -527,12 +523,12 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#E11D48',
+    backgroundColor: '#B91C1C',
     borderRadius: 999,
     paddingVertical: 14,
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(225, 29, 72, 0.35)',
+        boxShadow: '0 8px 24px rgba(185, 28, 28, 0.35)',
       },
     }),
   },
@@ -546,14 +542,14 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#260B12',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1.2,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     borderRadius: 999,
     paddingVertical: 13,
   },
   chatBtnText: {
-    color: '#FFFFFF',
+    color: '#111827',
     fontSize: 13.5,
     fontWeight: '800',
   },

@@ -205,7 +205,7 @@ export default function DirectChatScreen() {
           <TextInput
             style={s.textInput}
             placeholder="Type your emergency update..."
-            placeholderTextColor="#9C7D85"
+            placeholderTextColor="#9CA3AF"
             value={inputMessage}
             onChangeText={(text) => {
               setInputMessage(text);
@@ -239,7 +239,7 @@ export default function DirectChatScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#18060B',
+    backgroundColor: '#F9FAFB',
   },
   topBar: {
     flexDirection: 'row',
@@ -247,9 +247,9 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#20080F',
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#38121D',
+    borderBottomColor: '#E5E7EB',
     maxWidth: 420,
     alignSelf: 'center',
     width: '100%',
@@ -258,9 +258,7 @@ const s = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#260B12',
-    borderWidth: 1,
-    borderColor: '#3D131F',
+    backgroundColor: '#F9FAFB',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -271,20 +269,18 @@ const s = StyleSheet.create({
   headerTitleText: {
     fontSize: 15,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   headerSubText: {
     fontSize: 11,
-    color: '#D1B8BE',
+    color: '#6B7280',
     fontWeight: '500',
   },
   livePulseBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#140509',
-    borderWidth: 1,
-    borderColor: '#10B981',
+    backgroundColor: '#ECFDF5',
     paddingVertical: 3,
     paddingHorizontal: 8,
     borderRadius: 999,
@@ -298,7 +294,7 @@ const s = StyleSheet.create({
   liveText: {
     fontSize: 9.5,
     fontWeight: '900',
-    color: '#10B981',
+    color: '#059669',
   },
   chatList: {
     flex: 1,
@@ -312,17 +308,17 @@ const s = StyleSheet.create({
     gap: 12,
   },
   encryptionNotice: {
-    backgroundColor: '#230B12',
+    backgroundColor: '#FFFFFF',
     padding: 10,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     marginBottom: 8,
   },
   encryptionNoticeText: {
     fontSize: 10.5,
-    color: '#D1B8BE',
+    color: '#888888',
     textAlign: 'center',
     lineHeight: 14,
   },
@@ -341,16 +337,14 @@ const s = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#6B1B2A',
-    borderWidth: 1,
-    borderColor: '#882236',
+    backgroundColor: '#FEF2F2',
     alignItems: 'center',
     justifyContent: 'center',
   },
   senderAvatarText: {
     fontSize: 11,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#B91C1C',
   },
   messageBubble: {
     maxWidth: '78%',
@@ -359,24 +353,24 @@ const s = StyleSheet.create({
     borderRadius: 18,
   },
   bubbleMe: {
-    backgroundColor: '#E11D48',
+    backgroundColor: '#B91C1C',
     borderBottomRightRadius: 4,
   },
   bubbleOther: {
-    backgroundColor: '#230B12',
+    backgroundColor: '#FFFFFF',
     borderBottomLeftRadius: 4,
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
   },
   senderNameText: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: '#E11D48',
+    color: '#B91C1C',
     marginBottom: 2,
   },
   messageText: {
     fontSize: 13,
-    color: '#FFFFFF',
+    color: '#1F2937',
     lineHeight: 17,
   },
   messageTextMe: {
@@ -385,7 +379,7 @@ const s = StyleSheet.create({
   },
   timeText: {
     fontSize: 9.5,
-    color: '#9C7D85',
+    color: '#9CA3AF',
     marginTop: 4,
     alignSelf: 'flex-end',
   },
@@ -397,7 +391,7 @@ const s = StyleSheet.create({
   },
   typingText: {
     fontSize: 11,
-    color: '#E11D48',
+    color: '#B91C1C',
     fontStyle: 'italic',
   },
   inputContainer: {
@@ -405,9 +399,9 @@ const s = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: '#20080F',
+    backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#38121D',
+    borderTopColor: '#E5E7EB',
     maxWidth: 420,
     alignSelf: 'center',
     width: '100%',
@@ -415,22 +409,20 @@ const s = StyleSheet.create({
   },
   textInput: {
     flex: 1,
-    backgroundColor: '#260B12',
+    backgroundColor: '#F9FAFB',
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     paddingHorizontal: 16,
     height: 44,
     fontSize: 13,
-    color: '#FFFFFF',
+    color: '#111827',
   },
   sendBtn: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#6B1B2A',
-    borderWidth: 1,
-    borderColor: '#882236',
+    backgroundColor: '#B91C1C',
     alignItems: 'center',
     justifyContent: 'center',
   },

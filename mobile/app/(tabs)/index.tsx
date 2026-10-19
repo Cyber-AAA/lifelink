@@ -49,24 +49,15 @@ function BellNotificationIcon({ size = 18, color = '#FFFFFF' }: { size?: number;
 
 function BloodDropVectorGraphic({ size = 32 }: { size?: number }) {
   return (
-    <Svg width={size} height={size * 1.15} viewBox="0 0 32 38" fill="none">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
-        d="M16 2.5 C16 2.5 5 15.8 5 24.2 C5 30.5 9.9 35.5 16 35.5 C22.1 35.5 27 30.5 27 24.2 C27 15.8 16 2.5 16 2.5 Z"
-        fill="#DC2626"
-        stroke="#23080F"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
+        d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"
+        fill="#FFFFFF"
       />
       <Path
-        d="M9.5 22.5 C9.5 18 13 11 15 8"
-        stroke="rgba(255, 255, 255, 0.45)"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-      <Path
-        d="M10.5 26.5 C11 29.5 13.5 32 16 32.5"
-        stroke="rgba(255, 255, 255, 0.25)"
-        strokeWidth="1.4"
+        d="M10 8.5a2.5 2.5 0 0 0-2 2.4"
+        stroke="#B91C1C"
+        strokeWidth="1.6"
         strokeLinecap="round"
       />
     </Svg>
@@ -82,11 +73,92 @@ function PlusIcon({ size = 20, color = '#FFFFFF' }: { size?: number; color?: str
 }
 
 const SERVICES_CIRCLES = [
-  { id: '1', title: 'Donate', blood: 'O-' },
-  { id: '2', title: 'Request', blood: 'B+' },
-  { id: '3', title: 'Emergency', blood: 'A+' },
-  { id: '4', title: 'Blood Bank', blood: 'AB+' },
+  { id: '1', title: 'Donate', route: '/(tabs)/donors' },
+  { id: '2', title: 'Request', route: '/request/new' },
+  { id: '3', title: 'Emergency', route: '/(tabs)' },
+  { id: '4', title: 'Blood Bank', route: '/(tabs)/hospitals' },
 ];
+
+function DonateIcon({ size = 26, color = '#B91C1C' }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
+        fill={color}
+        fillOpacity={0.15}
+        stroke={color}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path d="M12 8.5v5M9.5 11h5" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+function RequestIcon({ size = 26, color = '#B91C1C' }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+        fill={color}
+        fillOpacity={0.15}
+        stroke={color}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path d="M14 2v6h6" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M12 11v5M9.5 13.5h5" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+function EmergencyIcon({ size = 26, color = '#B91C1C' }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+        fill={color}
+        fillOpacity={0.15}
+        stroke={color}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path d="M12 9v4.5" stroke={color} strokeWidth="2.4" strokeLinecap="round" />
+      <Path d="M12 17h.01" stroke={color} strokeWidth="3" strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+function BloodBankIcon({ size = 26, color = '#B91C1C' }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M3 9.5l9-7 9 7v10.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+        fill={color}
+        fillOpacity={0.15}
+        stroke={color}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M12 7c0 2-2.5 3.8-2.5 3.8s-.8-1.2-.8-2.3a2.5 2.5 0 0 1 5 0c0 1.1-.8 2.3-.8 2.3S12 9 12 7z"
+        fill={color}
+      />
+      <Path d="M9 21v-7h6v7" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+const SERVICE_ICONS: Record<string, (props: { size: number; color: string }) => JSX.Element> = {
+  'Donate': (p) => <DonateIcon {...p} />,
+  'Request': (p) => <RequestIcon {...p} />,
+  'Emergency': (p) => <EmergencyIcon {...p} />,
+  'Blood Bank': (p) => <BloodBankIcon {...p} />,
+};
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -170,7 +242,7 @@ export default function HomeScreen() {
               setRefreshing(true);
               loadRequests();
             }}
-            tintColor="#E11D48"
+            tintColor="#B91C1C"
           />
         }
       >
@@ -183,17 +255,18 @@ export default function HomeScreen() {
             </View>
 
             <Text style={styles.bannerHeadline}>
-              Urgent Blood{'\n'}Matching Network
+              Urgent Blood{'\n'}
+              <Text style={{ fontWeight: '900' }}>Matching</Text> Network
             </Text>
 
             <Text style={styles.bannerSubtext}>
-              15 minutes is all that's needed to save someone's life.
+              15 minutes is all that needed to save someone life.
             </Text>
           </View>
 
           <View style={styles.heroRightArt}>
             <View style={styles.bloodDropBadge}>
-              <BloodDropVectorGraphic size={32} />
+              <BloodDropVectorGraphic size={30} />
             </View>
           </View>
         </View>
@@ -211,15 +284,11 @@ export default function HomeScreen() {
             <TouchableOpacity
               key={svc.id}
               style={styles.serviceItem}
-              onPress={() => {
-                if (svc.title === 'Request') router.push('/request/new');
-                else if (svc.title === 'Blood Bank') router.push('/(tabs)/hospitals');
-                else router.push('/(tabs)/donors');
-              }}
+              onPress={() => router.push(svc.route as any)}
               activeOpacity={0.8}
             >
               <View style={styles.serviceCircle}>
-                <Text style={styles.serviceCircleText}>{svc.blood}</Text>
+                {SERVICE_ICONS[svc.title]?.({ size: 26, color: '#B91C1C' })}
               </View>
               <Text style={styles.serviceItemLabel}>{svc.title}</Text>
             </TouchableOpacity>
@@ -304,7 +373,7 @@ export default function HomeScreen() {
                       <Text
                         style={[
                           styles.urgencyPillText,
-                          isCritical && { color: '#E11D48' },
+                          isCritical && { color: '#B91C1C' },
                         ]}
                       >
                         {req.urgency?.toUpperCase() || 'URGENT'}
@@ -468,14 +537,14 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#18060B',
+    backgroundColor: '#F9FAFB',
   },
   flex: {
     flex: 1,
   },
   scrollContent: {
     paddingHorizontal: 18,
-    paddingBottom: 24,
+    paddingBottom: 95,
     maxWidth: 420,
     alignSelf: 'center',
     width: '100%',
@@ -486,7 +555,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingVertical: 12,
-    backgroundColor: '#18060B',
+    backgroundColor: '#F9FAFB',
     maxWidth: 420,
     alignSelf: 'center',
     width: '100%',
@@ -499,10 +568,8 @@ const styles = StyleSheet.create({
   iconCircleBtn: {
     width: 38,
     height: 38,
-    borderRadius: 12,
-    backgroundColor: '#260B12',
-    borderWidth: 1,
-    borderColor: '#3D131F',
+    borderRadius: 19,
+    backgroundColor: '#B91C1C',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -512,11 +579,11 @@ const styles = StyleSheet.create({
   brandTitleText: {
     fontSize: 18,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   brandSubText: {
     fontSize: 11,
-    color: '#D1B8BE',
+    color: '#6B7280',
     fontWeight: '500',
   },
   topHeaderRight: {
@@ -531,21 +598,19 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: '#10B981',
     borderWidth: 2,
-    borderColor: '#18060B',
+    borderColor: '#F9FAFB',
   },
   heroRubyBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#260B12',
+    backgroundColor: '#B91C1C',
     borderRadius: 24,
     padding: 20,
     marginTop: 8,
-    borderWidth: 1,
-    borderColor: '#3D131F',
     ...Platform.select({
       web: {
-        boxShadow: '0 12px 32px rgba(0, 0, 0, 0.45)',
+        boxShadow: '0 8px 24px rgba(185, 28, 28, 0.25)',
       },
     }),
   },
@@ -556,54 +621,52 @@ const styles = StyleSheet.create({
   beaconBadgePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#140509',
-    paddingVertical: 4,
+    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    paddingVertical: 3,
     paddingHorizontal: 10,
-    borderRadius: 999,
+    borderRadius: 6,
     alignSelf: 'flex-start',
-    marginBottom: 10,
-    gap: 6,
-    borderWidth: 1,
-    borderColor: '#2F0F17',
+    marginBottom: 8,
+    gap: 5,
   },
   beaconDot: {
-    width: 6.5,
-    height: 6.5,
-    borderRadius: 3.5,
-    backgroundColor: '#10B981',
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#34D399',
   },
   beaconBadgePillText: {
     color: '#FFFFFF',
     fontSize: 9.5,
     fontWeight: '800',
-    letterSpacing: 0.8,
+    letterSpacing: 0.5,
   },
   bannerHeadline: {
     color: '#FFFFFF',
-    fontSize: 21,
-    fontWeight: '800',
-    lineHeight: 27,
+    fontSize: 19,
+    fontWeight: '700',
+    lineHeight: 24,
   },
   bannerSubtext: {
-    color: '#D4BAC1',
-    fontSize: 12,
+    color: '#FCE7E7',
+    fontSize: 11,
     fontWeight: '400',
     marginTop: 6,
-    lineHeight: 16,
+    lineHeight: 15,
   },
   heroRightArt: {
     alignItems: 'center',
     justifyContent: 'center',
   },
   bloodDropBadge: {
-    width: 68,
-    height: 68,
-    borderRadius: 20,
-    backgroundColor: '#6B1B2A',
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.2,
-    borderColor: '#882236',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.4)',
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -615,12 +678,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   viewAllText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#E11D48',
+    color: '#B91C1C',
   },
   servicesRow: {
     flexDirection: 'row',
@@ -630,27 +693,27 @@ const styles = StyleSheet.create({
   serviceItem: {
     alignItems: 'center',
     flex: 1,
+    gap: 8,
   },
   serviceCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    backgroundColor: '#260B12',
-    borderWidth: 1,
-    borderColor: '#3D131F',
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1.5,
+    borderColor: '#B91C1C',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 6,
-  },
-  serviceCircleText: {
-    fontSize: 15,
-    fontWeight: '900',
-    color: '#FFFFFF',
+    ...Platform.select({
+      web: {
+        boxShadow: '0 4px 12px rgba(185, 28, 28, 0.12)',
+      },
+    }),
   },
   serviceItemLabel: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#D1B8BE',
+    color: '#374151',
   },
   filterPillsRow: {
     flexDirection: 'row',
@@ -661,55 +724,55 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 14,
     borderRadius: 999,
-    backgroundColor: '#260B12',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
   },
   filterPillActive: {
-    backgroundColor: '#6B1B2A',
-    borderColor: '#882236',
+    backgroundColor: '#111827',
+    borderColor: '#111827',
   },
   filterPillActiveCritical: {
-    backgroundColor: '#4A121F',
-    borderColor: '#E11D48',
+    backgroundColor: '#FEF2F2',
+    borderColor: '#B91C1C',
   },
   filterPillActiveUrgent: {
-    backgroundColor: '#3B1E08',
+    backgroundColor: '#FFFBEB',
     borderColor: '#F59E0B',
   },
   filterPillText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#D1B8BE',
+    color: '#6B7280',
   },
   filterPillTextActive: {
     color: '#FFFFFF',
   },
   filterPillTextActiveCritical: {
-    color: '#FFFFFF',
+    color: '#B91C1C',
   },
   filterPillTextActiveUrgent: {
-    color: '#FFFFFF',
+    color: '#D97706',
   },
   cardsStack: {
     gap: 12,
     marginTop: 4,
   },
   requestCard: {
-    backgroundColor: '#230B12',
+    backgroundColor: '#FFFFFF',
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
     ...Platform.select({
       web: {
-        boxShadow: '0 6px 20px rgba(0, 0, 0, 0.3)',
+        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.03)',
       },
     }),
   },
   requestCardCritical: {
-    borderColor: '#882236',
-    backgroundColor: '#2A0E17',
+    borderColor: '#FCA5A5',
+    backgroundColor: '#FFFFFF',
   },
   cardTopRow: {
     flexDirection: 'row',
@@ -723,11 +786,11 @@ const styles = StyleSheet.create({
   patientName: {
     fontSize: 15.5,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   hospitalText: {
     fontSize: 12,
-    color: '#D1B8BE',
+    color: '#6B7280',
     marginTop: 2,
     fontWeight: '500',
   },
@@ -742,24 +805,22 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   urgencyCritical: {
-    backgroundColor: '#4A121F',
+    backgroundColor: '#FEE2E2',
   },
   urgencyUrgent: {
-    backgroundColor: '#3B1E08',
+    backgroundColor: '#FEF3C7',
   },
   urgencyPillText: {
     fontSize: 9.5,
     fontWeight: '800',
-    color: '#F59E0B',
+    color: '#B45309',
     letterSpacing: 0.5,
   },
   bloodTypeBadge: {
     width: 36,
     height: 36,
-    borderRadius: 12,
-    backgroundColor: '#6B1B2A',
-    borderWidth: 1,
-    borderColor: '#882236',
+    borderRadius: 18,
+    backgroundColor: '#B91C1C',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -778,17 +839,17 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#38121D',
+    backgroundColor: '#F3F4F6',
     overflow: 'hidden',
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: '#E11D48',
+    backgroundColor: '#B91C1C',
     borderRadius: 3,
   },
   unitsCountText: {
     fontSize: 11,
-    color: '#D1B8BE',
+    color: '#6B7280',
     fontWeight: '600',
   },
   cardFooterRow: {
@@ -798,7 +859,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#38121D',
+    borderTopColor: '#F3F4F6',
   },
   footerMetaCol: {
     gap: 2,
@@ -806,15 +867,15 @@ const styles = StyleSheet.create({
   distanceText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#D1B8BE',
+    color: '#374151',
   },
   timeAgoText: {
     fontSize: 10.5,
-    color: '#9C7D85',
+    color: '#9CA3AF',
     fontWeight: '500',
   },
   donateBtn: {
-    backgroundColor: '#E11D48',
+    backgroundColor: '#B91C1C',
     borderRadius: 999,
     paddingVertical: 8,
     paddingHorizontal: 16,
@@ -837,15 +898,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#6B1B2A',
-    borderWidth: 1,
-    borderColor: '#882236',
+    backgroundColor: '#111827',
     paddingVertical: 12,
     paddingHorizontal: 20,
     borderRadius: 999,
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)',
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)',
       },
     }),
   },
@@ -871,14 +930,12 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
   },
   notificationsCard: {
-    backgroundColor: '#20080F',
+    backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
-    borderWidth: 1,
-    borderColor: '#38121D',
     padding: 22,
     maxHeight: '80%',
     maxWidth: 420,
@@ -886,7 +943,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     ...Platform.select({
       web: {
-        boxShadow: '0 -10px 30px rgba(0, 0, 0, 0.6)',
+        boxShadow: '0 -10px 30px rgba(0, 0, 0, 0.15)',
       },
     }),
   },
@@ -899,24 +956,24 @@ const styles = StyleSheet.create({
   notifTitle: {
     fontSize: 18,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   notifSub: {
     fontSize: 12,
-    color: '#D1B8BE',
+    color: '#6B7280',
     marginTop: 2,
   },
   closeBtn: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#2C0B14',
+    backgroundColor: '#FEF2F2',
     alignItems: 'center',
     justifyContent: 'center',
   },
   closeBtnText: {
     fontSize: 14,
-    color: '#E11D48',
+    color: '#B91C1C',
     fontWeight: '800',
   },
   notifList: {
@@ -928,16 +985,16 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 12,
     borderRadius: 16,
-    backgroundColor: '#260B12',
+    backgroundColor: '#F9FAFB',
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
     alignItems: 'flex-start',
   },
   notifDotCritical: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#E11D48',
+    backgroundColor: '#B91C1C',
     marginTop: 4,
   },
   notifDotSuccess: {
@@ -957,22 +1014,22 @@ const styles = StyleSheet.create({
   notifItemTitle: {
     fontSize: 10.5,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
     letterSpacing: 0.5,
   },
   notifItemBody: {
     fontSize: 12.5,
-    color: '#D1B8BE',
+    color: '#4B5563',
     marginTop: 2,
     lineHeight: 16,
   },
   notifTime: {
     fontSize: 10.5,
-    color: '#9C7D85',
+    color: '#9CA3AF',
     marginTop: 4,
   },
   dismissBtn: {
-    backgroundColor: '#6B1B2A',
+    backgroundColor: '#111827',
     borderRadius: 999,
     paddingVertical: 12,
     alignItems: 'center',

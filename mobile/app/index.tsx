@@ -16,21 +16,21 @@ function DonationSceneArt() {
   return (
     <View style={artStyles.wrap}>
       <Svg width={300} height={250} viewBox="0 0 300 250" fill="none">
-        <Circle cx="150" cy="130" r="100" fill="#260B12" />
+        <Circle cx="150" cy="130" r="100" fill="#FEE2E2" opacity={0.7} />
 
         {/* IV Pole & Blood Bag */}
         <Line x1="120" y1="35" x2="120" y2="190" stroke="#7A8B99" strokeWidth="3" />
         <Line x1="100" y1="45" x2="140" y2="45" stroke="#7A8B99" strokeWidth="2" />
         {/* Blood wall art */}
         <Rect x="65" y="50" width="34" height="28" rx="3" stroke="#4A5568" strokeWidth="1.8" fill="#FFFFFF" />
-        <Path d="M78 68C78 68 74 63 74 60C74 58 76 56 78 56C80 56 82 58 82 60C82 63 78 68 78 68Z" fill="#E11D48" />
-        <Path d="M86 68C86 68 83 64 83 62C83 60.5 84.5 59 86 59C87.5 59 89 60.5 89 62C89 64 86 68 86 68Z" fill="#E11D48" />
+        <Path d="M78 68C78 68 74 63 74 60C74 58 76 56 78 56C80 56 82 58 82 60C82 63 78 68 78 68Z" fill="#B91C1C" />
+        <Path d="M86 68C86 68 83 64 83 62C83 60.5 84.5 59 86 59C87.5 59 89 60.5 89 62C89 64 86 68 86 68Z" fill="#B91C1C" />
 
-        {/* IV Blood Bag with Blood Ruby fluid */}
+        {/* IV Blood Bag with Dark Red fluid */}
         <Rect x="110" y="55" width="20" height="28" rx="4" fill="#FFFFFF" stroke="#4A5568" strokeWidth="1.5" />
-        <Rect x="112" y="63" width="16" height="18" rx="2" fill="#E11D48" />
+        <Rect x="112" y="63" width="16" height="18" rx="2" fill="#B91C1C" />
         <Rect x="116" y="68" width="8" height="3" fill="#FFFFFF" />
-        <Path d="M120 83C120 115 135 130 130 148" stroke="#E11D48" strokeWidth="2.2" strokeLinecap="round" />
+        <Path d="M120 83C120 115 135 130 130 148" stroke="#B91C1C" strokeWidth="2.2" strokeLinecap="round" />
 
         {/* Medical Reclining Lounge Chair */}
         <Rect x="110" y="185" width="46" height="28" rx="6" fill="#5A6578" />
@@ -67,7 +67,7 @@ function HelpingHandsHeroArt() {
   return (
     <View style={artStyles.wrap}>
       <Svg width={300} height={250} viewBox="0 0 300 250" fill="none">
-        <Circle cx="150" cy="130" r="95" fill="#260B12" />
+        <Circle cx="150" cy="130" r="95" fill="#FEE2E2" opacity={0.7} />
 
         {/* Upper Hand with Red Vein */}
         <Path
@@ -76,12 +76,12 @@ function HelpingHandsHeroArt() {
         />
         <Path
           d="M40 55C60 70 85 92 110 108C118 112 124 110 128 105"
-          stroke="#E11D48"
+          stroke="#B91C1C"
           strokeWidth="3.2"
           strokeLinecap="round"
         />
         {/* Blood Brick being placed */}
-        <Rect x="120" y="102" width="34" height="24" rx="4" fill="#E11D48" />
+        <Rect x="120" y="102" width="34" height="24" rx="4" fill="#B91C1C" />
 
         {/* Lower Receiving Hand with Red Vein */}
         <Path
@@ -90,7 +90,7 @@ function HelpingHandsHeroArt() {
         />
         <Path
           d="M260 160C240 145 215 123 190 107C182 103 176 105 172 110"
-          stroke="#E11D48"
+          stroke="#B91C1C"
           strokeWidth="3.2"
           strokeLinecap="round"
         />
@@ -212,7 +212,7 @@ export default function OnboardingScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#18060B',
+    backgroundColor: '#F9FAFB',
   },
   scrollContainer: {
     flexGrow: 1,
@@ -234,21 +234,21 @@ const styles = StyleSheet.create({
   backIcon: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#D1B8BE',
+    color: '#333333',
   },
   brandTitle: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
     letterSpacing: -0.5,
   },
   brandTitleRuby: {
-    color: '#E11D48',
+    color: '#B91C1C',
   },
   skipButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#D1B8BE',
+    color: '#666666',
     minWidth: 40,
     textAlign: 'right',
   },
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
   headlineText: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#111827',
     textAlign: 'center',
     lineHeight: 33,
     marginBottom: 10,
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   heroAllCapsTitle: {
     fontSize: 24,
     fontWeight: '900',
-    color: '#E11D48',
+    color: '#B91C1C',
     textAlign: 'center',
     lineHeight: 31,
     marginBottom: 10,
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   },
   subtitleText: {
     fontSize: 13.5,
-    color: '#D1B8BE',
+    color: '#6B7280',
     textAlign: 'center',
     lineHeight: 20,
     paddingHorizontal: 12,
@@ -302,11 +302,11 @@ const styles = StyleSheet.create({
   },
   dotPillActive: {
     width: 26,
-    backgroundColor: '#E11D48',
+    backgroundColor: '#B91C1C',
   },
   dotPillInactive: {
     width: 7,
-    backgroundColor: '#38121D',
+    backgroundColor: '#E5E7EB',
   },
 
   bottomBar: {
@@ -314,17 +314,17 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
   },
   primaryRubyButton: {
-    backgroundColor: '#E11D48',
+    backgroundColor: '#B91C1C',
     borderRadius: 14,
     paddingVertical: 15,
     alignItems: 'center',
     justifyContent: 'center',
     ...Platform.select({
       web: {
-        boxShadow: '0 6px 20px rgba(225, 29, 72, 0.35)',
+        boxShadow: '0 6px 20px rgba(185, 28, 28, 0.35)',
       },
       default: {
-        shadowColor: '#E11D48',
+        shadowColor: '#B91C1C',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.3,
         shadowRadius: 8,

@@ -127,7 +127,7 @@ export default function QrScanScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#18060B', // Dark wine scanner mode
+    backgroundColor: '#0F172A', // Dark medical scanner mode
   },
   container: {
     flex: 1,
@@ -147,10 +147,8 @@ const s = StyleSheet.create({
   backBtn: {
     width: 38,
     height: 38,
-    borderRadius: 12,
-    backgroundColor: '#260B12',
-    borderWidth: 1,
-    borderColor: '#3D131F',
+    borderRadius: 19,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -164,7 +162,7 @@ const s = StyleSheet.create({
     marginVertical: 20,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: 'rgba(255, 255, 255, 0.15)',
     backgroundColor: 'rgba(0, 0, 0, 0.4)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -175,7 +173,7 @@ const s = StyleSheet.create({
     position: 'absolute',
     width: 30,
     height: 30,
-    borderColor: '#E11D48',
+    borderColor: '#B91C1C',
   },
   cornerTL: {
     top: 24,
@@ -206,21 +204,19 @@ const s = StyleSheet.create({
     left: 20,
     right: 20,
     height: 2,
-    backgroundColor: '#E11D48',
+    backgroundColor: '#B91C1C',
     top: '50%',
     ...Platform.select({
       web: {
-        boxShadow: '0 0 12px #E11D48',
+        boxShadow: '0 0 12px #B91C1C',
       },
     }),
   },
   cameraIconBadge: {
     width: 64,
     height: 64,
-    borderRadius: 20,
-    backgroundColor: '#6B1B2A',
-    borderWidth: 1,
-    borderColor: '#882236',
+    borderRadius: 32,
+    backgroundColor: 'rgba(185, 28, 28, 0.3)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -232,28 +228,26 @@ const s = StyleSheet.create({
   },
   viewfinderSub: {
     fontSize: 12,
-    color: '#D1B8BE',
+    color: '#94A3B8',
     marginTop: 4,
   },
   manualBox: {
-    backgroundColor: '#230B12',
+    backgroundColor: '#1E293B',
     borderRadius: 24,
     padding: 20,
-    borderWidth: 1,
-    borderColor: '#38121D',
   },
   manualLabel: {
     fontSize: 9.5,
     fontWeight: '800',
-    color: '#D1B8BE',
+    color: '#94A3B8',
     letterSpacing: 0.5,
     marginBottom: 8,
   },
   manualInput: {
-    backgroundColor: '#260B12',
+    backgroundColor: '#0F172A',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#334155',
     paddingHorizontal: 14,
     height: 46,
     fontSize: 13,
@@ -262,13 +256,13 @@ const s = StyleSheet.create({
     marginBottom: 14,
   },
   verifyBtn: {
-    backgroundColor: '#E11D48',
+    backgroundColor: '#B91C1C',
     borderRadius: 999,
     paddingVertical: 14,
     alignItems: 'center',
     ...Platform.select({
       web: {
-        boxShadow: '0 6px 20px rgba(225, 29, 72, 0.4)',
+        boxShadow: '0 6px 20px rgba(185, 28, 28, 0.4)',
       },
     }),
   },

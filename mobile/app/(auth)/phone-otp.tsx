@@ -89,7 +89,7 @@ export default function PhoneOtpScreen() {
               <Svg width={28} height={28} viewBox="0 0 24 24" fill="none">
                 <Path
                   d="M12 18h.01M8 21h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2z"
-                  stroke="#E11D48"
+                  stroke="#B91C1C"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -165,7 +165,7 @@ export default function PhoneOtpScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#18060B',
+    backgroundColor: '#F9FAFB',
   },
   container: {
     flex: 1,
@@ -183,38 +183,38 @@ const s = StyleSheet.create({
   backBtn: {
     width: 38,
     height: 38,
-    borderRadius: 12,
-    backgroundColor: '#260B12',
+    borderRadius: 19,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
   },
   topBarTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   card: {
-    backgroundColor: '#230B12',
+    backgroundColor: '#FFFFFF',
     borderRadius: 24,
     padding: 22,
     marginTop: 14,
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.04)',
       },
     }),
   },
   badgeIcon: {
     width: 56,
     height: 56,
-    borderRadius: 16,
-    backgroundColor: '#6B1B2A',
+    borderRadius: 28,
+    backgroundColor: '#FEF2F2',
     borderWidth: 1,
-    borderColor: '#882236',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -222,11 +222,11 @@ const s = StyleSheet.create({
   headline: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   subline: {
     fontSize: 13,
-    color: '#D1B8BE',
+    color: '#6B7280',
     marginTop: 6,
     lineHeight: 18,
     marginBottom: 18,
@@ -244,13 +244,13 @@ const s = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 999,
-    backgroundColor: '#260B12',
+    backgroundColor: '#F9FAFB',
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
   },
   countryTabActive: {
-    backgroundColor: '#6B1B2A',
-    borderColor: '#882236',
+    backgroundColor: '#B91C1C',
+    borderColor: '#B91C1C',
   },
   countryTabFlag: {
     fontSize: 14,
@@ -258,7 +258,7 @@ const s = StyleSheet.create({
   countryTabCode: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#D1B8BE',
+    color: '#4B5563',
   },
   countryTabCodeActive: {
     color: '#FFFFFF',
@@ -266,31 +266,31 @@ const s = StyleSheet.create({
   inputLabel: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: '#D1B8BE',
+    color: '#888888',
     letterSpacing: 0.5,
     marginBottom: 8,
   },
   phoneInputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#260B12',
+    backgroundColor: '#F9FAFB',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     overflow: 'hidden',
     marginBottom: 18,
   },
   dialCodeTag: {
     paddingHorizontal: 14,
     paddingVertical: 13,
-    backgroundColor: '#20080F',
+    backgroundColor: '#FEF2F2',
     borderRightWidth: 1,
-    borderRightColor: '#38121D',
+    borderRightColor: '#E5E7EB',
   },
   dialCodeTagText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#E11D48',
+    color: '#B91C1C',
   },
   textInput: {
     flex: 1,
@@ -298,17 +298,17 @@ const s = StyleSheet.create({
     height: 48,
     fontSize: 15,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   sendBtn: {
-    backgroundColor: '#E11D48',
+    backgroundColor: '#B91C1C',
     borderRadius: 999,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
     ...Platform.select({
       web: {
-        boxShadow: '0 6px 18px rgba(225, 29, 72, 0.3)',
+        boxShadow: '0 6px 18px rgba(185, 28, 28, 0.3)',
       },
     }),
   },
@@ -319,7 +319,7 @@ const s = StyleSheet.create({
   },
   securityNotice: {
     fontSize: 11,
-    color: '#9C7D85',
+    color: '#9CA3AF',
     textAlign: 'center',
     marginTop: 14,
     lineHeight: 15,

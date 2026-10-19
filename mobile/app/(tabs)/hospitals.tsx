@@ -15,7 +15,7 @@ import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { api, MOCK_HOSPITALS } from '../../services/api';
 
-function PhoneCallIcon({ size = 16, color = '#E11D48' }: { size?: number; color?: string }) {
+function PhoneCallIcon({ size = 16, color = '#B91C1C' }: { size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
@@ -45,8 +45,9 @@ function HospitalBadgeIcon({ size = 20, color = '#FFFFFF' }: { size?: number; co
 
 export default function HospitalsScreen() {
   const router = useRouter();
-  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('map');
   const [hospitals, setHospitals] = useState<any[]>(MOCK_HOSPITALS);
+  const [selectedHospital, setSelectedHospital] = useState<any>(MOCK_HOSPITALS[0]);
   const [refreshing, setRefreshing] = useState(false);
 
   const fetchHospitals = async () => {
@@ -54,6 +55,9 @@ export default function HospitalsScreen() {
       const res = await api.get('/hospitals');
       if (res.data?.data && Array.isArray(res.data.data)) {
         setHospitals(res.data.data);
+        if (res.data.data.length > 0) {
+          setSelectedHospital(res.data.data[0]);
+        }
       }
     } catch {
       // Keep mock fallback
@@ -105,20 +109,133 @@ export default function HospitalsScreen() {
         </View>
 
         {viewMode === 'map' ? (
-          <View style={s.mapPlaceholder}>
-            <View style={s.mapPinMarker}>
-              <HospitalBadgeIcon size={24} color="#FFFFFF" />
+          <View style={s.radarContainer}>
+            {/* Radar Header Info Badge */}
+            <View style={s.radarHeaderBadge}>
+              <View style={s.radarLiveDot} />
+              <Text style={s.radarHeaderText}>
+                GPS BEACON ACTIVE • {hospitals.length} BLOOD CENTERS DETECTED
+              </Text>
             </View>
-            <Text style={s.mapTitle}>Live Medical GPS Radar</Text>
-            <Text style={s.mapSub}>
-              Showing 3 certified blood banks within 5 km of your current GPS beacon.
-            </Text>
-            <TouchableOpacity
-              style={s.mapSwitchBtn}
-              onPress={() => setViewMode('list')}
-            >
-              <Text style={s.mapSwitchBtnText}>Switch to Detailed Inventory List</Text>
-            </TouchableOpacity>
+
+            {/* Radar Circular Grid Display */}
+            <View style={s.radarScreen}>
+              {/* Radar concentric circles */}
+              <View style={s.radarRing1} />
+              <View style={s.radarRing2} />
+              <View style={s.radarRing3} />
+              {/* Crosshairs */}
+              <View style={s.radarCrosshairH} />
+              <View style={s.radarCrosshairV} />
+
+              {/* User Center Pulse Location */}
+              <View style={s.userBeaconPulse}>
+                <View style={s.userBeaconDot} />
+              </View>
+              <Text style={s.userBeaconLabel}>You (Current GPS)</Text>
+
+              {/* Hospital Interactive Radar Pins */}
+              {hospitals.map((hosp, idx) => {
+                const isSelected = selectedHospital?.id === hosp.id;
+                // Pin layout coordinates relative to radar screen
+                const posX = hosp.radarX || (idx === 0 ? 120 : idx === 1 ? 230 : 90);
+                const posY = hosp.radarY || (idx === 0 ? 80 : idx === 1 ? 130 : 190);
+
+                return (
+                  <TouchableOpacity
+                    key={hosp.id}
+                    style={[
+                      s.radarPin,
+                      { left: posX, top: posY },
+                      isSelected && s.radarPinSelected,
+                    ]}
+                    onPress={() => setSelectedHospital(hosp)}
+                    activeOpacity={0.85}
+                  >
+                    <HospitalBadgeIcon size={14} color="#FFFFFF" />
+                    <View style={s.radarPinLabel}>
+                      <Text style={s.radarPinLabelText} numberOfLines={1}>
+                        {hosp.name.split(' ')[0]}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* Selected Hospital Live Info & Stock Drawer */}
+            {selectedHospital && (
+              <View style={s.selectedHospCard}>
+                <View style={s.selectedHospTop}>
+                  <View style={s.hospIconCircle}>
+                    <HospitalBadgeIcon size={18} color="#FFFFFF" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.selectedHospName} numberOfLines={1}>
+                      {selectedHospital.name}
+                    </Text>
+                    <Text style={s.selectedHospAddr} numberOfLines={1}>
+                      📍 {selectedHospital.address}
+                    </Text>
+                  </View>
+                  <View style={s.distPill}>
+                    <Text style={s.distPillText}>{selectedHospital.distance}</Text>
+                  </View>
+                </View>
+
+                {/* Stock Highlights */}
+                <View style={s.miniStockRow}>
+                  {Object.entries(selectedHospital.stock || {})
+                    .slice(0, 4)
+                    .map(([type, val]: [string, any]) => {
+                      const isZero = val.units === 0;
+                      return (
+                        <View
+                          key={type}
+                          style={[
+                            s.miniStockBadge,
+                            isZero ? s.miniStockZero : s.miniStockAvail,
+                          ]}
+                        >
+                          <Text style={[s.miniStockType, isZero && { color: '#991B1B' }]}>
+                            {type}
+                          </Text>
+                          <Text style={[s.miniStockUnits, isZero && { color: '#B91C1C' }]}>
+                            {val.units}u
+                          </Text>
+                        </View>
+                      );
+                    })}
+                </View>
+
+                {/* Quick Actions */}
+                <View style={s.hospActionRow}>
+                  <TouchableOpacity
+                    style={s.callBtn}
+                    onPress={() =>
+                      handleCall(selectedHospital.phone, selectedHospital.name)
+                    }
+                    activeOpacity={0.8}
+                  >
+                    <PhoneCallIcon size={15} color="#B91C1C" />
+                    <Text style={s.callBtnText}>Call</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={s.requestHereBtn}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/request/new',
+                        params: { hospitalName: selectedHospital.name },
+                      })
+                    }
+                    activeOpacity={0.85}
+                  >
+                    <Text style={s.requestHereBtnText}>Request Blood Here</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
           </View>
         ) : (
           <ScrollView
@@ -132,7 +249,7 @@ export default function HospitalsScreen() {
                   setRefreshing(true);
                   fetchHospitals();
                 }}
-                tintColor="#E11D48"
+                tintColor="#B91C1C"
               />
             }
           >
@@ -201,7 +318,7 @@ export default function HospitalsScreen() {
                     onPress={() => handleCall(hosp.phone, hosp.name)}
                     activeOpacity={0.8}
                   >
-                    <PhoneCallIcon size={15} color="#E11D48" />
+                    <PhoneCallIcon size={15} color="#B91C1C" />
                     <Text style={s.callBtnText}>Call Blood Bank</Text>
                   </TouchableOpacity>
 
@@ -232,7 +349,7 @@ export default function HospitalsScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#18060B',
+    backgroundColor: '#F9FAFB',
   },
   container: {
     flex: 1,
@@ -247,20 +364,20 @@ const s = StyleSheet.create({
   screenTitle: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   screenSubtitle: {
     fontSize: 12,
-    color: '#D1B8BE',
+    color: '#6B7280',
     marginTop: 2,
   },
   toggleRow: {
     flexDirection: 'row',
-    backgroundColor: '#260B12',
+    backgroundColor: '#FFFFFF',
     borderRadius: 999,
     padding: 4,
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     marginBottom: 14,
   },
   toggleBtn: {
@@ -270,12 +387,12 @@ const s = StyleSheet.create({
     borderRadius: 999,
   },
   toggleBtnActive: {
-    backgroundColor: '#6B1B2A',
+    backgroundColor: '#B91C1C',
   },
   toggleBtnText: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#D1B8BE',
+    color: '#6B7280',
   },
   toggleBtnTextActive: {
     color: '#FFFFFF',
@@ -285,14 +402,14 @@ const s = StyleSheet.create({
     paddingBottom: 20,
   },
   hospitalCard: {
-    backgroundColor: '#230B12',
+    backgroundColor: '#FFFFFF',
     borderRadius: 22,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
     ...Platform.select({
       web: {
-        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3)',
+        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.03)',
       },
     }),
   },
@@ -302,29 +419,25 @@ const s = StyleSheet.create({
     gap: 12,
   },
   hospIconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: '#6B1B2A',
-    borderWidth: 1,
-    borderColor: '#882236',
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#B91C1C',
     alignItems: 'center',
     justifyContent: 'center',
   },
   hospName: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   hospAddress: {
     fontSize: 11.5,
-    color: '#D1B8BE',
+    color: '#6B7280',
     marginTop: 2,
   },
   distPill: {
-    backgroundColor: '#2A0E17',
-    borderWidth: 1,
-    borderColor: '#3D131F',
+    backgroundColor: '#FEF2F2',
     paddingVertical: 4,
     paddingHorizontal: 8,
     borderRadius: 6,
@@ -332,12 +445,12 @@ const s = StyleSheet.create({
   distPillText: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: '#E11D48',
+    color: '#B91C1C',
   },
   stockTitle: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#D1B8BE',
+    color: '#888888',
     letterSpacing: 0.5,
     marginTop: 14,
     marginBottom: 8,
@@ -356,29 +469,23 @@ const s = StyleSheet.create({
     alignItems: 'center',
   },
   stockBadgeIn: {
-    backgroundColor: '#0F291E',
-    borderWidth: 1,
-    borderColor: '#10B981',
+    backgroundColor: '#ECFDF5',
   },
   stockBadgeLow: {
-    backgroundColor: '#3B1E08',
-    borderWidth: 1,
-    borderColor: '#F59E0B',
+    backgroundColor: '#FEF3C7',
   },
   stockBadgeOut: {
-    backgroundColor: '#4A121F',
-    borderWidth: 1,
-    borderColor: '#E11D48',
+    backgroundColor: '#FEE2E2',
   },
   stockBadgeType: {
     fontSize: 12,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#065F46',
   },
   stockBadgeUnits: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#D1B8BE',
+    color: '#047857',
   },
   hospActionRow: {
     flexDirection: 'row',
@@ -387,7 +494,7 @@ const s = StyleSheet.create({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#38121D',
+    borderTopColor: '#F3F4F6',
     gap: 8,
   },
   callBtn: {
@@ -398,14 +505,14 @@ const s = StyleSheet.create({
     gap: 6,
     paddingVertical: 9,
     borderRadius: 999,
-    backgroundColor: '#260B12',
+    backgroundColor: '#FEF2F2',
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#FCA5A5',
   },
   callBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#B91C1C',
   },
   requestHereBtn: {
     flex: 1.2,
@@ -413,64 +520,215 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 9,
     borderRadius: 999,
-    backgroundColor: '#E11D48',
+    backgroundColor: '#B91C1C',
   },
   requestHereBtnText: {
     fontSize: 12,
     fontWeight: '800',
     color: '#FFFFFF',
   },
-  mapPlaceholder: {
+  radarContainer: {
     flex: 1,
-    backgroundColor: '#230B12',
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: '#38121D',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-    marginBottom: 100,
+    paddingBottom: 90,
   },
-  mapPinMarker: {
-    width: 64,
-    height: 64,
-    borderRadius: 20,
-    backgroundColor: '#6B1B2A',
-    borderWidth: 1,
-    borderColor: '#882236',
+  radarHeaderBadge: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
+    gap: 6,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#B91C1C',
+    borderRadius: 999,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    alignSelf: 'center',
+    marginBottom: 12,
+  },
+  radarLiveDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: '#B91C1C',
+  },
+  radarHeaderText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#B91C1C',
+    letterSpacing: 0.5,
+  },
+  radarScreen: {
+    width: '100%',
+    height: 290,
+    backgroundColor: '#0F172A',
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: '#1E293B',
+    position: 'relative',
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)',
+        boxShadow: '0 12px 30px rgba(0, 0, 0, 0.25)',
       },
     }),
   },
-  mapTitle: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: '#FFFFFF',
-  },
-  mapSub: {
-    fontSize: 12.5,
-    color: '#D1B8BE',
-    textAlign: 'center',
-    marginTop: 6,
-    lineHeight: 18,
-  },
-  mapSwitchBtn: {
-    marginTop: 20,
-    backgroundColor: '#6B1B2A',
+  radarRing1: {
+    position: 'absolute',
+    width: 90,
+    height: 90,
+    borderRadius: 45,
     borderWidth: 1,
-    borderColor: '#882236',
-    borderRadius: 999,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
+    borderColor: 'rgba(185, 28, 28, 0.4)',
   },
-  mapSwitchBtnText: {
-    fontSize: 13,
+  radarRing2: {
+    position: 'absolute',
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    borderWidth: 1,
+    borderColor: 'rgba(185, 28, 28, 0.25)',
+  },
+  radarRing3: {
+    position: 'absolute',
+    width: 270,
+    height: 270,
+    borderRadius: 135,
+    borderWidth: 1,
+    borderColor: 'rgba(185, 28, 28, 0.15)',
+  },
+  radarCrosshairH: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: 'rgba(185, 28, 28, 0.2)',
+  },
+  radarCrosshairV: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: 1,
+    backgroundColor: 'rgba(185, 28, 28, 0.2)',
+  },
+  userBeaconPulse: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: 'rgba(59, 130, 246, 0.25)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#60A5FA',
+  },
+  userBeaconDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#3B82F6',
+  },
+  userBeaconLabel: {
+    position: 'absolute',
+    top: 160,
+    fontSize: 10,
     fontWeight: '700',
+    color: '#93C5FD',
+  },
+  radarPin: {
+    position: 'absolute',
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#B91C1C',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    zIndex: 10,
+    ...Platform.select({
+      web: {
+        boxShadow: '0 4px 12px rgba(185, 28, 28, 0.6)',
+      },
+    }),
+  },
+  radarPinSelected: {
+    backgroundColor: '#DC2626',
+    borderColor: '#FEF08A',
+    transform: [{ scale: 1.15 }],
+  },
+  radarPinLabel: {
+    position: 'absolute',
+    top: 36,
+    backgroundColor: 'rgba(0, 0, 0, 0.75)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    maxWidth: 90,
+  },
+  radarPinLabelText: {
     color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '800',
+  },
+  selectedHospCard: {
+    marginTop: 14,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 1.5,
+    borderColor: '#E5E7EB',
+    ...Platform.select({
+      web: {
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.05)',
+      },
+    }),
+  },
+  selectedHospTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 12,
+  },
+  selectedHospName: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: '#111827',
+  },
+  selectedHospAddr: {
+    fontSize: 11,
+    color: '#6B7280',
+    marginTop: 2,
+  },
+  miniStockRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 12,
+  },
+  miniStockBadge: {
+    flex: 1,
+    paddingVertical: 5,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  miniStockAvail: {
+    backgroundColor: '#F0FDF4',
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+  },
+  miniStockZero: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
+  },
+  miniStockType: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#166534',
+  },
+  miniStockUnits: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#15803D',
   },
 });

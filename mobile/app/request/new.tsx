@@ -235,7 +235,7 @@ export default function CreateBloodRequestScreen() {
                 style={[s.urgencyBtn, urgency === 'critical' && s.urgencyBtnCritical]}
                 onPress={() => setUrgency('critical')}
               >
-                <Text style={[s.urgencyBtnText, urgency === 'critical' && { color: '#E11D48' }]}>
+                <Text style={[s.urgencyBtnText, urgency === 'critical' && { color: '#B91C1C' }]}>
                   Critical
                 </Text>
                 <Text style={s.urgencySub}>Immediate / Surgery</Text>
@@ -329,7 +329,7 @@ export default function CreateBloodRequestScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#18060B',
+    backgroundColor: '#F9FAFB',
   },
   topBar: {
     flexDirection: 'row',
@@ -344,17 +344,17 @@ const s = StyleSheet.create({
   backBtn: {
     width: 38,
     height: 38,
-    borderRadius: 12,
-    backgroundColor: '#260B12',
+    borderRadius: 19,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
   },
   topBarTitle: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   scrollContent: {
     paddingHorizontal: 18,
@@ -364,24 +364,24 @@ const s = StyleSheet.create({
     width: '100%',
   },
   card: {
-    backgroundColor: '#230B12',
+    backgroundColor: '#FFFFFF',
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.04)',
       },
     }),
   },
   modeToggleRow: {
     flexDirection: 'row',
-    backgroundColor: '#260B12',
+    backgroundColor: '#F9FAFB',
     borderRadius: 999,
     padding: 4,
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     marginBottom: 16,
   },
   modeBtn: {
@@ -391,12 +391,12 @@ const s = StyleSheet.create({
     borderRadius: 999,
   },
   modeBtnActive: {
-    backgroundColor: '#6B1B2A',
+    backgroundColor: '#B91C1C',
   },
   modeBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#D1B8BE',
+    color: '#6B7280',
   },
   modeBtnTextActive: {
     color: '#FFFFFF',
@@ -404,24 +404,24 @@ const s = StyleSheet.create({
   label: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: '#D1B8BE',
+    color: '#888888',
     letterSpacing: 0.5,
     marginBottom: 6,
     marginTop: 8,
   },
   subText: {
     fontSize: 10.5,
-    color: '#9C7D85',
+    color: '#9CA3AF',
   },
   input: {
-    backgroundColor: '#260B12',
+    backgroundColor: '#F9FAFB',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     paddingHorizontal: 14,
     height: 46,
     fontSize: 13.5,
-    color: '#FFFFFF',
+    color: '#111827',
     fontWeight: '500',
     marginBottom: 8,
   },
@@ -429,18 +429,18 @@ const s = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 12,
     borderRadius: 999,
-    backgroundColor: '#260B12',
+    backgroundColor: '#F9FAFB',
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
   },
   hospChipActive: {
-    backgroundColor: '#6B1B2A',
-    borderColor: '#882236',
+    backgroundColor: '#B91C1C',
+    borderColor: '#B91C1C',
   },
   hospChipText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#D1B8BE',
+    color: '#4B5563',
   },
   hospChipTextActive: {
     color: '#FFFFFF',
@@ -456,18 +456,18 @@ const s = StyleSheet.create({
     paddingVertical: 10,
     alignItems: 'center',
     borderRadius: 12,
-    backgroundColor: '#260B12',
+    backgroundColor: '#F9FAFB',
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
   },
   bloodBtnActive: {
-    backgroundColor: '#6B1B2A',
-    borderColor: '#882236',
+    backgroundColor: '#B91C1C',
+    borderColor: '#B91C1C',
   },
   bloodBtnText: {
     fontSize: 14,
     fontWeight: '900',
-    color: '#D1B8BE',
+    color: '#374151',
   },
   bloodBtnTextActive: {
     color: '#FFFFFF',
@@ -476,12 +476,10 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#260B12',
+    backgroundColor: '#F9FAFB',
     borderRadius: 16,
     padding: 14,
     marginVertical: 8,
-    borderWidth: 1,
-    borderColor: '#3D131F',
   },
   stepperControls: {
     flexDirection: 'row',
@@ -491,22 +489,22 @@ const s = StyleSheet.create({
   stepperBtn: {
     width: 36,
     height: 36,
-    borderRadius: 12,
-    backgroundColor: '#20080F',
+    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepperBtnText: {
     fontSize: 18,
     fontWeight: '900',
-    color: '#E11D48',
+    color: '#B91C1C',
   },
   unitsDisplay: {
     fontSize: 18,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
     minWidth: 24,
     textAlign: 'center',
   },
@@ -520,31 +518,31 @@ const s = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 6,
     borderRadius: 14,
-    backgroundColor: '#260B12',
+    backgroundColor: '#F9FAFB',
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
   },
   urgencyBtnCritical: {
-    backgroundColor: '#4A121F',
-    borderColor: '#E11D48',
+    backgroundColor: '#FEE2E2',
+    borderColor: '#FDA4AF',
   },
   urgencyBtnUrgent: {
-    backgroundColor: '#3B1E08',
-    borderColor: '#F59E0B',
+    backgroundColor: '#FEF3C7',
+    borderColor: '#FCD34D',
   },
   urgencyBtnNormal: {
-    backgroundColor: '#102236',
-    borderColor: '#3B82F6',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
   },
   urgencyBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#4B5563',
   },
   urgencySub: {
     fontSize: 9.5,
-    color: '#D1B8BE',
+    color: '#6B7280',
     marginTop: 2,
   },
   chatPrivacyRow: {
@@ -557,31 +555,31 @@ const s = StyleSheet.create({
     paddingVertical: 9,
     paddingHorizontal: 8,
     borderRadius: 999,
-    backgroundColor: '#260B12',
+    backgroundColor: '#F9FAFB',
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
   },
   chatPrivacyBtnActive: {
-    backgroundColor: '#6B1B2A',
-    borderColor: '#882236',
+    backgroundColor: '#B91C1C',
+    borderColor: '#B91C1C',
   },
   chatPrivacyBtnText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#D1B8BE',
+    color: '#6B7280',
   },
   chatPrivacyBtnTextActive: {
     color: '#FFFFFF',
   },
   submitBtn: {
-    backgroundColor: '#E11D48',
+    backgroundColor: '#B91C1C',
     borderRadius: 999,
     paddingVertical: 14,
     alignItems: 'center',
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(225, 29, 72, 0.35)',
+        boxShadow: '0 8px 24px rgba(185, 28, 28, 0.35)',
       },
     }),
   },

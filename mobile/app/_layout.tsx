@@ -45,7 +45,7 @@ export default function RootLayout() {
       });
 
       socket.on('badge:earned', ({ message }: any) => {
-        Alert.alert('🏅 Milestone Reached!', message || 'You earned a new LifeLink Hero badge!');
+        Alert.alert('🏅 Milestone Reached!', message || 'You earned a new LifeLink Donor badge!');
       });
     }
 
@@ -61,11 +61,11 @@ export default function RootLayout() {
 
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: '#18060B' },
+          contentStyle: { backgroundColor: '#F9FAFB' },
           animation: 'fade',
         }}
       >

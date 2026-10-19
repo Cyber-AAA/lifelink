@@ -12,24 +12,15 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 function BloodDropVector({ size = 52 }: { size?: number }) {
   return (
-    <Svg width={size} height={size * 1.15} viewBox="0 0 32 38" fill="none">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
-        d="M16 2.5 C16 2.5 5 15.8 5 24.2 C5 30.5 9.9 35.5 16 35.5 C22.1 35.5 27 30.5 27 24.2 C27 15.8 16 2.5 16 2.5 Z"
-        fill="#DC2626"
-        stroke="#23080F"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
+        d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"
+        fill="#B91C1C"
       />
       <Path
-        d="M9.5 22.5 C9.5 18 13 11 15 8"
-        stroke="rgba(255, 255, 255, 0.45)"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-      <Path
-        d="M10.5 26.5 C11 29.5 13.5 32 16 32.5"
-        stroke="rgba(255, 255, 255, 0.25)"
-        strokeWidth="1.4"
+        d="M10 8.5a2.5 2.5 0 0 0-2 2.4"
+        stroke="#FFFFFF"
+        strokeWidth="1.6"
         strokeLinecap="round"
       />
     </Svg>
@@ -142,7 +133,7 @@ export default function AuthChoiceScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#18060B',
+    backgroundColor: '#F9FAFB',
   },
   container: {
     flex: 1,
@@ -160,50 +151,50 @@ const s = StyleSheet.create({
   iconGlowBadge: {
     width: 88,
     height: 88,
-    borderRadius: 24,
-    backgroundColor: '#6B1B2A',
-    borderWidth: 1.5,
-    borderColor: '#882236',
+    borderRadius: 44,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 2,
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.4)',
+        boxShadow: '0 8px 24px rgba(185, 28, 28, 0.15)',
       },
     }),
   },
   brandTitle: {
     fontSize: 32,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
     letterSpacing: -0.5,
   },
   brandSlogan: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#E11D48',
+    color: '#B91C1C',
     letterSpacing: 0.5,
     marginTop: 4,
     textTransform: 'uppercase',
   },
   brandSubtitle: {
     fontSize: 13,
-    color: '#D1B8BE',
+    color: '#6B7280',
     textAlign: 'center',
     marginTop: 10,
     paddingHorizontal: 16,
     lineHeight: 18,
   },
   actionsCard: {
-    backgroundColor: '#230B12',
+    backgroundColor: '#FFFFFF',
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
     ...Platform.select({
       web: {
-        boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3)',
+        boxShadow: '0 10px 30px rgba(0, 0, 0, 0.05)',
       },
     }),
   },
@@ -211,9 +202,9 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#260B12',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1.2,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     borderRadius: 999,
     paddingVertical: 14,
     gap: 12,
@@ -222,19 +213,19 @@ const s = StyleSheet.create({
   googleBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#1F2937',
   },
   phoneBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#E11D48',
+    backgroundColor: '#B91C1C',
     borderRadius: 999,
     paddingVertical: 14,
     gap: 10,
     ...Platform.select({
       web: {
-        boxShadow: '0 6px 18px rgba(225, 29, 72, 0.3)',
+        boxShadow: '0 6px 18px rgba(185, 28, 28, 0.3)',
       },
     }),
   },
@@ -251,12 +242,12 @@ const s = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#38121D',
+    backgroundColor: '#F3F4F6',
   },
   dividerText: {
     marginHorizontal: 12,
     fontSize: 11,
-    color: '#9C7D85',
+    color: '#9CA3AF',
     fontWeight: '600',
     textTransform: 'uppercase',
   },
@@ -265,18 +256,18 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 12,
     borderRadius: 999,
-    backgroundColor: '#260B12',
+    backgroundColor: '#F9FAFB',
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
   },
   emailBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#D1B8BE',
+    color: '#6B7280',
   },
   footerNote: {
     fontSize: 11,
-    color: '#9C7D85',
+    color: '#9CA3AF',
     textAlign: 'center',
     lineHeight: 15,
   },

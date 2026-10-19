@@ -72,33 +72,45 @@ export default function DonorsScreen() {
 
         {/* Search Bar */}
         <View style={s.searchBarWrapper}>
-          <SearchIcon size={18} color="#E11D48" />
+          <SearchIcon size={18} color="#B91C1C" />
           <TextInput
             style={s.searchInput}
             placeholder="Search by donor name, sector, or blood group..."
-            placeholderTextColor="#9C7D85"
+            placeholderTextColor="#9CA3AF"
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
         </View>
 
         {/* Blood Group Chips */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={s.chipsScroll}
-        >
-          {BLOOD_GROUPS.map((bg) => (
-            <TouchableOpacity
-              key={bg}
-              style={[s.chip, selectedGroup === bg && s.chipActive]}
-              onPress={() => setSelectedGroup(bg)}
-              activeOpacity={0.8}
-            >
-              <Text style={[s.chipText, selectedGroup === bg && s.chipTextActive]}>{bg}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        <View style={s.chipsWrapper}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={s.chipsScroll}
+          >
+            {BLOOD_GROUPS.map((bg) => (
+              <TouchableOpacity
+                key={bg}
+                style={[s.chip, selectedGroup === bg && s.chipActive]}
+                onPress={() => setSelectedGroup(bg)}
+                activeOpacity={0.8}
+              >
+                {bg !== 'All' && (
+                  <View
+                    style={[
+                      s.chipDot,
+                      selectedGroup === bg ? s.chipDotActive : s.chipDotInactive,
+                    ]}
+                  />
+                )}
+                <Text style={[s.chipText, selectedGroup === bg && s.chipTextActive]}>
+                  {bg === 'All' ? 'All Donors' : bg}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
 
         {/* Donor List */}
         <ScrollView
@@ -112,18 +124,18 @@ export default function DonorsScreen() {
                 setRefreshing(true);
                 fetchDonors();
               }}
-              tintColor="#E11D48"
+              tintColor="#B91C1C"
             />
           }
         >
           <Text style={s.resultCount}>
-            Found <Text style={{ fontWeight: '800', color: '#FFFFFF' }}>{filteredDonors.length}</Text> nearby donors
+            Found <Text style={{ fontWeight: '800', color: '#111827' }}>{filteredDonors.length}</Text> nearby donors
           </Text>
 
           {filteredDonors.map((donor) => (
             <View key={donor.id} style={s.donorCard}>
               <View style={s.cardTopRow}>
-                {/* Blood Group Squircle */}
+                {/* Blood Group Pill */}
                 <View style={s.bloodBadge}>
                   <Text style={s.bloodBadgeText}>{donor.bloodGroup}</Text>
                 </View>
@@ -150,7 +162,7 @@ export default function DonorsScreen() {
               <View style={s.cardBottomRow}>
                 <View style={s.metaCol}>
                   <Text style={s.metaText}>
-                    Donations: <Text style={{ fontWeight: '800', color: '#FFFFFF' }}>{donor.totalDonations} lives</Text>
+                    Donations: <Text style={{ fontWeight: '800', color: '#111827' }}>{donor.totalDonations} lives</Text>
                   </Text>
                   <Text style={s.metaSub}>Last: {donor.lastDonated || 'Recent'}</Text>
                 </View>
@@ -176,7 +188,7 @@ export default function DonorsScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#18060B',
+    backgroundColor: '#F9FAFB',
   },
   container: {
     flex: 1,
@@ -191,21 +203,21 @@ const s = StyleSheet.create({
   screenTitle: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   screenSubtitle: {
     fontSize: 12,
-    color: '#D1B8BE',
+    color: '#6B7280',
     marginTop: 2,
   },
   searchBarWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#260B12',
+    backgroundColor: '#FFFFFF',
     borderRadius: 14,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     gap: 10,
     marginBottom: 12,
     height: 46,
@@ -213,52 +225,92 @@ const s = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 13,
-    color: '#FFFFFF',
+    color: '#111827',
     fontWeight: '500',
+  },
+  chipsWrapper: {
+    marginVertical: 4,
   },
   chipsScroll: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
-    paddingBottom: 10,
+    paddingVertical: 4,
+    paddingHorizontal: 2,
   },
   chip: {
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    backgroundColor: '#260B12',
-    borderWidth: 1,
-    borderColor: '#3D131F',
+    height: 36,
+    paddingHorizontal: 16,
+    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#F3F4F6',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    gap: 6,
+    ...Platform.select({
+      web: {
+        boxShadow: '0 2px 6px rgba(0,0,0,0.03)',
+        cursor: 'pointer',
+      },
+      default: {
+        elevation: 1,
+      },
+    }),
   },
   chipActive: {
-    backgroundColor: '#6B1B2A',
-    borderColor: '#882236',
+    backgroundColor: '#B91C1C',
+    borderColor: '#B91C1C',
+    ...Platform.select({
+      web: {
+        boxShadow: '0 4px 14px rgba(185, 28, 28, 0.28)',
+      },
+      default: {
+        elevation: 3,
+      },
+    }),
+  },
+  chipDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  chipDotInactive: {
+    backgroundColor: '#B91C1C',
+  },
+  chipDotActive: {
+    backgroundColor: '#FFFFFF',
   },
   chipText: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '700',
-    color: '#D1B8BE',
+    color: '#4B5563',
   },
   chipTextActive: {
     color: '#FFFFFF',
+    fontWeight: '800',
   },
   listContent: {
     paddingTop: 8,
     gap: 12,
+    paddingBottom: 95,
   },
   resultCount: {
     fontSize: 12,
-    color: '#D1B8BE',
+    color: '#6B7280',
     marginBottom: 4,
   },
   donorCard: {
-    backgroundColor: '#230B12',
+    backgroundColor: '#FFFFFF',
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
     ...Platform.select({
       web: {
-        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3)',
+        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.03)',
       },
     }),
   },
@@ -270,10 +322,8 @@ const s = StyleSheet.create({
   bloodBadge: {
     width: 44,
     height: 44,
-    borderRadius: 14,
-    backgroundColor: '#6B1B2A',
-    borderWidth: 1,
-    borderColor: '#882236',
+    borderRadius: 22,
+    backgroundColor: '#B91C1C',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -293,24 +343,22 @@ const s = StyleSheet.create({
   donorName: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   verifiedTag: {
-    backgroundColor: '#140509',
+    backgroundColor: '#ECFDF5',
     paddingVertical: 2,
     paddingHorizontal: 6,
     borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#10B981',
   },
   verifiedTagText: {
     fontSize: 8.5,
     fontWeight: '800',
-    color: '#10B981',
+    color: '#059669',
   },
   distanceText: {
     fontSize: 11.5,
-    color: '#D1B8BE',
+    color: '#6B7280',
     marginTop: 2,
     fontWeight: '500',
   },
@@ -320,11 +368,11 @@ const s = StyleSheet.create({
   scoreText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#F59E0B',
+    color: '#D97706',
   },
   scoreSub: {
     fontSize: 9.5,
-    color: '#9C7D85',
+    color: '#9CA3AF',
   },
   cardBottomRow: {
     flexDirection: 'row',
@@ -333,23 +381,23 @@ const s = StyleSheet.create({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#38121D',
+    borderTopColor: '#F3F4F6',
   },
   metaCol: {
     gap: 2,
   },
   metaText: {
     fontSize: 11.5,
-    color: '#D1B8BE',
+    color: '#6B7280',
   },
   metaSub: {
     fontSize: 10,
-    color: '#9C7D85',
+    color: '#9CA3AF',
   },
   contactBtn: {
-    backgroundColor: '#6B1B2A',
+    backgroundColor: '#FEF2F2',
     borderWidth: 1,
-    borderColor: '#882236',
+    borderColor: '#FCA5A5',
     borderRadius: 999,
     paddingVertical: 8,
     paddingHorizontal: 16,
@@ -357,6 +405,6 @@ const s = StyleSheet.create({
   contactBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#B91C1C',
   },
 });

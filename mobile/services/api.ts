@@ -123,6 +123,10 @@ export const MOCK_HOSPITALS = [
     address: 'Sector G-8/3, Medical Enclave',
     phone: '+92 51 9260011',
     distance: '1.2 km away',
+    lat: 33.6938,
+    lng: 73.0335,
+    radarX: 130,
+    radarY: 90,
     stock: {
       'O-': { units: 2, status: 'low' },
       'O+': { units: 18, status: 'in-stock' },
@@ -138,6 +142,10 @@ export const MOCK_HOSPITALS = [
     address: 'Pitras Bukhari Rd, H-8/4',
     phone: '+92 51 8463000',
     distance: '2.8 km away',
+    lat: 33.6766,
+    lng: 73.0768,
+    radarX: 250,
+    radarY: 150,
     stock: {
       'O-': { units: 0, status: 'out-of-stock' },
       'O+': { units: 24, status: 'in-stock' },
@@ -152,6 +160,10 @@ export const MOCK_HOSPITALS = [
     address: 'National HQ, Sector H-8',
     phone: '+92 51 9250404',
     distance: '3.5 km away',
+    lat: 33.6844,
+    lng: 73.0642,
+    radarX: 80,
+    radarY: 220,
     stock: {
       'O-': { units: 6, status: 'in-stock' },
       'O+': { units: 35, status: 'in-stock' },

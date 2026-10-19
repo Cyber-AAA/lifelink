@@ -18,19 +18,19 @@ function QrCodeIllustration({ code = 'LL-QR-8912-DONOR' }: { code?: string }) {
       <Rect width="100" height="100" fill="#FFFFFF" />
 
       {/* Top-Left Corner Finder */}
-      <Rect x="10" y="10" width="26" height="26" rx="4" fill="#E11D48" />
+      <Rect x="10" y="10" width="26" height="26" rx="4" fill="#B91C1C" />
       <Rect x="14" y="14" width="18" height="18" rx="2" fill="#FFFFFF" />
-      <Rect x="18" y="18" width="10" height="10" rx="2" fill="#E11D48" />
+      <Rect x="18" y="18" width="10" height="10" rx="2" fill="#B91C1C" />
 
       {/* Top-Right Corner Finder */}
-      <Rect x="64" y="10" width="26" height="26" rx="4" fill="#E11D48" />
+      <Rect x="64" y="10" width="26" height="26" rx="4" fill="#B91C1C" />
       <Rect x="68" y="14" width="18" height="18" rx="2" fill="#FFFFFF" />
-      <Rect x="72" y="18" width="10" height="10" rx="2" fill="#E11D48" />
+      <Rect x="72" y="18" width="10" height="10" rx="2" fill="#B91C1C" />
 
       {/* Bottom-Left Corner Finder */}
-      <Rect x="10" y="64" width="26" height="26" rx="4" fill="#E11D48" />
+      <Rect x="10" y="64" width="26" height="26" rx="4" fill="#B91C1C" />
       <Rect x="14" y="68" width="18" height="18" rx="2" fill="#FFFFFF" />
-      <Rect x="18" y="72" width="10" height="10" rx="2" fill="#E11D48" />
+      <Rect x="18" y="72" width="10" height="10" rx="2" fill="#B91C1C" />
 
       {/* QR Data Matrix Mock Blocks */}
       <Rect x="42" y="12" width="6" height="6" fill="#111827" />
@@ -38,7 +38,7 @@ function QrCodeIllustration({ code = 'LL-QR-8912-DONOR' }: { code?: string }) {
       <Rect x="42" y="28" width="6" height="6" fill="#111827" />
       <Rect x="12" y="44" width="6" height="6" fill="#111827" />
       <Rect x="22" y="52" width="6" height="6" fill="#111827" />
-      <Rect x="42" y="42" width="16" height="16" rx="2" fill="#E11D48" />
+      <Rect x="42" y="42" width="16" height="16" rx="2" fill="#B91C1C" />
       <Rect x="66" y="44" width="6" height="6" fill="#111827" />
       <Rect x="78" y="52" width="6" height="6" fill="#111827" />
       <Rect x="42" y="66" width="6" height="6" fill="#111827" />
@@ -124,7 +124,7 @@ export default function QrDisplayScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#18060B',
+    backgroundColor: '#F9FAFB',
   },
   container: {
     flex: 1,
@@ -144,35 +144,33 @@ const s = StyleSheet.create({
   backBtn: {
     width: 38,
     height: 38,
-    borderRadius: 12,
-    backgroundColor: '#260B12',
+    borderRadius: 19,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
   },
   topBarTitle: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   passCard: {
-    backgroundColor: '#230B12',
+    backgroundColor: '#FFFFFF',
     borderRadius: 28,
     padding: 24,
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     ...Platform.select({
       web: {
-        boxShadow: '0 12px 36px rgba(0, 0, 0, 0.4)',
+        boxShadow: '0 12px 36px rgba(185, 28, 28, 0.1)',
       },
     }),
   },
   hospitalBadgePill: {
-    backgroundColor: '#20080F',
-    borderWidth: 1,
-    borderColor: '#38121D',
+    backgroundColor: '#FEF2F2',
     paddingVertical: 4,
     paddingHorizontal: 12,
     borderRadius: 999,
@@ -181,7 +179,7 @@ const s = StyleSheet.create({
   hospitalBadgeText: {
     fontSize: 10,
     fontWeight: '900',
-    color: '#E11D48',
+    color: '#B91C1C',
     letterSpacing: 0.5,
   },
   qrWrapper: {
@@ -189,17 +187,17 @@ const s = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     borderWidth: 1.5,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
     ...Platform.select({
       web: {
-        boxShadow: '0 6px 18px rgba(0, 0, 0, 0.2)',
+        boxShadow: '0 6px 18px rgba(0, 0, 0, 0.05)',
       },
     }),
   },
   qrCodeString: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#D1B8BE',
+    color: '#6B7280',
     letterSpacing: 1.5,
     marginTop: 14,
   },
@@ -207,13 +205,13 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#260B12',
+    backgroundColor: '#F9FAFB',
     borderRadius: 16,
     padding: 14,
     width: '100%',
     marginTop: 18,
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
   },
   metaCol: {
     flex: 1,
@@ -221,22 +219,20 @@ const s = StyleSheet.create({
   metaLabel: {
     fontSize: 9.5,
     fontWeight: '800',
-    color: '#D1B8BE',
+    color: '#9CA3AF',
     letterSpacing: 0.5,
   },
   metaValue: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#111827',
     marginTop: 2,
   },
   bloodPill: {
     width: 40,
     height: 40,
-    borderRadius: 12,
-    backgroundColor: '#6B1B2A',
-    borderWidth: 1,
-    borderColor: '#882236',
+    borderRadius: 20,
+    backgroundColor: '#B91C1C',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -247,22 +243,20 @@ const s = StyleSheet.create({
   },
   instructionText: {
     fontSize: 11.5,
-    color: '#D1B8BE',
+    color: '#6B7280',
     textAlign: 'center',
     marginTop: 16,
     lineHeight: 16,
     paddingHorizontal: 8,
   },
   doneBtn: {
-    backgroundColor: '#6B1B2A',
-    borderWidth: 1,
-    borderColor: '#882236',
+    backgroundColor: '#111827',
     borderRadius: 999,
     paddingVertical: 14,
     alignItems: 'center',
     ...Platform.select({
       web: {
-        boxShadow: '0 6px 18px rgba(0, 0, 0, 0.4)',
+        boxShadow: '0 6px 18px rgba(0, 0, 0, 0.15)',
       },
     }),
   },

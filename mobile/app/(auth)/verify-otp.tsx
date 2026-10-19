@@ -91,7 +91,7 @@ export default function VerifyOtpScreen() {
               <Svg width={28} height={28} viewBox="0 0 24 24" fill="none">
                 <Path
                   d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
-                  stroke="#E11D48"
+                  stroke="#B91C1C"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -145,7 +145,7 @@ export default function VerifyOtpScreen() {
               }}
               style={s.resendBtn}
             >
-              <Text style={s.resendText}>Didn't receive code? <Text style={{ color: '#E11D48', fontWeight: '800' }}>Resend</Text></Text>
+              <Text style={s.resendText}>Didn't receive code? <Text style={{ color: '#B91C1C', fontWeight: '800' }}>Resend</Text></Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -157,7 +157,7 @@ export default function VerifyOtpScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#18060B',
+    backgroundColor: '#F9FAFB',
   },
   container: {
     flex: 1,
@@ -175,38 +175,38 @@ const s = StyleSheet.create({
   backBtn: {
     width: 38,
     height: 38,
-    borderRadius: 12,
-    backgroundColor: '#260B12',
+    borderRadius: 19,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
   },
   topBarTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   card: {
-    backgroundColor: '#230B12',
+    backgroundColor: '#FFFFFF',
     borderRadius: 24,
     padding: 22,
     marginTop: 14,
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.04)',
       },
     }),
   },
   badgeIcon: {
     width: 56,
     height: 56,
-    borderRadius: 16,
-    backgroundColor: '#6B1B2A',
+    borderRadius: 28,
+    backgroundColor: '#FEF2F2',
     borderWidth: 1,
-    borderColor: '#882236',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -214,20 +214,20 @@ const s = StyleSheet.create({
   headline: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   subline: {
     fontSize: 13,
-    color: '#D1B8BE',
+    color: '#6B7280',
     marginTop: 6,
     lineHeight: 18,
     marginBottom: 24,
   },
   inputWrapper: {
-    backgroundColor: '#260B12',
+    backgroundColor: '#F9FAFB',
     borderRadius: 16,
     borderWidth: 1.5,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     paddingVertical: 12,
     marginBottom: 16,
     alignItems: 'center',
@@ -235,7 +235,7 @@ const s = StyleSheet.create({
   textInput: {
     fontSize: 28,
     fontWeight: '900',
-    color: '#E11D48',
+    color: '#B91C1C',
     letterSpacing: 10,
     textAlign: 'center',
     width: '100%',
@@ -248,23 +248,23 @@ const s = StyleSheet.create({
   },
   timerText: {
     fontSize: 12,
-    color: '#D1B8BE',
+    color: '#6B7280',
     fontWeight: '500',
   },
   timerHighlight: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#E11D48',
+    color: '#B91C1C',
   },
   verifyBtn: {
-    backgroundColor: '#E11D48',
+    backgroundColor: '#B91C1C',
     borderRadius: 999,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
     ...Platform.select({
       web: {
-        boxShadow: '0 6px 18px rgba(225, 29, 72, 0.3)',
+        boxShadow: '0 6px 18px rgba(185, 28, 28, 0.3)',
       },
     }),
   },
@@ -280,7 +280,7 @@ const s = StyleSheet.create({
   },
   resendText: {
     fontSize: 12.5,
-    color: '#D1B8BE',
+    color: '#6B7280',
     fontWeight: '500',
   },
 });

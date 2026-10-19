@@ -15,7 +15,7 @@ import Svg, { Path } from 'react-native-svg';
 import { api } from '../../services/api';
 import { Storage } from '../../services/storage';
 
-function QrCodeIcon({ size = 20, color = '#E11D48' }: { size?: number; color?: string }) {
+function QrCodeIcon({ size = 20, color = '#B91C1C' }: { size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
@@ -29,7 +29,7 @@ function QrCodeIcon({ size = 20, color = '#E11D48' }: { size?: number; color?: s
   );
 }
 
-function ScanCameraIcon({ size = 20, color = '#E11D48' }: { size?: number; color?: string }) {
+function ScanCameraIcon({ size = 20, color = '#B91C1C' }: { size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
@@ -101,7 +101,7 @@ export default function ProfileScreen() {
       {/* Profile Top Bar */}
       <View style={s.topBarRow}>
         <View>
-          <Text style={s.topBarTitle}>Hero Profile</Text>
+          <Text style={s.topBarTitle}>Profile</Text>
           <Text style={s.topBarSub}>Manage your donor availability & settings</Text>
         </View>
         <TouchableOpacity
@@ -128,7 +128,7 @@ export default function ProfileScreen() {
               <View style={s.nameBadgeRow}>
                 <Text style={s.profileName}>Ahmad Raza</Text>
                 <View style={s.heroBadge}>
-                  <Text style={s.heroBadgeText}>VERIFIED HERO</Text>
+                  <Text style={s.heroBadgeText}>VERIFIED DONOR</Text>
                 </View>
               </View>
               <Text style={s.donorHandle}>+92 300 1234567 • Islamabad</Text>
@@ -164,7 +164,7 @@ export default function ProfileScreen() {
             activeOpacity={0.85}
           >
             <View style={s.qrToolIconCircle}>
-              <QrCodeIcon size={22} color="#E11D48" />
+              <QrCodeIcon size={22} color="#B91C1C" />
             </View>
             <Text style={s.qrToolTitle}>Show Donor QR</Text>
             <Text style={s.qrToolSubtitle}>Show code at hospital arrival</Text>
@@ -176,7 +176,7 @@ export default function ProfileScreen() {
             activeOpacity={0.85}
           >
             <View style={s.qrToolIconCircle}>
-              <ScanCameraIcon size={22} color="#E11D48" />
+              <ScanCameraIcon size={22} color="#B91C1C" />
             </View>
             <Text style={s.qrToolTitle}>Hospital Staff Scan</Text>
             <Text style={s.qrToolSubtitle}>Verify & confirm donation</Text>
@@ -197,8 +197,8 @@ export default function ProfileScreen() {
             <Switch
               value={isAvailableP2P}
               onValueChange={handleToggleP2P}
-              trackColor={{ false: '#38121D', true: '#6B1B2A' }}
-              thumbColor={isAvailableP2P ? '#E11D48' : '#9C7D85'}
+              trackColor={{ false: '#E5E7EB', true: '#FCA5A5' }}
+              thumbColor={isAvailableP2P ? '#B91C1C' : '#9CA3AF'}
             />
           </View>
 
@@ -261,7 +261,7 @@ export default function ProfileScreen() {
 const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#18060B',
+    backgroundColor: '#F9FAFB',
   },
   topBarRow: {
     flexDirection: 'row',
@@ -277,17 +277,17 @@ const s = StyleSheet.create({
   topBarTitle: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   topBarSub: {
     fontSize: 12,
-    color: '#D1B8BE',
+    color: '#6B7280',
     marginTop: 2,
   },
   quickLogoutBtn: {
-    backgroundColor: '#260B12',
+    backgroundColor: '#FEF2F2',
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     paddingVertical: 6,
     paddingHorizontal: 14,
     borderRadius: 999,
@@ -295,7 +295,7 @@ const s = StyleSheet.create({
   quickLogoutBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#E11D48',
+    color: '#B91C1C',
   },
   content: {
     paddingHorizontal: 18,
@@ -305,14 +305,14 @@ const s = StyleSheet.create({
     width: '100%',
   },
   profileCard: {
-    backgroundColor: '#230B12',
+    backgroundColor: '#FFFFFF',
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.04)',
       },
     }),
   },
@@ -324,10 +324,8 @@ const s = StyleSheet.create({
   avatarCircle: {
     width: 52,
     height: 52,
-    borderRadius: 16,
-    backgroundColor: '#6B1B2A',
-    borderWidth: 1,
-    borderColor: '#882236',
+    borderRadius: 26,
+    backgroundColor: '#B91C1C',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -344,12 +342,10 @@ const s = StyleSheet.create({
   profileName: {
     fontSize: 17,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   heroBadge: {
-    backgroundColor: '#2A0E17',
-    borderWidth: 1,
-    borderColor: '#3D131F',
+    backgroundColor: '#FEF2F2',
     paddingVertical: 2,
     paddingHorizontal: 6,
     borderRadius: 4,
@@ -357,27 +353,27 @@ const s = StyleSheet.create({
   heroBadgeText: {
     fontSize: 8.5,
     fontWeight: '900',
-    color: '#E11D48',
+    color: '#B91C1C',
   },
   donorHandle: {
     fontSize: 12,
-    color: '#D1B8BE',
+    color: '#6B7280',
     marginTop: 2,
   },
   bloodPill: {
-    backgroundColor: '#6B1B2A',
-    borderWidth: 1,
-    borderColor: '#882236',
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1.5,
+    borderColor: '#E5E7EB',
     width: 44,
     height: 44,
-    borderRadius: 14,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
   bloodPillText: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#B91C1C',
   },
   statsGrid: {
     flexDirection: 'row',
@@ -385,7 +381,7 @@ const s = StyleSheet.create({
     marginTop: 18,
     paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: '#38121D',
+    borderTopColor: '#F3F4F6',
   },
   statBox: {
     flex: 1,
@@ -394,17 +390,17 @@ const s = StyleSheet.create({
   statNumber: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   statLabel: {
     fontSize: 11,
-    color: '#D1B8BE',
+    color: '#6B7280',
     marginTop: 2,
   },
   sectionTitle: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#D1B8BE',
+    color: '#888888',
     letterSpacing: 0.6,
     marginTop: 22,
     marginBottom: 10,
@@ -416,24 +412,22 @@ const s = StyleSheet.create({
   },
   qrToolCard: {
     flex: 1,
-    backgroundColor: '#230B12',
+    backgroundColor: '#FFFFFF',
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
     ...Platform.select({
       web: {
-        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.3)',
+        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.03)',
       },
     }),
   },
   qrToolIconCircle: {
     width: 42,
     height: 42,
-    borderRadius: 12,
-    backgroundColor: '#260B12',
-    borderWidth: 1,
-    borderColor: '#3D131F',
+    borderRadius: 21,
+    backgroundColor: '#FEF2F2',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 10,
@@ -441,20 +435,20 @@ const s = StyleSheet.create({
   qrToolTitle: {
     fontSize: 13.5,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   qrToolSubtitle: {
     fontSize: 11,
-    color: '#D1B8BE',
+    color: '#6B7280',
     marginTop: 2,
     lineHeight: 14,
   },
   settingsCard: {
-    backgroundColor: '#230B12',
+    backgroundColor: '#FFFFFF',
     borderRadius: 22,
     padding: 18,
     borderWidth: 1,
-    borderColor: '#38121D',
+    borderColor: '#E5E7EB',
   },
   settingRow: {
     flexDirection: 'row',
@@ -464,17 +458,17 @@ const s = StyleSheet.create({
   settingTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#111827',
   },
   settingDesc: {
     fontSize: 11.5,
-    color: '#D1B8BE',
+    color: '#6B7280',
     marginTop: 2,
     lineHeight: 16,
   },
   divider: {
     height: 1,
-    backgroundColor: '#38121D',
+    backgroundColor: '#F3F4F6',
     marginVertical: 14,
   },
   privacyPillsRow: {
@@ -487,27 +481,27 @@ const s = StyleSheet.create({
     paddingVertical: 9,
     alignItems: 'center',
     borderRadius: 999,
-    backgroundColor: '#260B12',
+    backgroundColor: '#F9FAFB',
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
   },
   privacyPillActive: {
-    backgroundColor: '#6B1B2A',
-    borderColor: '#882236',
+    backgroundColor: '#B91C1C',
+    borderColor: '#B91C1C',
   },
   privacyPillText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#D1B8BE',
+    color: '#6B7280',
   },
   privacyPillTextActive: {
     color: '#FFFFFF',
   },
   logoutBtn: {
     marginTop: 22,
-    backgroundColor: '#260B12',
+    backgroundColor: '#FEF2F2',
     borderWidth: 1,
-    borderColor: '#3D131F',
+    borderColor: '#E5E7EB',
     borderRadius: 999,
     paddingVertical: 14,
     alignItems: 'center',
@@ -515,11 +509,11 @@ const s = StyleSheet.create({
   logoutBtnText: {
     fontSize: 13.5,
     fontWeight: '800',
-    color: '#E11D48',
+    color: '#B91C1C',
   },
   versionTag: {
     fontSize: 11,
-    color: '#9C7D85',
+    color: '#9CA3AF',
     textAlign: 'center',
     marginTop: 18,
   },
