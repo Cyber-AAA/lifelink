@@ -284,39 +284,6 @@ Create an emergency or peer-to-peer blood request and trigger the Smart Matching
         "createdAt": "2026-10-15T06:05:00.000Z"
       },
       "matchedDonorsCount": 2,
-      "topMatches": []
-    }
-  }
-  ```
-
-#### `PATCH /api/requests/:id/chat-permission`
-Toggle whether messages on this request are open to anyone or strictly limited to donors who have accepted.
-* **Auth:** Authenticated (Requester)
-* **Request Body:**
-  ```json
-  {
-    "chatPermission": "accepted_only" // 'all' | 'accepted_only'
-  }
-  ```
-* **Response (200 OK):**
-  ```json
-  {
-    "success": true,
-    "message": "Blood request chat permission set to 'accepted_only'",
-    "data": {
-      "requestId": "req_17920023",
-      "chatPermission": "accepted_only"
-    }
-  }
-  ```
-        "bloodGroup": "B+",
-        "unitsNeeded": 2,
-        "urgency": "critical",
-        "patientName": "Sarah Jenkins",
-        "status": "open",
-        "createdAt": "2026-10-15T06:05:00.000Z"
-      },
-      "matchedDonorsCount": 2,
       "topMatches": [
         {
           "donor": {
@@ -339,6 +306,27 @@ Toggle whether messages on this request are open to anyone or strictly limited t
           }
         }
       ]
+    }
+  }
+  ```
+
+#### `PATCH /api/requests/:id/chat-permission`
+Toggle whether messages on this request are open to anyone or strictly limited to donors who have accepted.
+* **Auth:** Authenticated (Requester)
+* **Request Body:**
+  ```json
+  {
+    "chatPermission": "accepted_only" // 'all' | 'accepted_only'
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Blood request chat permission set to 'accepted_only'",
+    "data": {
+      "requestId": "req_17920023",
+      "chatPermission": "accepted_only"
     }
   }
   ```
