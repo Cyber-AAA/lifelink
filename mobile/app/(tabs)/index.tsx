@@ -37,103 +37,33 @@ function TuneFilterIcon({ size = 18, color = '#374151' }: { size?: number; color
 
 function BloodDonationSceneVector() {
   return (
-    <Svg width={180} height={110} viewBox="0 0 180 110" fill="none">
-      {/* Donor arm sleeve (maroon / dark red cloth) */}
-      <Path
-        d="M130 0C135 15 140 32 145 50L180 35V0H130Z"
-        fill="#7F1D1D"
-      />
-      <Path
-        d="M142 45C140 28 135 10 130 0H112C116 15 122 34 128 52L142 45Z"
-        fill="#991B1B"
-      />
-      {/* Donor Arm (Smooth natural skin tone) */}
-      <Path
-        d="M20 85C45 74 80 58 135 48C148 45 160 48 175 54L180 70C160 65 145 67 130 71C75 83 40 102 15 110L20 85Z"
-        fill="#FED7AA"
-      />
-      <Path
-        d="M30 80C60 68 95 54 140 44C152 41 165 44 180 50L180 38C160 34 145 36 130 41C75 52 45 70 25 80L30 80Z"
-        fill="#FFEDD5"
-      />
-      {/* Soft skin shadow */}
-      <Path
-        d="M30 88C60 76 95 62 135 56L140 68C95 76 60 92 30 102L30 88Z"
-        fill="#FDBA74"
-        fillOpacity="0.4"
-      />
-      {/* Vein highlight */}
-      <Path
-        d="M60 76C80 68 105 60 130 54"
-        stroke="#93C5FD"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeOpacity="0.5"
-      />
-      {/* Sterile White Cotton Ball / Swab with subtle shadow */}
-      <Circle cx="88" cy="58" r="14" fill="#000000" fillOpacity="0.06" />
-      <Circle cx="88" cy="57" r="13" fill="#FFFFFF" />
-      <Circle cx="88" cy="57" r="13" stroke="#E2E8F0" strokeWidth="1" />
-      <Circle cx="86" cy="55" r="10" fill="#F8FAFC" />
+    <Svg width={124} height={96} viewBox="0 0 124 96" fill="none">
+      {/* Stretcher Bed Legs */}
+      <Rect x="20" y="68" width="7" height="22" rx="3.5" fill="#CBD5E1" />
+      <Rect x="78" y="68" width="7" height="22" rx="3.5" fill="#CBD5E1" />
 
-      {/* Red Blood Infusion / Cannula Tube with flowing blood */}
+      {/* Stretcher Bed Mattress */}
+      <Rect x="0" y="58" width="112" height="10" rx="5" fill="#E2E8F0" />
+
+      {/* IV Stand Pole */}
+      <Line x1="14" y1="4" x2="14" y2="68" stroke="#94A4B8" strokeWidth="3.5" strokeLinecap="round" />
+
+      {/* Blood Transfusion Bag */}
+      <Rect x="7" y="10" width="14" height="20" rx="4" fill="#B91C1C" />
+
+      {/* Reclining Donor Head */}
+      <Circle cx="77" cy="35" r="10" fill="#F87171" />
+
+      {/* Reclining Donor Body / Arm */}
       <Path
-        d="M45 68L78 59"
+        d="M38 60 C46 43 62 43 78 51"
         stroke="#DC2626"
-        strokeWidth="4"
+        strokeWidth="7"
         strokeLinecap="round"
+        fill="none"
       />
-      {/* Steel needle tip */}
-      <Path
-        d="M74 60L85 57"
-        stroke="#94A3B8"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      {/* Cannula connector port */}
-      <Rect
-        x="48"
-        y="62"
-        width="14"
-        height="7"
-        rx="2"
-        transform="rotate(-15 48 62)"
-        fill="#E2E8F0"
-        stroke="#CBD5E1"
-        strokeWidth="1"
-      />
-
-      {/* Nurse / Doctor Left Hand with Cyan/Blue Surgical Glove */}
-      <Path
-        d="M0 60C10 55 25 57 38 63C48 67 52 73 50 80C48 87 40 91 28 89C18 87 5 83 0 80V60Z"
-        fill="#38BDF8"
-      />
-      <Path
-        d="M20 67C28 63 40 65 48 71C44 77 36 79 25 77L20 67Z"
-        fill="#0284C7"
-      />
-      {/* Glove fingers supporting donor arm */}
-      <Path
-        d="M38 63C44 59 56 60 65 65C70 68 70 73 66 77C60 81 50 81 42 77L38 63Z"
-        fill="#38BDF8"
-      />
-      <Path
-        d="M60 67C68 71 72 77 70 81C66 85 58 85 52 81L60 67Z"
-        fill="#0284C7"
-      />
-      <Path
-        d="M75 73C82 77 86 83 83 88C80 92 72 92 66 87L75 73Z"
-        fill="#38BDF8"
-      />
-      <Path
-        d="M86 78C93 82 96 88 93 93C89 97 81 97 76 92L86 78Z"
-        fill="#0284C7"
-      />
-      {/* Surgical cuff */}
-      <Path
-        d="M0 50C8 53 12 65 12 80L0 90V50Z"
-        fill="#0369A1"
-      />
+      {/* Donor Elbow / Infusion Joint */}
+      <Circle cx="48" cy="51" r="2.5" fill="#B91C1C" />
     </Svg>
   );
 }
@@ -973,8 +903,8 @@ const styles = StyleSheet.create({
   whiteDonationCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
-    padding: 16,
-    paddingRight: 6,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -984,21 +914,22 @@ const styles = StyleSheet.create({
   },
   donationCardTextCol: {
     flex: 1,
-    paddingRight: 6,
+    paddingRight: 8,
+    justifyContent: 'center',
     zIndex: 2,
   },
   donateHeadline: {
-    fontSize: 20,
+    fontSize: 21,
     fontWeight: '700',
     color: '#B91C1C',
-    lineHeight: 25,
-    letterSpacing: -0.2,
+    lineHeight: 27,
+    letterSpacing: -0.3,
   },
   donateSubtext: {
-    fontSize: 12,
-    color: '#6B7280',
+    fontSize: 12.5,
+    color: '#64748B',
     fontWeight: '500',
-    marginTop: 4,
+    marginTop: 6,
   },
   donationCardArtCol: {
     alignItems: 'flex-end',
