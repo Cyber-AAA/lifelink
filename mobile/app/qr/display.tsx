@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
+  Animated,
   Platform,
   SafeAreaView,
   StyleSheet,
@@ -9,6 +10,26 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Svg, { Path, Rect } from 'react-native-svg';
+
+function LifeLinkLogoMark({ size = 20 }: { size?: number }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: '#B91C1C',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none">
+        <Path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="#FFFFFF" />
+        <Path d="M10 8.5a2.5 2.5 0 0 0-2 2.4" stroke="#B91C1C" strokeWidth="2" strokeLinecap="round" />
+      </Svg>
+    </View>
+  );
+}
 
 function QrCodeIllustration({ code = 'LL-QR-8912-DONOR' }: { code?: string }) {
   // Ultra-clean high-contrast SVG QR Matrix pattern
@@ -58,6 +79,26 @@ export default function QrDisplayScreen() {
   const blood = (params.blood as string) || 'O-';
   const qrString = `LL-QR-${requestId}-DONOR-VERIFIED`;
 
+  // ─── Looping Laser Scan Beam Animation ───
+  const scanLineAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(scanLineAnim, {
+          toValue: 1,
+          duration: 2200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(scanLineAnim, {
+          toValue: 0,
+          duration: 2200,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+  }, []);
+
   return (
     <SafeAreaView style={s.safe}>
       <View style={s.container}>
@@ -74,7 +115,12 @@ export default function QrDisplayScreen() {
               />
             </Svg>
           </TouchableOpacity>
-          <Text style={s.topBarTitle}>Donation QR Pass</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <LifeLinkLogoMark size={20} />
+            <Text style={s.topBarTitle}>
+              Life<Text style={{ color: '#B91C1C' }}>Link</Text> • QR Pass
+            </Text>
+          </View>
           <View style={{ width: 38 }} />
         </View>
 
@@ -85,9 +131,24 @@ export default function QrDisplayScreen() {
             <Text style={s.hospitalBadgeText}>VERIFIED DONOR DISPATCH PASS</Text>
           </View>
 
-          {/* QR Code Container */}
+          {/* QR Code Container with Animated Scan Beam */}
           <View style={s.qrWrapper}>
             <QrCodeIllustration code={qrString} />
+            <Animated.View
+              style={[
+                s.scanBeam,
+                {
+                  transform: [
+                    {
+                      translateY: scanLineAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [0, 200],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            />
           </View>
 
           <Text style={s.qrCodeString}>{qrString}</Text>
@@ -153,8 +214,8 @@ const s = StyleSheet.create({
   },
   topBarTitle: {
     fontSize: 16,
-    fontWeight: '900',
-    color: '#111827',
+    fontWeight: '700',
+    color: '#1F2937',
   },
   passCard: {
     backgroundColor: '#FFFFFF',
@@ -178,7 +239,7 @@ const s = StyleSheet.create({
   },
   hospitalBadgeText: {
     fontSize: 10,
-    fontWeight: '900',
+    fontWeight: '700',
     color: '#B91C1C',
     letterSpacing: 0.5,
   },
@@ -188,15 +249,38 @@ const s = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1.5,
     borderColor: '#E5E7EB',
+    position: 'relative',
+    overflow: 'hidden',
     ...Platform.select({
       web: {
         boxShadow: '0 6px 18px rgba(0, 0, 0, 0.05)',
       },
     }),
   },
+  scanBeam: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    top: 16,
+    height: 2.5,
+    backgroundColor: '#B91C1C',
+    borderRadius: 2,
+    ...Platform.select({
+      web: {
+        boxShadow: '0 0 10px rgba(185, 28, 28, 0.9)',
+      },
+      default: {
+        shadowColor: '#B91C1C',
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.8,
+        shadowRadius: 6,
+        elevation: 4,
+      },
+    }),
+  },
   qrCodeString: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '600',
     color: '#6B7280',
     letterSpacing: 1.5,
     marginTop: 14,
@@ -218,14 +302,14 @@ const s = StyleSheet.create({
   },
   metaLabel: {
     fontSize: 9.5,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#9CA3AF',
     letterSpacing: 0.5,
   },
   metaValue: {
     fontSize: 14,
-    fontWeight: '800',
-    color: '#111827',
+    fontWeight: '700',
+    color: '#1F2937',
     marginTop: 2,
   },
   bloodPill: {
@@ -239,7 +323,7 @@ const s = StyleSheet.create({
   bloodPillText: {
     color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   instructionText: {
     fontSize: 11.5,
@@ -250,19 +334,26 @@ const s = StyleSheet.create({
     paddingHorizontal: 8,
   },
   doneBtn: {
-    backgroundColor: '#111827',
+    backgroundColor: '#B91C1C',
     borderRadius: 999,
     paddingVertical: 14,
     alignItems: 'center',
     ...Platform.select({
       web: {
-        boxShadow: '0 6px 18px rgba(0, 0, 0, 0.15)',
+        boxShadow: '0 6px 18px rgba(185, 28, 28, 0.25)',
+      },
+      default: {
+        shadowColor: '#B91C1C',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+        elevation: 3,
       },
     }),
   },
   doneBtnText: {
     color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
   },
 });

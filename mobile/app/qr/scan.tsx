@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Animated,
   KeyboardAvoidingView,
   Platform,
   SafeAreaView,
@@ -14,10 +15,50 @@ import { useRouter } from 'expo-router';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { api } from '../../services/api';
 
+function LifeLinkLogoMark({ size = 20 }: { size?: number }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: '#B91C1C',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none">
+        <Path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="#FFFFFF" />
+        <Path d="M10 8.5a2.5 2.5 0 0 0-2 2.4" stroke="#B91C1C" strokeWidth="2" strokeLinecap="round" />
+      </Svg>
+    </View>
+  );
+}
+
 export default function QrScanScreen() {
   const router = useRouter();
   const [manualCode, setManualCode] = useState('LL-QR-101-DONOR-VERIFIED');
   const [scanning, setScanning] = useState(false);
+
+  // ─── Looping Scanner Beam ───
+  const scanAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(scanAnim, {
+          toValue: 1,
+          duration: 2000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(scanAnim, {
+          toValue: 0,
+          duration: 2000,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+  }, []);
 
   const handleConfirmVerification = async (scannedCode: string) => {
     setScanning(true);
@@ -60,7 +101,12 @@ export default function QrScanScreen() {
                 />
               </Svg>
             </TouchableOpacity>
-            <Text style={s.topBarTitle}>Hospital QR Scanner</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <LifeLinkLogoMark size={20} />
+              <Text style={s.topBarTitle}>
+                Life<Text style={{ color: '#B91C1C' }}>Link</Text> • Scanner
+              </Text>
+            </View>
             <View style={{ width: 38 }} />
           </View>
 
@@ -72,7 +118,22 @@ export default function QrScanScreen() {
             <View style={[s.corner, s.cornerBL]} />
             <View style={[s.corner, s.cornerBR]} />
 
-            <View style={s.scanLine} />
+            {/* Dynamic Animated Scan Laser Beam */}
+            <Animated.View
+              style={[
+                s.scanLine,
+                {
+                  transform: [
+                    {
+                      translateY: scanAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [-110, 110],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            />
 
             <View style={s.cameraIconBadge}>
               <Svg width={32} height={32} viewBox="0 0 24 24" fill="none">
@@ -154,7 +215,7 @@ const s = StyleSheet.create({
   },
   topBarTitle: {
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '700',
     color: '#FFFFFF',
   },
   viewfinderBox: {
@@ -223,7 +284,7 @@ const s = StyleSheet.create({
   },
   viewfinderText: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#FFFFFF',
   },
   viewfinderSub: {
@@ -238,7 +299,7 @@ const s = StyleSheet.create({
   },
   manualLabel: {
     fontSize: 9.5,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#94A3B8',
     letterSpacing: 0.5,
     marginBottom: 8,
@@ -269,6 +330,6 @@ const s = StyleSheet.create({
   verifyBtnText: {
     color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
   },
 });

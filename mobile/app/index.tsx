@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  Animated,
   Platform,
   SafeAreaView,
   ScrollView,
@@ -109,8 +110,138 @@ const artStyles = StyleSheet.create({
   },
 });
 
+// ─── Minimal Dark Red Startup Motion Animation ───
+function StartupMotionSplash({ onFinish }: { onFinish: () => void }) {
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const ringScale1 = useRef(new Animated.Value(0.9)).current;
+  const ringOpacity1 = useRef(new Animated.Value(0.8)).current;
+  const ringScale2 = useRef(new Animated.Value(0.9)).current;
+  const ringOpacity2 = useRef(new Animated.Value(0.8)).current;
+  const ecgOpacity = useRef(new Animated.Value(0)).current;
+  const splashFade = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    // 1. Subtle Heartbeat pulse
+    const heartbeat = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1.1, duration: 180, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 1.0, duration: 180, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 1.06, duration: 160, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 1.0, duration: 220, useNativeDriver: true }),
+        Animated.delay(1000),
+      ])
+    );
+
+    // 2. Pulse Rings
+    const ring1 = Animated.loop(
+      Animated.parallel([
+        Animated.timing(ringScale1, { toValue: 2.5, duration: 2000, useNativeDriver: true }),
+        Animated.timing(ringOpacity1, { toValue: 0, duration: 2000, useNativeDriver: true }),
+      ])
+    );
+
+    const ring2Timeout = setTimeout(() => {
+      Animated.loop(
+        Animated.parallel([
+          Animated.timing(ringScale2, { toValue: 2.5, duration: 2000, useNativeDriver: true }),
+          Animated.timing(ringOpacity2, { toValue: 0, duration: 2000, useNativeDriver: true }),
+        ])
+      ).start();
+    }, 700);
+
+    // 3. ECG Line appearance
+    Animated.timing(ecgOpacity, { toValue: 1, duration: 600, delay: 300, useNativeDriver: true }).start();
+
+    heartbeat.start();
+    ring1.start();
+
+    // Auto dismiss after 2.2 seconds
+    const dismissTimer = setTimeout(() => {
+      Animated.timing(splashFade, {
+        toValue: 0,
+        duration: 400,
+        useNativeDriver: true,
+      }).start(() => {
+        onFinish();
+      });
+    }, 2200);
+
+    return () => {
+      clearTimeout(ring2Timeout);
+      clearTimeout(dismissTimer);
+      heartbeat.stop();
+      ring1.stop();
+    };
+  }, []);
+
+  const handleTap = () => {
+    Animated.timing(splashFade, {
+      toValue: 0,
+      duration: 250,
+      useNativeDriver: true,
+    }).start(() => {
+      onFinish();
+    });
+  };
+
+  return (
+    <Animated.View style={[splashStyles.container, { opacity: splashFade }]}>
+      <TouchableOpacity
+        style={splashStyles.touchArea}
+        activeOpacity={1}
+        onPress={handleTap}
+      >
+        <Animated.View
+          style={[
+            splashStyles.pulseRing,
+            { transform: [{ scale: ringScale1 }], opacity: ringOpacity1 },
+          ]}
+        />
+        <Animated.View
+          style={[
+            splashStyles.pulseRing,
+            { transform: [{ scale: ringScale2 }], opacity: ringOpacity2 },
+          ]}
+        />
+
+        <Animated.View
+          style={[
+            splashStyles.iconBadge,
+            { transform: [{ scale: pulseAnim }] },
+          ]}
+        >
+          <Svg width={36} height={36} viewBox="0 0 24 24" fill="none">
+            <Path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="#FFFFFF" />
+            <Path d="M10 8.5a2.5 2.5 0 0 0-2 2.4" stroke="#B91C1C" strokeWidth="2" strokeLinecap="round" />
+          </Svg>
+        </Animated.View>
+
+        <Text style={splashStyles.brandTitle}>
+          Life<Text style={{ color: '#B91C1C' }}>Link</Text>
+        </Text>
+
+        <Animated.View style={[splashStyles.ecgContainer, { opacity: ecgOpacity }]}>
+          <Svg width={140} height={24} viewBox="0 0 140 24">
+            <Path
+              d="M 0 12 L 45 12 L 55 4 L 63 20 L 73 2 L 83 18 L 90 12 L 140 12"
+              stroke="#B91C1C"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+          </Svg>
+        </Animated.View>
+      </TouchableOpacity>
+    </Animated.View>
+  );
+}
+
 export default function OnboardingScreen() {
   const router = useRouter();
+
+  // Startup Motion Splash State
+  const [showSplash, setShowSplash] = useState(true);
 
   // Slide 0: Become a donor (Screen 1)
   // Slide 1: EVERYONE COULD BE A HERO / Login (Screen 2)
@@ -133,6 +264,9 @@ export default function OnboardingScreen() {
       <Stack.Screen options={{ headerShown: false }} />
 
       <SafeAreaView style={styles.safe}>
+        {showSplash && (
+          <StartupMotionSplash onFinish={() => setShowSplash(false)} />
+        )}
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={styles.scrollContainer}
@@ -152,9 +286,26 @@ export default function OnboardingScreen() {
             </TouchableOpacity>
 
             {/* LifeLink Brand Name */}
-            <Text style={styles.brandTitle}>
-              Life<Text style={styles.brandTitleRuby}>Link</Text>
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+              <View
+                style={{
+                  width: 24,
+                  height: 24,
+                  borderRadius: 12,
+                  backgroundColor: '#B91C1C',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
+                  <Path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="#FFFFFF" />
+                  <Path d="M10 8.5a2.5 2.5 0 0 0-2 2.4" stroke="#B91C1C" strokeWidth="2" strokeLinecap="round" />
+                </Svg>
+              </View>
+              <Text style={styles.brandTitle}>
+                Life<Text style={styles.brandTitleRuby}>Link</Text>
+              </Text>
+            </View>
 
             <TouchableOpacity onPress={handleSkip}>
               <Text style={styles.skipButtonText}>Skip</Text>
@@ -238,8 +389,8 @@ const styles = StyleSheet.create({
   },
   brandTitle: {
     fontSize: 22,
-    fontWeight: '900',
-    color: '#111827',
+    fontWeight: '700',
+    color: '#1F2937',
     letterSpacing: -0.5,
   },
   brandTitleRuby: {
@@ -266,8 +417,8 @@ const styles = StyleSheet.create({
   },
   headlineText: {
     fontSize: 26,
-    fontWeight: '800',
-    color: '#111827',
+    fontWeight: '700',
+    color: '#1F2937',
     textAlign: 'center',
     lineHeight: 33,
     marginBottom: 10,
@@ -275,7 +426,7 @@ const styles = StyleSheet.create({
   },
   heroAllCapsTitle: {
     fontSize: 24,
-    fontWeight: '900',
+    fontWeight: '700',
     color: '#B91C1C',
     textAlign: 'center',
     lineHeight: 31,
@@ -336,5 +487,60 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     letterSpacing: 0.2,
+  },
+});
+
+const splashStyles = StyleSheet.create({
+  container: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: '#F9FAFB',
+    zIndex: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  touchArea: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pulseRing: {
+    position: 'absolute',
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: 'rgba(185, 28, 28, 0.12)',
+  },
+  iconBadge: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: '#B91C1C',
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...Platform.select({
+      web: {
+        boxShadow: '0 10px 24px rgba(185, 28, 28, 0.28)',
+      },
+      default: {
+        shadowColor: '#B91C1C',
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.28,
+        shadowRadius: 12,
+        elevation: 6,
+      },
+    }),
+  },
+  brandTitle: {
+    fontSize: 26,
+    fontWeight: '700',
+    color: '#1F2937',
+    letterSpacing: -0.5,
+    marginTop: 18,
+  },
+  ecgContainer: {
+    width: 140,
+    height: 24,
+    marginTop: 14,
   },
 });

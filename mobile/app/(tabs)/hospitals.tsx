@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Animated,
+  Easing,
   Linking,
   Platform,
   RefreshControl,
@@ -12,8 +14,25 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { api, MOCK_HOSPITALS } from '../../services/api';
+
+function LocationPinIcon({ size = 13, color = '#B91C1C' }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"
+        fill={color}
+        fillOpacity={0.16}
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Circle cx="12" cy="9" r="2.5" fill={color} />
+    </Svg>
+  );
+}
 
 function PhoneCallIcon({ size = 16, color = '#B91C1C' }: { size?: number; color?: string }) {
   return (
@@ -66,8 +85,47 @@ export default function HospitalsScreen() {
     }
   };
 
+  // ─── Dual Staggered Pulse Waves & 360° Rotating Radar Sweep ───
+  const radarWave1 = useRef(new Animated.Value(0)).current;
+  const radarWave2 = useRef(new Animated.Value(0)).current;
+  const radarSweep = useRef(new Animated.Value(0)).current;
+
   useEffect(() => {
     fetchHospitals();
+
+    // Primary expanding wave
+    Animated.loop(
+      Animated.timing(radarWave1, {
+        toValue: 1,
+        duration: 2600,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: true,
+      })
+    ).start();
+
+    // Secondary staggered expanding wave
+    const wave2Timer = setTimeout(() => {
+      Animated.loop(
+        Animated.timing(radarWave2, {
+          toValue: 1,
+          duration: 2600,
+          easing: Easing.out(Easing.ease),
+          useNativeDriver: true,
+        })
+      ).start();
+    }, 1300);
+
+    // Continuous 360° rotating radar sweep beam
+    Animated.loop(
+      Animated.timing(radarSweep, {
+        toValue: 1,
+        duration: 3400,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    ).start();
+
+    return () => clearTimeout(wave2Timer);
   }, []);
 
   const handleCall = (phone: string, name: string) => {
@@ -81,9 +139,28 @@ export default function HospitalsScreen() {
       <View style={s.container}>
         {/* Top Header */}
         <View style={s.headerRow}>
-          <View>
-            <Text style={s.screenTitle}>Hospitals & Blood Banks</Text>
-            <Text style={s.screenSubtitle}>Real-time inventory and verified blood reserve centers</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 19,
+                backgroundColor: '#B91C1C',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+                <Path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="#FFFFFF" />
+                <Path d="M10 8.5a2.5 2.5 0 0 0-2 2.4" stroke="#B91C1C" strokeWidth="2" strokeLinecap="round" />
+              </Svg>
+            </View>
+            <View>
+              <Text style={s.screenTitle}>
+                Life<Text style={{ color: '#B91C1C' }}>Link</Text>
+              </Text>
+              <Text style={s.screenSubtitle}>Hospitals & Blood Banks Radar</Text>
+            </View>
           </View>
         </View>
 
@@ -120,6 +197,93 @@ export default function HospitalsScreen() {
 
             {/* Radar Circular Grid Display */}
             <View style={s.radarScreen}>
+              {/* Animated Radar Scanning Ripple 1 */}
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  s.radarPulseWave,
+                  {
+                    transform: [
+                      {
+                        scale: radarWave1.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [0.2, 2.8],
+                        }),
+                      },
+                    ],
+                    opacity: radarWave1.interpolate({
+                      inputRange: [0, 0.6, 1],
+                      outputRange: [0.8, 0.25, 0],
+                    }),
+                  },
+                ]}
+              />
+
+              {/* Animated Radar Scanning Ripple 2 (Staggered) */}
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  s.radarPulseWave,
+                  {
+                    transform: [
+                      {
+                        scale: radarWave2.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [0.2, 2.8],
+                        }),
+                      },
+                    ],
+                    opacity: radarWave2.interpolate({
+                      inputRange: [0, 0.6, 1],
+                      outputRange: [0.8, 0.25, 0],
+                    }),
+                  },
+                ]}
+              />
+
+              {/* 360° Rotating Radar Sweep Arm */}
+              <Animated.View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  width: 270,
+                  height: 270,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  transform: [
+                    {
+                      rotate: radarSweep.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: ['0deg', '360deg'],
+                      }),
+                    },
+                  ],
+                }}
+              >
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    width: 2.5,
+                    height: 135,
+                    backgroundColor: '#EF4444',
+                    opacity: 0.9,
+                    ...Platform.select({
+                      web: {
+                        boxShadow: '0 0 12px #EF4444, -14px 0 20px rgba(239, 68, 68, 0.45)',
+                      },
+                      default: {
+                        shadowColor: '#EF4444',
+                        shadowOffset: { width: 0, height: 0 },
+                        shadowOpacity: 0.9,
+                        shadowRadius: 8,
+                        elevation: 5,
+                      },
+                    }),
+                  }}
+                />
+              </Animated.View>
+
               {/* Radar concentric circles */}
               <View style={s.radarRing1} />
               <View style={s.radarRing2} />
@@ -174,9 +338,12 @@ export default function HospitalsScreen() {
                     <Text style={s.selectedHospName} numberOfLines={1}>
                       {selectedHospital.name}
                     </Text>
-                    <Text style={s.selectedHospAddr} numberOfLines={1}>
-                      📍 {selectedHospital.address}
-                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                      <LocationPinIcon size={12} color="#B91C1C" />
+                      <Text style={s.selectedHospAddr} numberOfLines={1}>
+                        {selectedHospital.address}
+                      </Text>
+                    </View>
                   </View>
                   <View style={s.distPill}>
                     <Text style={s.distPillText}>{selectedHospital.distance}</Text>
@@ -262,7 +429,10 @@ export default function HospitalsScreen() {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={s.hospName}>{hosp.name}</Text>
-                    <Text style={s.hospAddress}>📍 {hosp.address}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                      <LocationPinIcon size={12} color="#B91C1C" />
+                      <Text style={s.hospAddress}>{hosp.address}</Text>
+                    </View>
                   </View>
                   <View style={s.distPill}>
                     <Text style={s.distPillText}>{hosp.distance}</Text>
@@ -362,9 +532,9 @@ const s = StyleSheet.create({
     paddingVertical: 14,
   },
   screenTitle: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: '#111827',
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#1F2937',
   },
   screenSubtitle: {
     fontSize: 12,
@@ -391,7 +561,7 @@ const s = StyleSheet.create({
   },
   toggleBtnText: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontWeight: '600',
     color: '#6B7280',
   },
   toggleBtnTextActive: {
@@ -428,8 +598,8 @@ const s = StyleSheet.create({
   },
   hospName: {
     fontSize: 15,
-    fontWeight: '800',
-    color: '#111827',
+    fontWeight: '700',
+    color: '#1F2937',
   },
   hospAddress: {
     fontSize: 11.5,
@@ -571,6 +741,27 @@ const s = StyleSheet.create({
     ...Platform.select({
       web: {
         boxShadow: '0 12px 30px rgba(0, 0, 0, 0.25)',
+      },
+    }),
+  },
+  radarPulseWave: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: 'rgba(239, 68, 68, 0.14)',
+    borderWidth: 2,
+    borderColor: 'rgba(239, 68, 68, 0.65)',
+    ...Platform.select({
+      web: {
+        boxShadow: '0 0 16px rgba(239, 68, 68, 0.4)',
+      },
+      default: {
+        shadowColor: '#EF4444',
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.5,
+        shadowRadius: 10,
+        elevation: 3,
       },
     }),
   },

@@ -9,11 +9,11 @@ export default function Root({ children }: { children: ReactNode }) {
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 
-        {/* Lufga-Style Geometric Display & Body Fonts: Plus Jakarta Sans & Outfit */}
+        {/* Original Clean Typography: Plus Jakarta Sans */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap"
           rel="stylesheet"
         />
 
@@ -76,18 +76,14 @@ export default function Root({ children }: { children: ReactNode }) {
                 }
               }
 
-              * {
-                box-sizing: border-box;
-                font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+              /* Force Plus Jakarta Sans across all elements on Web (Matches Image 1) */
+              *, *::before, *::after, html, body, #root, div, span, p, a, input, button, select, textarea, [class*="r-"], [dir="auto"] {
+                font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+                -webkit-font-smoothing: antialiased !important;
+                -moz-osx-font-smoothing: grayscale !important;
+                text-rendering: optimizeLegibility !important;
               }
 
-              h1, h2, h3, .brand-title {
-                font-family: 'Outfit', sans-serif !important;
-              }
-
-              input, button, select, textarea {
-                font-family: 'Plus Jakarta Sans', sans-serif !important;
-              }
               input:focus {
                 outline: none !important;
               }
