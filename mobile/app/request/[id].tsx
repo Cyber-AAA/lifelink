@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Animated,
   Platform,
   SafeAreaView,
   ScrollView,
@@ -25,6 +26,43 @@ function ChatBubbleIcon({ size = 18, color = '#FFFFFF' }: { size?: number; color
         strokeLinejoin="round"
       />
     </Svg>
+  );
+}
+
+function LocationPinIcon({ size = 13, color = '#B91C1C' }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"
+        fill={color}
+        fillOpacity={0.16}
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Circle cx="12" cy="9" r="2.5" fill={color} />
+    </Svg>
+  );
+}
+
+function LifeLinkLogoMark({ size = 20 }: { size?: number }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: '#B91C1C',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none">
+        <Path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="#FFFFFF" />
+        <Path d="M10 8.5a2.5 2.5 0 0 0-2 2.4" stroke="#B91C1C" strokeWidth="2" strokeLinecap="round" />
+      </Svg>
+    </View>
   );
 }
 
@@ -132,6 +170,30 @@ export default function RequestTrackerScreen() {
       ? 3
       : 2;
 
+  // Stepper bead animation - glowing pulse traveling through the steps
+  const beadAnim = useRef(new Animated.Value(0)).current;
+  // Liquid meter fill animation
+  const meterFillAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(beadAnim, { toValue: 1, duration: 2000, useNativeDriver: true }),
+        Animated.delay(600),
+        Animated.timing(beadAnim, { toValue: 0, duration: 0, useNativeDriver: true }),
+      ])
+    ).start();
+  }, []);
+
+  useEffect(() => {
+    const pct = Math.min(100, ((reqData.unitsCollected || 0) / (reqData.unitsNeeded || 2)) * 100);
+    Animated.timing(meterFillAnim, {
+      toValue: pct,
+      duration: 1200,
+      useNativeDriver: false,
+    }).start();
+  }, [reqData.unitsCollected]);
+
   return (
     <SafeAreaView style={s.safe}>
       <View style={s.topBar}>
@@ -146,7 +208,12 @@ export default function RequestTrackerScreen() {
             />
           </Svg>
         </TouchableOpacity>
-        <Text style={s.topBarTitle}>Live Tracker • #{requestId}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <LifeLinkLogoMark size={20} />
+          <Text style={s.topBarTitle}>
+            Life<Text style={{ color: '#B91C1C' }}>Link</Text> • #{requestId}
+          </Text>
+        </View>
         <TouchableOpacity
           onPress={() => router.push(`/chat/${requestId}`)}
           style={s.chatHeaderBtn}
@@ -166,22 +233,49 @@ export default function RequestTrackerScreen() {
             <View style={{ flex: 1 }}>
               <Text style={s.patientName}>{reqData.patientName}</Text>
               <Text style={s.hospitalName}>🏥 {reqData.hospitalName || reqData.hospital}</Text>
-              <Text style={s.locationDetail}>📍 {reqData.locationName || 'Emergency Ward'}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                <LocationPinIcon size={12} color="#B91C1C" />
+                <Text style={s.locationDetail}>{reqData.locationName || 'Emergency Ward'}</Text>
+              </View>
             </View>
             <View style={s.bloodBadge}>
               <Text style={s.bloodBadgeText}>{reqData.bloodGroup}</Text>
             </View>
           </View>
 
-          {/* Stepper Status Bar */}
+          {/* Stepper Status Bar with animated lifeline bead */}
           <Text style={s.progressLabel}>DISPATCH STATUS LIFELINE</Text>
           <View style={s.stepperRow}>
             {['Broadcast', 'Matching', 'Pledged', 'Fulfilled'].map((step, idx) => {
               const stepNum = idx + 1;
               const isActive = stepNum <= currentStep;
+              const isCurrentStep = stepNum === currentStep;
               return (
                 <View key={step} style={s.stepCol}>
                   <View style={[s.stepCircle, isActive && s.stepCircleActive]}>
+                    {isCurrentStep ? (
+                      <Animated.View
+                        style={{
+                          position: 'absolute',
+                          width: 30,
+                          height: 30,
+                          borderRadius: 15,
+                          backgroundColor: 'rgba(185, 28, 28, 0.25)',
+                          transform: [
+                            {
+                              scale: beadAnim.interpolate({
+                                inputRange: [0, 1],
+                                outputRange: [1, 1.8],
+                              }),
+                            },
+                          ],
+                          opacity: beadAnim.interpolate({
+                            inputRange: [0, 1],
+                            outputRange: [0.8, 0],
+                          }),
+                        }}
+                      />
+                    ) : null}
                     <Text style={[s.stepNum, isActive && s.stepNumActive]}>{stepNum}</Text>
                   </View>
                   <Text style={[s.stepText, isActive && s.stepTextActive]}>{step}</Text>
@@ -196,21 +290,21 @@ export default function RequestTrackerScreen() {
           <View style={s.meterTextRow}>
             <Text style={s.meterTitle}>Units Collected</Text>
             <Text style={s.meterCount}>
-              <Text style={{ fontWeight: '900', color: '#B91C1C' }}>
+              <Text style={{ fontWeight: '700', color: '#B91C1C' }}>
                 {reqData.unitsCollected || 0}
               </Text>{' '}
               / {reqData.unitsNeeded || 2} Bags
             </Text>
           </View>
           <View style={s.meterTrack}>
-            <View
+            <Animated.View
               style={[
                 s.meterFill,
                 {
-                  width: `${Math.min(
-                    100,
-                    ((reqData.unitsCollected || 0) / (reqData.unitsNeeded || 2)) * 100
-                  )}%`,
+                  width: meterFillAnim.interpolate({
+                    inputRange: [0, 100],
+                    outputRange: ['0%', '100%'],
+                  }),
                 },
               ]}
             />
@@ -307,8 +401,8 @@ const s = StyleSheet.create({
   },
   topBarTitle: {
     fontSize: 15,
-    fontWeight: '900',
-    color: '#111827',
+    fontWeight: '700',
+    color: '#1F2937',
   },
   chatHeaderBtn: {
     width: 38,
@@ -346,12 +440,12 @@ const s = StyleSheet.create({
   },
   patientName: {
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '700',
     color: '#111827',
   },
   hospitalName: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
     color: '#B91C1C',
     marginTop: 3,
   },
@@ -371,11 +465,11 @@ const s = StyleSheet.create({
   bloodBadgeText: {
     color: '#FFFFFF',
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   progressLabel: {
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#888888',
     letterSpacing: 0.6,
     marginTop: 20,
@@ -404,7 +498,7 @@ const s = StyleSheet.create({
   },
   stepNum: {
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#888888',
   },
   stepNumActive: {
@@ -417,7 +511,7 @@ const s = StyleSheet.create({
   },
   stepTextActive: {
     color: '#B91C1C',
-    fontWeight: '800',
+    fontWeight: '700',
   },
   meterCard: {
     backgroundColor: '#FFFFFF',
@@ -435,7 +529,7 @@ const s = StyleSheet.create({
   },
   meterTitle: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#111827',
   },
   meterCount: {
@@ -456,7 +550,7 @@ const s = StyleSheet.create({
   },
   sectionHeader: {
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#888888',
     letterSpacing: 0.6,
     marginTop: 20,
@@ -486,12 +580,12 @@ const s = StyleSheet.create({
   },
   donorAvatarText: {
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '700',
     color: '#B91C1C',
   },
   responderName: {
     fontSize: 13.5,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#111827',
   },
   responderSub: {
@@ -512,7 +606,7 @@ const s = StyleSheet.create({
   },
   statusPillText: {
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   actionsCol: {
     marginTop: 22,
@@ -535,7 +629,7 @@ const s = StyleSheet.create({
   acceptBtnText: {
     color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   chatBtn: {
     flexDirection: 'row',
@@ -551,6 +645,6 @@ const s = StyleSheet.create({
   chatBtnText: {
     color: '#111827',
     fontSize: 13.5,
-    fontWeight: '800',
+    fontWeight: '700',
   },
 });

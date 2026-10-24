@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Animated,
   Platform,
   SafeAreaView,
   ScrollView,
@@ -47,6 +48,36 @@ function ScanCameraIcon({ size = 20, color = '#B91C1C' }: { size?: number; color
       />
     </Svg>
   );
+}
+
+// ─── Animated count-up number for stats ───
+function AnimatedCounter({
+  target,
+  suffix = '',
+  style,
+}: {
+  target: number;
+  suffix?: string;
+  style?: any;
+}) {
+  const anim = useRef(new Animated.Value(0)).current;
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    Animated.timing(anim, {
+      toValue: target,
+      duration: 1200,
+      useNativeDriver: false,
+    }).start();
+
+    const listener = anim.addListener(({ value }) => {
+      setDisplay(Math.round(value));
+    });
+
+    return () => anim.removeListener(listener);
+  }, [target]);
+
+  return <Text style={style}>{display}{suffix}</Text>;
 }
 
 export default function ProfileScreen() {
@@ -100,9 +131,28 @@ export default function ProfileScreen() {
     <SafeAreaView style={s.safe}>
       {/* Profile Top Bar */}
       <View style={s.topBarRow}>
-        <View>
-          <Text style={s.topBarTitle}>Profile</Text>
-          <Text style={s.topBarSub}>Manage your donor availability & settings</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 19,
+              backgroundColor: '#B91C1C',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+              <Path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="#FFFFFF" />
+              <Path d="M10 8.5a2.5 2.5 0 0 0-2 2.4" stroke="#B91C1C" strokeWidth="2" strokeLinecap="round" />
+            </Svg>
+          </View>
+          <View>
+            <Text style={s.topBarTitle}>
+              Life<Text style={{ color: '#B91C1C' }}>Link</Text>
+            </Text>
+            <Text style={s.topBarSub}>Donor Profile & Settings</Text>
+          </View>
         </View>
         <TouchableOpacity
           style={s.quickLogoutBtn}
@@ -141,15 +191,15 @@ export default function ProfileScreen() {
           {/* Key Stats Grid */}
           <View style={s.statsGrid}>
             <View style={s.statBox}>
-              <Text style={s.statNumber}>8</Text>
+              <AnimatedCounter target={8} style={s.statNumber} />
               <Text style={s.statLabel}>Donations</Text>
             </View>
             <View style={s.statBox}>
-              <Text style={s.statNumber}>96%</Text>
+              <AnimatedCounter target={96} suffix="%" style={s.statNumber} />
               <Text style={s.statLabel}>Response Score</Text>
             </View>
             <View style={s.statBox}>
-              <Text style={s.statNumber}>24</Text>
+              <AnimatedCounter target={24} style={s.statNumber} />
               <Text style={s.statLabel}>Lives Saved</Text>
             </View>
           </View>
@@ -275,9 +325,9 @@ const s = StyleSheet.create({
     width: '100%',
   },
   topBarTitle: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: '#111827',
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#1F2937',
   },
   topBarSub: {
     fontSize: 12,
@@ -294,7 +344,7 @@ const s = StyleSheet.create({
   },
   quickLogoutBtnText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#B91C1C',
   },
   content: {
@@ -305,14 +355,20 @@ const s = StyleSheet.create({
     width: '100%',
   },
   profileCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#B91C1C',
     borderRadius: 24,
     padding: 20,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderWidth: 0,
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.04)',
+        boxShadow: '0 12px 30px rgba(185, 28, 28, 0.28)',
+      },
+      default: {
+        shadowColor: '#B91C1C',
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.28,
+        shadowRadius: 14,
+        elevation: 6,
       },
     }),
   },
@@ -325,14 +381,14 @@ const s = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#B91C1C',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarInitials: {
     fontSize: 18,
-    fontWeight: '900',
-    color: '#FFFFFF',
+    fontWeight: '700',
+    color: '#B91C1C',
   },
   nameBadgeRow: {
     flexDirection: 'row',
@@ -341,29 +397,30 @@ const s = StyleSheet.create({
   },
   profileName: {
     fontSize: 17,
-    fontWeight: '900',
-    color: '#111827',
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   heroBadge: {
-    backgroundColor: '#FEF2F2',
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
     paddingVertical: 2,
-    paddingHorizontal: 6,
-    borderRadius: 4,
+    paddingHorizontal: 7,
+    borderRadius: 6,
   },
   heroBadgeText: {
     fontSize: 8.5,
-    fontWeight: '900',
-    color: '#B91C1C',
+    fontWeight: '700',
+    color: '#FFFFFF',
+    letterSpacing: 0.4,
   },
   donorHandle: {
     fontSize: 12,
-    color: '#6B7280',
+    color: 'rgba(255, 255, 255, 0.82)',
     marginTop: 2,
   },
   bloodPill: {
-    backgroundColor: '#FEF2F2',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     borderWidth: 1.5,
-    borderColor: '#E5E7EB',
+    borderColor: 'rgba(255, 255, 255, 0.45)',
     width: 44,
     height: 44,
     borderRadius: 22,
@@ -372,8 +429,8 @@ const s = StyleSheet.create({
   },
   bloodPillText: {
     fontSize: 16,
-    fontWeight: '900',
-    color: '#B91C1C',
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   statsGrid: {
     flexDirection: 'row',
@@ -381,7 +438,7 @@ const s = StyleSheet.create({
     marginTop: 18,
     paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
+    borderTopColor: 'rgba(255, 255, 255, 0.22)',
   },
   statBox: {
     flex: 1,
@@ -389,18 +446,18 @@ const s = StyleSheet.create({
   },
   statNumber: {
     fontSize: 20,
-    fontWeight: '900',
-    color: '#111827',
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   statLabel: {
     fontSize: 11,
-    color: '#6B7280',
+    color: 'rgba(255, 255, 255, 0.82)',
     marginTop: 2,
   },
   sectionTitle: {
     fontSize: 11,
-    fontWeight: '800',
-    color: '#888888',
+    fontWeight: '600',
+    color: '#6B7280',
     letterSpacing: 0.6,
     marginTop: 22,
     marginBottom: 10,
@@ -434,8 +491,8 @@ const s = StyleSheet.create({
   },
   qrToolTitle: {
     fontSize: 13.5,
-    fontWeight: '800',
-    color: '#111827',
+    fontWeight: '700',
+    color: '#1F2937',
   },
   qrToolSubtitle: {
     fontSize: 11,

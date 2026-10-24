@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Animated,
   KeyboardAvoidingView,
   Platform,
   SafeAreaView,
@@ -15,6 +16,26 @@ import { Stack, useRouter } from 'expo-router';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
 // ─── Precision Google & Biometric SVG Icons ───
+function LifeLinkLogoMark({ size = 26 }: { size?: number }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: '#B91C1C',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none">
+        <Path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="#FFFFFF" />
+        <Path d="M10 8.5a2.5 2.5 0 0 0-2 2.4" stroke="#B91C1C" strokeWidth="2" strokeLinecap="round" />
+      </Svg>
+    </View>
+  );
+}
+
 function GoogleIcon({ size = 18 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
@@ -227,6 +248,45 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // ─── Biometric scanner laser beam animation ───
+  const bioScanAnim = useRef(new Animated.Value(0)).current;
+  const bioScanOpacity = useRef(new Animated.Value(0)).current;
+  const [isBioScanning, setIsBioScanning] = useState(false);
+  const bioScanLoop = useRef<Animated.CompositeAnimation | null>(null);
+
+  const triggerBioScan = (onComplete: () => void) => {
+    setIsBioScanning(true);
+    bioScanAnim.setValue(0);
+    bioScanOpacity.setValue(1);
+
+    bioScanLoop.current = Animated.loop(
+      Animated.sequence([
+        Animated.timing(bioScanAnim, {
+          toValue: 1,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+        Animated.timing(bioScanAnim, {
+          toValue: 0,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+      ]),
+      { iterations: 3 }
+    );
+
+    bioScanLoop.current.start(() => {
+      Animated.timing(bioScanOpacity, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }).start(() => {
+        setIsBioScanning(false);
+        onComplete();
+      });
+    });
+  };
+
   const bloodData = BLOOD_INFO[selectedBlood] || BLOOD_INFO['O-'];
 
   const handleLoginSubmit = () => {
@@ -283,9 +343,12 @@ export default function LoginScreen() {
                 <Text style={s.backIcon}>❮</Text>
               </TouchableOpacity>
 
-              <Text style={s.brandLogo}>
-                Life<Text style={s.brandLogoRuby}>Link</Text>
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <LifeLinkLogoMark size={26} />
+                <Text style={s.brandLogo}>
+                  Life<Text style={s.brandLogoRuby}>Link</Text>
+                </Text>
+              </View>
 
               <View style={{ width: 36 }} />
             </View>
@@ -362,14 +425,39 @@ export default function LoginScreen() {
                     <TouchableOpacity
                       style={s.bioQuickBtn}
                       onPress={() => {
-                        Alert.alert(
-                          'Face ID Authenticated',
-                          'Welcome back, Dr. Ahmad! Biometric face scan verified.',
-                          [{ text: 'Continue', onPress: () => router.replace('/(tabs)') }]
-                        );
+                        triggerBioScan(() => {
+                          Alert.alert(
+                            'Face ID Authenticated',
+                            'Welcome back, Dr. Ahmad! Biometric face scan verified.',
+                            [{ text: 'Continue', onPress: () => router.replace('/(tabs)') }]
+                          );
+                        });
                       }}
                       activeOpacity={0.8}
                     >
+                      {/* Laser scan beam overlay */}
+                      {isBioScanning && (
+                        <Animated.View
+                          pointerEvents="none"
+                          style={{
+                            position: 'absolute',
+                            left: 0,
+                            right: 0,
+                            height: 2,
+                            backgroundColor: '#B91C1C',
+                            borderRadius: 1,
+                            opacity: bioScanOpacity,
+                            transform: [
+                              {
+                                translateY: bioScanAnim.interpolate({
+                                  inputRange: [0, 1],
+                                  outputRange: [-18, 18],
+                                }),
+                              },
+                            ],
+                          }}
+                        />
+                      )}
                       <FaceIdIcon size={18} color="#B91C1C" />
                       <Text style={s.bioQuickBtnText}>Face ID</Text>
                     </TouchableOpacity>
@@ -377,14 +465,39 @@ export default function LoginScreen() {
                     <TouchableOpacity
                       style={s.bioQuickBtn}
                       onPress={() => {
-                        Alert.alert(
-                          'Fingerprint Verified',
-                          'Touch ID sensor confirmed. Direct life dispatch unlocked!',
-                          [{ text: 'Continue', onPress: () => router.replace('/(tabs)') }]
-                        );
+                        triggerBioScan(() => {
+                          Alert.alert(
+                            'Fingerprint Verified',
+                            'Touch ID sensor confirmed. Direct life dispatch unlocked!',
+                            [{ text: 'Continue', onPress: () => router.replace('/(tabs)') }]
+                          );
+                        });
                       }}
                       activeOpacity={0.8}
                     >
+                      {/* Laser scan beam overlay */}
+                      {isBioScanning && (
+                        <Animated.View
+                          pointerEvents="none"
+                          style={{
+                            position: 'absolute',
+                            left: 0,
+                            right: 0,
+                            height: 2,
+                            backgroundColor: '#B91C1C',
+                            borderRadius: 1,
+                            opacity: bioScanOpacity,
+                            transform: [
+                              {
+                                translateY: bioScanAnim.interpolate({
+                                  inputRange: [0, 1],
+                                  outputRange: [-18, 18],
+                                }),
+                              },
+                            ],
+                          }}
+                        />
+                      )}
                       <FingerprintIcon size={18} color="#B91C1C" />
                       <Text style={s.bioQuickBtnText}>Touch ID</Text>
                     </TouchableOpacity>
@@ -769,8 +882,8 @@ const s = StyleSheet.create({
   },
   brandLogo: {
     fontSize: 24,
-    fontWeight: '900',
-    color: '#111827',
+    fontWeight: '700',
+    color: '#1F2937',
     letterSpacing: -0.5,
   },
   brandLogoRuby: {
@@ -796,7 +909,7 @@ const s = StyleSheet.create({
   },
   modePillBtnText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
     color: '#6B7280',
   },
   modePillBtnTextActive: {
@@ -819,8 +932,8 @@ const s = StyleSheet.create({
   },
   cardSectionTitle: {
     fontSize: 18,
-    fontWeight: '800',
-    color: '#111827',
+    fontWeight: '700',
+    color: '#1F2937',
     marginBottom: 4,
   },
   cardSectionSubtitle: {
@@ -1039,8 +1152,8 @@ const s = StyleSheet.create({
   /* Inputs */
   inputLabel: {
     fontSize: 10.5,
-    fontWeight: '700',
-    color: '#666666',
+    fontWeight: '600',
+    color: '#6B7280',
     letterSpacing: 0.5,
     marginBottom: 6,
     marginTop: 10,
@@ -1052,7 +1165,7 @@ const s = StyleSheet.create({
   },
   forgotText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
     color: '#B91C1C',
   },
   inputWrapper: {
@@ -1088,7 +1201,7 @@ const s = StyleSheet.create({
   primaryRubyButtonText: {
     color: '#FFFFFF',
     fontSize: 14.5,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   navButtonsRow: {
     flexDirection: 'row',
@@ -1157,7 +1270,7 @@ const s = StyleSheet.create({
   },
   googleLoginBtnText: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontWeight: '600',
     color: '#1F2937',
   },
   biometricRow: {
@@ -1178,7 +1291,7 @@ const s = StyleSheet.create({
   },
   biometricText: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontWeight: '600',
     color: '#B91C1C',
   },
 
@@ -1189,7 +1302,7 @@ const s = StyleSheet.create({
   },
   bioQuickBarLabel: {
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '600',
     color: '#888888',
     letterSpacing: 0.6,
     marginBottom: 6,
@@ -1219,7 +1332,7 @@ const s = StyleSheet.create({
   },
   bioQuickBtnText: {
     fontSize: 12.5,
-    fontWeight: '800',
+    fontWeight: '600',
     color: '#B91C1C',
   },
 

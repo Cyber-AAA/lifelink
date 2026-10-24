@@ -26,6 +26,23 @@ function SearchIcon({ size = 18, color = '#9CA3AF' }: { size?: number; color?: s
   );
 }
 
+function LocationPinIcon({ size = 13, color = '#B91C1C' }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"
+        fill={color}
+        fillOpacity={0.16}
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Circle cx="12" cy="9" r="2.5" fill={color} />
+    </Svg>
+  );
+}
+
 export default function DonorsScreen() {
   const router = useRouter();
   const [selectedGroup, setSelectedGroup] = useState('All');
@@ -64,9 +81,28 @@ export default function DonorsScreen() {
       <View style={s.container}>
         {/* Header */}
         <View style={s.headerRow}>
-          <View>
-            <Text style={s.screenTitle}>P2P Donor Directory</Text>
-            <Text style={s.screenSubtitle}>Verified volunteer donors ready for direct life dispatch</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 19,
+                backgroundColor: '#B91C1C',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+                <Path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="#FFFFFF" />
+                <Path d="M10 8.5a2.5 2.5 0 0 0-2 2.4" stroke="#B91C1C" strokeWidth="2" strokeLinecap="round" />
+              </Svg>
+            </View>
+            <View>
+              <Text style={s.screenTitle}>
+                Life<Text style={{ color: '#B91C1C' }}>Link</Text>
+              </Text>
+              <Text style={s.screenSubtitle}>P2P Verified Donor Directory</Text>
+            </View>
           </View>
         </View>
 
@@ -148,7 +184,10 @@ export default function DonorsScreen() {
                       <Text style={s.verifiedTagText}>✓ VERIFIED</Text>
                     </View>
                   </View>
-                  <Text style={s.distanceText}>📍 {donor.distance}</Text>
+                  <View style={s.distanceRow}>
+                    <LocationPinIcon size={12} color="#B91C1C" />
+                    <Text style={s.distanceText}>{donor.distance}</Text>
+                  </View>
                 </View>
 
                 {/* Score Pill */}
@@ -201,9 +240,9 @@ const s = StyleSheet.create({
     paddingVertical: 14,
   },
   screenTitle: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: '#111827',
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#1F2937',
   },
   screenSubtitle: {
     fontSize: 12,
@@ -290,7 +329,7 @@ const s = StyleSheet.create({
   },
   chipTextActive: {
     color: '#FFFFFF',
-    fontWeight: '800',
+    fontWeight: '700',
   },
   listContent: {
     paddingTop: 8,
@@ -330,7 +369,7 @@ const s = StyleSheet.create({
   bloodBadgeText: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   donorInfoCol: {
     flex: 1,
@@ -342,8 +381,8 @@ const s = StyleSheet.create({
   },
   donorName: {
     fontSize: 15,
-    fontWeight: '800',
-    color: '#111827',
+    fontWeight: '700',
+    color: '#1F2937',
   },
   verifiedTag: {
     backgroundColor: '#ECFDF5',
@@ -356,10 +395,15 @@ const s = StyleSheet.create({
     fontWeight: '800',
     color: '#059669',
   },
+  distanceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
+  },
   distanceText: {
     fontSize: 11.5,
     color: '#6B7280',
-    marginTop: 2,
     fontWeight: '500',
   },
   scoreBox: {

@@ -25,6 +25,26 @@ const PRESET_HOSPITALS = [
   'Ali Medical Centre',
 ];
 
+function LifeLinkLogoMark({ size = 20 }: { size?: number }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: '#B91C1C',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none">
+        <Path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="#FFFFFF" />
+        <Path d="M10 8.5a2.5 2.5 0 0 0-2 2.4" stroke="#B91C1C" strokeWidth="2" strokeLinecap="round" />
+      </Svg>
+    </View>
+  );
+}
+
 export default function CreateBloodRequestScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
@@ -114,7 +134,12 @@ export default function CreateBloodRequestScreen() {
               />
             </Svg>
           </TouchableOpacity>
-          <Text style={s.topBarTitle}>Broadcast Blood Appeal</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <LifeLinkLogoMark size={20} />
+            <Text style={s.topBarTitle}>
+              Life<Text style={{ color: '#B91C1C' }}>Link</Text> • New Appeal
+            </Text>
+          </View>
           <View style={{ width: 38 }} />
         </View>
 
@@ -353,8 +378,8 @@ const s = StyleSheet.create({
   },
   topBarTitle: {
     fontSize: 16,
-    fontWeight: '900',
-    color: '#111827',
+    fontWeight: '700',
+    color: '#1F2937',
   },
   scrollContent: {
     paddingHorizontal: 18,
@@ -403,7 +428,7 @@ const s = StyleSheet.create({
   },
   label: {
     fontSize: 10.5,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#888888',
     letterSpacing: 0.5,
     marginBottom: 6,
@@ -466,7 +491,7 @@ const s = StyleSheet.create({
   },
   bloodBtnText: {
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '700',
     color: '#374151',
   },
   bloodBtnTextActive: {
@@ -498,12 +523,12 @@ const s = StyleSheet.create({
   },
   stepperBtnText: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     color: '#B91C1C',
   },
   unitsDisplay: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     color: '#111827',
     minWidth: 24,
     textAlign: 'center',
@@ -537,7 +562,7 @@ const s = StyleSheet.create({
   },
   urgencyBtnText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#4B5563',
   },
   urgencySub: {

@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
   },
   tabLabelFocused: {
     color: '#B91C1C',
-    fontWeight: '800',
+    fontWeight: '700',
   },
   centerSlot: {
     flex: 1,

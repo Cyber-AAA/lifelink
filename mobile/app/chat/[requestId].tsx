@@ -25,6 +25,26 @@ interface ChatMessage {
   isMe: boolean;
 }
 
+function LifeLinkLogoMark({ size = 20 }: { size?: number }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: '#B91C1C',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none">
+        <Path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="#FFFFFF" />
+        <Path d="M10 8.5a2.5 2.5 0 0 0-2 2.4" stroke="#B91C1C" strokeWidth="2" strokeLinecap="round" />
+      </Svg>
+    </View>
+  );
+}
+
 export default function DirectChatScreen() {
   const router = useRouter();
   const { requestId } = useLocalSearchParams();
@@ -145,9 +165,14 @@ export default function DirectChatScreen() {
             </Svg>
           </TouchableOpacity>
 
-          <View style={s.headerTitleCol}>
-            <Text style={s.headerTitleText}>Emergency Chat</Text>
-            <Text style={s.headerSubText}>Room #{rid} • Verified Direct Line</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+            <LifeLinkLogoMark size={22} />
+            <View style={s.headerTitleCol}>
+              <Text style={s.headerTitleText}>
+                Life<Text style={{ color: '#B91C1C' }}>Link</Text> • Live Dispatch
+              </Text>
+              <Text style={s.headerSubText}>Room #{rid} • Verified Direct Line</Text>
+            </View>
           </View>
 
           <View style={s.livePulseBadge}>
@@ -268,8 +293,8 @@ const s = StyleSheet.create({
   },
   headerTitleText: {
     fontSize: 15,
-    fontWeight: '900',
-    color: '#111827',
+    fontWeight: '700',
+    color: '#1F2937',
   },
   headerSubText: {
     fontSize: 11,
@@ -293,7 +318,7 @@ const s = StyleSheet.create({
   },
   liveText: {
     fontSize: 9.5,
-    fontWeight: '900',
+    fontWeight: '700',
     color: '#059669',
   },
   chatList: {
@@ -343,7 +368,7 @@ const s = StyleSheet.create({
   },
   senderAvatarText: {
     fontSize: 11,
-    fontWeight: '900',
+    fontWeight: '700',
     color: '#B91C1C',
   },
   messageBubble: {
@@ -364,7 +389,7 @@ const s = StyleSheet.create({
   },
   senderNameText: {
     fontSize: 10.5,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#B91C1C',
     marginBottom: 2,
   },
