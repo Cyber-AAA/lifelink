@@ -8,6 +8,9 @@ import {
   CalendarDays,
   FileText,
   Users,
+  ShieldCheck,
+  UserX,
+  AlertTriangle,
 } from 'lucide-react';
 
 const links = [
@@ -17,6 +20,9 @@ const links = [
   { to: '/stock', label: 'Stock', icon: Package },
   { to: '/camps', label: 'Camps', icon: CalendarDays },
   { to: '/donors', label: 'Donors', icon: Users },
+  { to: '/verification', label: 'Verification', icon: ShieldCheck },
+  { to: '/users', label: 'Users', icon: UserX },
+  { to: '/fraud', label: 'Fraud Flags', icon: AlertTriangle },
   { to: '/reports', label: 'Reports', icon: FileText },
 ];
 

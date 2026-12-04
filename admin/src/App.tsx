@@ -8,6 +8,9 @@ import StockPage from './pages/StockPage';
 import CampsPage from './pages/CampsPage';
 import DonorsPage from './pages/DonorsPage';
 import ReportsPage from './pages/ReportsPage';
+import VerificationPage from './pages/VerificationPage';
+import UsersPage from './pages/UsersPage';
+import FraudPage from './pages/FraudPage';
 
 export default function App() {
   return (
@@ -19,6 +22,9 @@ export default function App() {
         <Route path="/stock" element={<StockPage />} />
         <Route path="/camps" element={<CampsPage />} />
         <Route path="/donors" element={<DonorsPage />} />
+        <Route path="/verification" element={<VerificationPage />} />
+        <Route path="/users" element={<UsersPage />} />
+        <Route path="/fraud" element={<FraudPage />} />
         <Route path="/reports" element={<ReportsPage />} />
       </Routes>
     </SidebarLayout>
