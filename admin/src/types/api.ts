@@ -48,3 +48,25 @@ export interface ListResponse<T> {
   total?: number;
   data: T[];
 }
+
+export interface Camp {
+  id: string;
+  title: string;
+  organizer: string;
+  address: string;
+  startTime: string;
+  endTime: string;
+  maxRegistrations: number;
+  currentRegistrations: number;
+}
+
+export interface Donor {
+  id: string;
+  name: string;
+  bloodGroup: BloodGroup;
+  isEligible: boolean;
+  totalDonations: number;
+  responseScore: number;
+  lastDonationDate?: string;
+  distanceKm?: number;
+}
