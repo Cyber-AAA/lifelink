@@ -9,6 +9,7 @@ import {
   FileText,
   Users,
   ShieldCheck,
+  UserX,
 } from 'lucide-react';
 
 const links = [
@@ -19,6 +20,7 @@ const links = [
   { to: '/camps', label: 'Camps', icon: CalendarDays },
   { to: '/donors', label: 'Donors', icon: Users },
   { to: '/verification', label: 'Verification', icon: ShieldCheck },
+  { to: '/users', label: 'Users', icon: UserX },
   { to: '/reports', label: 'Reports', icon: FileText },
 ];
 
