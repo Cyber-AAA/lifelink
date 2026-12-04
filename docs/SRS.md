@@ -88,7 +88,7 @@ Three students share the work:
 | FR-13 | Mobile QR scan screen (uses a hardcoded request id) | Partial |
 | FR-14 | Admin pages: Hospital Verification, User Ban, Fraud Flags (UI only, mock "Demo data", no backend endpoints) | Partial |
 | FR-15 | Email login/register on mobile (mock, no backend) | Partial |
-| FR-16 | supabase-sync endpoint exists with a known security issue (GitHub Issue #1) | Partial |
+| FR-16 | supabase-sync endpoint exists with a known security issue (GitHub Issue #7) | Partial |
 | FR-17 | Admin login and role guard | Planned |
 | FR-18 | Push and SMS notification to matched donors | Planned |
 | FR-19 | Donor eligibility questionnaire and 90-day cooldown timer | Planned |
@@ -180,7 +180,7 @@ Three students share the work:
 | Security | JWT authentication for protected routes | Implemented |
 | Security | Input validation with zod | Implemented |
 | Security | Rate limiting on OTP send/verify | Implemented |
-| Security | supabase-sync endpoint has a known security issue (GitHub Issue #1) | Open issue |
+| Security | supabase-sync endpoint has a known security issue (GitHub Issue #7) | Open issue |
 | Privacy | Donor names masked in the public directory (e.g. "Alex R.") | Implemented |
 | Privacy | Location fuzzing 500 m to 2 km | Planned |
 | Usability | Admin dashboard uses responsive tables | Implemented |

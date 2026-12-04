@@ -100,7 +100,7 @@ sequenceDiagram
 
 - OTP codes are stored **in memory** (`otpStore`), expire after 10 minutes (enforced on verify), and are single-use (deleted after successful verify). Brute-force lock after 5 wrong attempts.
 - JWT is signed with a hardcoded `30d` expiry.
-- **`POST /api/auth/supabase-sync` security note (GitHub Issue #1, still open):** the
+- **`POST /api/auth/supabase-sync` security note (GitHub Issue #7, still open):** the
   endpoint does **not** verify the Supabase token and trusts the client-supplied `role`.
   Treat this as a known security flaw.
 - **Admin dashboard has no authentication** — no login and no `Authorization` header.
@@ -218,7 +218,7 @@ in-memory mock data. Seed data lives in `seeds.sql`.
 ## 9. Known gaps and limitations
 
 - `POST /api/auth/supabase-sync` does not verify the Supabase token and trusts
-  client-supplied role (Issue #1, open).
+  client-supplied role (Issue #7, open).
 - Admin dashboard has no login/auth.
 - `POST /api/requests/:id/confirm` has no requireAuth and no role check; anyone with a valid QR code can confirm.
 - `hospitals.is_verified` defaults to true and, per STEP 1 (b), no code toggles it to false; the admin Verification page is mock, so hospital verification is not really implemented.

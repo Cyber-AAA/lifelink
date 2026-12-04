@@ -175,7 +175,7 @@ Dismiss a fraud flag.
 
 ## Security prerequisite
 
-Admin endpoints should not be built until `POST /api/auth/supabase-sync` is fixed (GitHub Issue #1): it does not verify the Supabase token, trusts a client-supplied role, and issues a JWT even if the database upsert fails.
+Admin endpoints should not be built until `POST /api/auth/supabase-sync` is fixed (GitHub Issue #7): it does not verify the Supabase token, trusts a client-supplied role, and issues a JWT even if the database upsert fails.
 
 All `/api/admin/*` routes must take the role from a verified token, never from the request body.
 

@@ -109,7 +109,7 @@ npm run lint
 
 ## 7. Known limitations
 
-- Admin has no login; Verification, Users, Fraud Flags pages use mock data only. Admin login is Planned; GitHub Issue #1 (supabase-sync security flaw) is still open. Do not treat admin as production-ready.
+- Admin has no login; Verification, Users, Fraud Flags pages use mock data only. Admin login is Planned; GitHub Issue #7 (supabase-sync security flaw) is still open. Do not treat admin as production-ready.
 - Mobile physical devices cannot reach `localhost`; point `EXPO_PUBLIC_API_URL`/`EXPO_PUBLIC_SOCKET_URL` at the PC LAN IP (general practice, not verified in repo).
 - Push (FCM) is not implemented; only socket `notification:push` + SMS (simulator or Twilio).
 - `ml-service` has no code (README proposal only). `shared/types.ts` is not imported by any package.
