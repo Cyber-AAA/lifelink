@@ -7,6 +7,7 @@ import {
   Package,
   CalendarDays,
   FileText,
+  Users,
 } from 'lucide-react';
 
 const links = [
@@ -15,6 +16,7 @@ const links = [
   { to: '/hospitals', label: 'Hospitals', icon: Building2 },
   { to: '/stock', label: 'Stock', icon: Package },
   { to: '/camps', label: 'Camps', icon: CalendarDays },
+  { to: '/donors', label: 'Donors', icon: Users },
   { to: '/reports', label: 'Reports', icon: FileText },
 ];
 

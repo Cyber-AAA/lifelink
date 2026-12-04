@@ -6,6 +6,7 @@ import RequestsPage from './pages/RequestsPage';
 import HospitalsPage from './pages/HospitalsPage';
 import StockPage from './pages/StockPage';
 import CampsPage from './pages/CampsPage';
+import DonorsPage from './pages/DonorsPage';
 import ReportsPage from './pages/ReportsPage';
 
 export default function App() {
@@ -17,6 +18,7 @@ export default function App() {
         <Route path="/hospitals" element={<HospitalsPage />} />
         <Route path="/stock" element={<StockPage />} />
         <Route path="/camps" element={<CampsPage />} />
+        <Route path="/donors" element={<DonorsPage />} />
         <Route path="/reports" element={<ReportsPage />} />
       </Routes>
     </SidebarLayout>
