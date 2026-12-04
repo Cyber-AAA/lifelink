@@ -13,7 +13,7 @@ import {
 import { useRouter } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import Colors from '../../constants/Colors';
-import { donorService } from '../../services/api';
+import { authService, donorService } from '../../services/api';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -66,7 +66,8 @@ export default function ProfileScreen() {
         {
           text: 'Sign Out',
           style: 'destructive',
-          onPress: () => {
+          onPress: async () => {
+            await authService.logout();
             router.replace('/login');
           },
         },

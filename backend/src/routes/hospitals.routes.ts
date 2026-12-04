@@ -206,7 +206,7 @@ const UpdateStockSchema = z.object({
 });
 
 // PUT /api/hospitals/:id/stock — Update blood inventory for a specific blood group (Hospital Staff / Admin)
-hospitalsRouter.put('/:id/stock', requireAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
+hospitalsRouter.put('/:id/stock', requireAuth, requireRole('admin', 'hospital_admin'), async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const hospitalId = String(req.params.id);
     const { bloodGroup, unitsAvailable } = UpdateStockSchema.parse(req.body);

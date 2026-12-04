@@ -40,6 +40,28 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
       } catch (_e) {
         // Fallback to token claims if DB lookup is temporarily unavailable
       }
+    } else {
+      // Non-UUID identities (e.g. phone:..., dev:email) are issued by /auth/otp/verify and
+      // /auth/supabase-sync, which hardcode role:'donor'. A revoked or role-changed token
+      // would otherwise be trusted forever, so verify against the DB on phone/email match.
+      try {
+        const { pool } = await import('../db/pool.js');
+        if (pool) {
+          let userRes;
+          if (decoded.id.startsWith('phone:')) {
+            const phone = decoded.id.slice('phone:'.length);
+            userRes = await pool.query('SELECT role FROM users WHERE phone = $1', [phone]);
+          } else if (decoded.id.startsWith('dev:')) {
+            const email = decoded.id.slice('dev:'.length);
+            userRes = await pool.query('SELECT role FROM users WHERE email = $1', [email]);
+          }
+          if (userRes && userRes.rows.length > 0) {
+            decoded.role = userRes.rows[0].role;
+          }
+        }
+      } catch (_e) {
+        // Fallback to token claims if DB lookup is temporarily unavailable
+      }
     }
 
     req.user = decoded;

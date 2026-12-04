@@ -15,9 +15,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { io, Socket } from 'socket.io-client';
 import Colors from '../../constants/Colors';
-import { chatService } from '../../services/api';
-
-const SOCKET_SERVER_URL = 'http://localhost:5001';
+import { chatService, getStoredToken, SOCKET_URL } from '../../services/api';
 
 interface Message {
   id: string;
@@ -98,7 +96,7 @@ export default function ChatScreen() {
   useEffect(() => {
     loadHistory();
 
-    const socket = io(SOCKET_SERVER_URL, {
+    const socket = io(SOCKET_URL, {
       transports: ['websocket'],
       autoConnect: true,
       reconnectionAttempts: 3,
@@ -106,8 +104,12 @@ export default function ChatScreen() {
     });
     socketRef.current = socket;
 
-    socket.on('connect', () => {
+    socket.on('connect', async () => {
       setConnected(true);
+      const token = await getStoredToken();
+      if (token) {
+        socket.emit('register-user', { token });
+      }
       socket.emit('join-request-room', { requestId });
     });
 
@@ -122,7 +124,7 @@ export default function ChatScreen() {
           ...prev,
           {
             ...newMsg,
-            isMe: newMsg.senderId === mySenderId,
+            isMe: newMsg.senderId === mySenderId || newMsg.senderName === mySenderName,
           },
         ];
       });
@@ -162,20 +164,17 @@ export default function ChatScreen() {
     setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
 
     try {
-      // Send via socket if active
+      // REST endpoint persists message and broadcasts via Socket.io to the request room
+      await chatService.sendMessage(requestId, text, mySenderName);
+    } catch {
+      // Fallback to authenticated WebSocket if REST fails
       if (socketRef.current?.connected) {
         socketRef.current.emit('chat:send', {
           requestId,
-          senderId: mySenderId,
           senderName: mySenderName,
           message: text,
         });
       }
-
-      // Also persist to REST backend
-      await chatService.sendMessage(requestId, text, mySenderName);
-    } catch {
-      // Local message remains shown
     } finally {
       setSending(false);
     }

@@ -35,7 +35,6 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [selectedBlood, setSelectedBlood] = useState('O+');
-  const [role, setRole] = useState<'donor' | 'requester'>('donor');
 
   const [loading, setLoading] = useState(false);
 
@@ -49,13 +48,18 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
-      await authService.sendOtp(formatted);
+      const res = await authService.sendOtp(formatted);
       setOtpSent(true);
-      Alert.alert('Code Dispatched 📲', `A 6-digit verification code was sent to ${formatted}.`);
+      const debugCode = res?.data?.debugOtpCode;
+      Alert.alert(
+        'Code Dispatched 📲',
+        debugCode
+          ? `A 6-digit verification code was sent to ${formatted}.\n(Dev code: ${debugCode})`
+          : `A 6-digit verification code was sent to ${formatted}.`
+      );
     } catch (err: any) {
-      // In offline / dev mode, simulate OTP delivery
-      setOtpSent(true);
-      Alert.alert('Dev Demo Mode', `Use demo code: 123456 for testing.`);
+      const msg = err?.response?.data?.message || err?.message || 'Unable to send verification code.';
+      Alert.alert('OTP Dispatch Failed', msg);
     } finally {
       setLoading(false);
     }
@@ -72,8 +76,8 @@ export default function LoginScreen() {
       await authService.verifyOtp(phone.replace(/\s+/g, ''), otpCode.trim());
       router.replace('/(tabs)');
     } catch (err: any) {
-      // Fallback for demo
-      router.replace('/(tabs)');
+      const msg = err?.response?.data?.message || err?.message || 'Invalid code. Please try again.';
+      Alert.alert('Verification Failed', msg);
     } finally {
       setLoading(false);
     }
@@ -83,6 +87,14 @@ export default function LoginScreen() {
   const handleEmailAuth = async () => {
     if (!email.trim() || !password.trim()) {
       Alert.alert('Required Fields', 'Please enter your email and password.');
+      return;
+    }
+
+    if (!supabase) {
+      Alert.alert(
+        'Supabase Not Configured',
+        'Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY, or sign in with Phone SMS.'
+      );
       return;
     }
 
@@ -96,10 +108,12 @@ export default function LoginScreen() {
         if (error) throw error;
         if (data.session?.access_token) {
           await authService.supabaseSync(data.session.access_token, {
-            name: fullName.trim() || 'LifeLink Donor',
+            name: fullName.trim() || email.trim().split('@')[0] || 'LifeLink Donor',
             bloodGroup: selectedBlood,
-            role,
           });
+          router.replace('/(tabs)');
+        } else {
+          Alert.alert('Verify Your Email', 'Check your inbox to confirm your email before signing in.');
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
@@ -108,21 +122,24 @@ export default function LoginScreen() {
         });
         if (error) throw error;
         if (data.session?.access_token) {
-          await authService.supabaseSync(data.session.access_token);
+          const fallbackName =
+            data.user?.user_metadata?.full_name ||
+            data.user?.email?.split('@')[0] ||
+            'LifeLink Member';
+          await authService.supabaseSync(data.session.access_token, {
+            name: fallbackName,
+          });
+          router.replace('/(tabs)');
+        } else {
+          throw new Error('No active session returned from Supabase.');
         }
       }
-      router.replace('/(tabs)');
     } catch (err: any) {
-      // Dev demo bypass
-      Alert.alert('Demo Notice', err.message || 'Connecting in offline sandbox mode...');
-      router.replace('/(tabs)');
+      const msg = err?.response?.data?.message || err?.message || 'Unable to authenticate. Please try again.';
+      Alert.alert('Sign-In Failed', msg);
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleDemoBypass = () => {
-    router.replace('/(tabs)');
   };
 
   return (
@@ -145,15 +162,6 @@ export default function LoginScreen() {
             <Text style={styles.brandTitle}>LifeLink</Text>
             <Text style={styles.brandSubtitle}>Emergency Blood Delivery & P2P Network</Text>
           </View>
-
-          {/* Quick Demo Access Bar */}
-          <TouchableOpacity
-            style={styles.demoBar}
-            onPress={handleDemoBypass}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.demoBarText}>⚡ Instant Demo Access → Explore App</Text>
-          </TouchableOpacity>
 
           {/* Mode Switcher Pills */}
           <View style={styles.modeContainer}>
@@ -399,19 +407,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#64748B',
     marginTop: 4,
-  },
-  demoBar: {
-    backgroundColor: '#EFF6FF',
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-  },
-  demoBarText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#1D4ED8',
   },
   modeContainer: {
     flexDirection: 'row',

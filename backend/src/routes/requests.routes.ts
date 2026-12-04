@@ -83,8 +83,9 @@ const sampleRequests = [
   },
 ];
 
-// In-memory responses store for fallback when DB is offline
+// In-memory responses & request chat-permission stores for fallback when DB is offline
 export const memoryResponses: Record<string, any> = {};
+export const memoryRequestPermissions: Record<string, { requesterId: string; chatPermission: 'all' | 'accepted_only' }> = {};
 
 // GET /api/requests — List active blood requests
 requestsRouter.get('/', async (_req: Request, res: Response) => {
@@ -225,6 +226,11 @@ requestsRouter.post('/', requireAuth, async (req: AuthRequest, res: Response, ne
       createdAt: new Date().toISOString(),
     };
 
+    memoryRequestPermissions[requestId] = {
+      requesterId: req.user!.id,
+      chatPermission: newRequest.chatPermission,
+    };
+
     // 1. Run PostGIS proximity + multi-factor ranking
     const rankedMatches = await dbMatchingEngine.findAndRankDonors({
       bloodGroup: data.bloodGroup as BloodGroup,
@@ -268,22 +274,40 @@ requestsRouter.patch('/:id/chat-permission', requireAuth, async (req: AuthReques
 
     // Ownership guard: only the requester (or admin) may change their own request
     if (pool && isUuid(requestId)) {
-      const ownerRes = await pool.query(
-        'SELECT requester_id FROM blood_requests WHERE id = $1',
-        [requestId]
-      );
-      if (ownerRes.rows.length > 0) {
-        const ownerId = ownerRes.rows[0].requester_id;
-        if (ownerId && ownerId !== callerId && req.user!.role !== 'admin') {
-          res.status(403).json({
-            success: false,
-            message: 'Forbidden: You can only update chat permissions for your own blood requests.',
-          });
-          return;
+      try {
+        const ownerRes = await pool.query(
+          'SELECT requester_id FROM blood_requests WHERE id = $1',
+          [requestId]
+        );
+        if (ownerRes.rows.length > 0) {
+          const ownerId = ownerRes.rows[0].requester_id;
+          if (ownerId && ownerId !== callerId && req.user!.role !== 'admin') {
+            res.status(403).json({
+              success: false,
+              message: 'Forbidden: You can only update chat permissions for your own blood requests.',
+            });
+            return;
+          }
         }
+        await pool.query('UPDATE blood_requests SET chat_permission = $1 WHERE id = $2', [chatPermission, requestId]);
+      } catch (err: any) {
+        console.warn('⚠️ Could not update chat permission in DB, updating memory cache:', err.message);
       }
-      await pool.query('UPDATE blood_requests SET chat_permission = $1 WHERE id = $2', [chatPermission, requestId]);
+    } else if (memoryRequestPermissions[requestId]) {
+      const ownerId = memoryRequestPermissions[requestId].requesterId;
+      if (ownerId && ownerId !== callerId && req.user!.role !== 'admin') {
+        res.status(403).json({
+          success: false,
+          message: 'Forbidden: You can only update chat permissions for your own blood requests.',
+        });
+        return;
+      }
     }
+
+    memoryRequestPermissions[requestId] = {
+      requesterId: memoryRequestPermissions[requestId]?.requesterId || callerId,
+      chatPermission,
+    };
 
     // Broadcast permission change to request room
     socketService.notifyRequestRoom(requestId, 'chat:permission-changed', {
@@ -354,6 +378,11 @@ requestsRouter.post('/sos', requireAuth, sosRateLimiter, async (req: AuthRequest
         console.warn('⚠️ Could not insert SOS request into DB:', err.message);
       }
     }
+
+    memoryRequestPermissions[sosRequest.id] = {
+      requesterId: req.user!.id,
+      chatPermission: 'all',
+    };
 
     // 1. PostGIS Find and Rank matching donors within 15 km
     const matchedDonors = await dbMatchingEngine.findAndRankDonors({

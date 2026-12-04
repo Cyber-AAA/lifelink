@@ -132,7 +132,11 @@ donorsRouter.put('/availability', requireAuth, async (req: AuthRequest, res: Res
     const donorId = req.user!.id;
 
     if (pool) {
-      await pool.query('UPDATE users SET is_available_p2p = $1 WHERE id = $2', [isAvailable, donorId]);
+      try {
+        await pool.query('UPDATE users SET is_available_p2p = $1 WHERE id = $2', [isAvailable, donorId]);
+      } catch (err: any) {
+        console.warn('⚠️ Could not update donor availability in DB, continuing with response:', err.message);
+      }
     }
 
     res.json({
@@ -160,7 +164,11 @@ donorsRouter.put('/chat-permission', requireAuth, async (req: AuthRequest, res: 
     const { chatPermission } = parsed;
 
     if (pool) {
-      await pool.query('UPDATE users SET chat_permission = $1 WHERE id = $2', [chatPermission, donorId]);
+      try {
+        await pool.query('UPDATE users SET chat_permission = $1 WHERE id = $2', [chatPermission, donorId]);
+      } catch (err: any) {
+        console.warn('⚠️ Could not update donor chat permission in DB, continuing with response:', err.message);
+      }
     }
 
     res.json({

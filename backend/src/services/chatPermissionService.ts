@@ -1,5 +1,5 @@
 import { pool } from '../db/pool.js';
-import { memoryResponses } from '../routes/requests.routes.js';
+import { memoryResponses, memoryRequestPermissions } from '../routes/requests.routes.js';
 
 const isUuid = (val?: string): boolean =>
   typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
@@ -9,11 +9,12 @@ export async function canUserChatOnRequest(
   senderId?: string
 ): Promise<{ allowed: boolean; reason?: string }> {
   if (!senderId) {
-    return { allowed: true };
+    return { allowed: false, reason: 'Authentication required to chat.' };
   }
 
   let chatPermission = 'all';
   let requesterId: string | null = null;
+  let loadedFromDb = false;
 
   if (pool && isUuid(requestId)) {
     try {
@@ -24,10 +25,16 @@ export async function canUserChatOnRequest(
       if (res.rows.length > 0) {
         requesterId = res.rows[0].requesterId;
         chatPermission = res.rows[0].chatPermission || 'all';
+        loadedFromDb = true;
       }
     } catch (err: any) {
       console.warn('⚠️ Could not check request chat permission:', err.message);
     }
+  }
+
+  if (!loadedFromDb && memoryRequestPermissions[requestId]) {
+    requesterId = memoryRequestPermissions[requestId].requesterId;
+    chatPermission = memoryRequestPermissions[requestId].chatPermission;
   }
 
   // If chat is open to all, allow
