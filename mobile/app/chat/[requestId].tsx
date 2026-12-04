@@ -15,7 +15,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { io, Socket } from 'socket.io-client';
 import Colors from '../../constants/Colors';
-import { chatService, getStoredToken, SOCKET_URL } from '../../services/api';
+import { authService, chatService, getStoredToken, SOCKET_URL } from '../../services/api';
 
 interface Message {
   id: string;
@@ -43,12 +43,23 @@ export default function ChatScreen() {
   const [loading, setLoading] = useState(true);
   const [connected, setConnected] = useState(false);
   const [sending, setSending] = useState(false);
+  const [mySenderId, setMySenderId] = useState('user_demo_me');
+  const [mySenderName, setMySenderName] = useState('LifeLink Member');
 
   const socketRef = useRef<Socket | null>(null);
   const flatListRef = useRef<FlatList>(null);
 
-  const mySenderId = 'user_demo_me';
-  const mySenderName = 'Ahmad (Donor)';
+  useEffect(() => {
+    authService
+      .getMe()
+      .then((res) => {
+        if (res?.data?.id) setMySenderId(res.data.id);
+        if (res?.data?.name) setMySenderName(res.data.name);
+      })
+      .catch(() => {
+        // Keep fallback identity if offline
+      });
+  }, []);
 
   // 1. Load historical messages
   const loadHistory = useCallback(async () => {
@@ -223,7 +234,7 @@ export default function ChatScreen() {
             contentContainerStyle={styles.messageList}
             onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
             renderItem={({ item }) => {
-              const isMe = item.isMe;
+              const isMe = Boolean(item.isMe || item.senderId === mySenderId || item.senderName === mySenderName);
               const time = new Date(item.createdAt).toLocaleTimeString([], {
                 hour: '2-digit',
                 minute: '2-digit',

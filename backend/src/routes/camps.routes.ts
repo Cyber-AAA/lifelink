@@ -1,9 +1,13 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import crypto from 'crypto';
 import { z } from 'zod';
 import { pool } from '../db/pool.js';
 import { requireAuth, AuthRequest } from '../middleware/auth.js';
 
 export const campsRouter = Router();
+
+const isUuid = (val?: string): boolean =>
+  typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
 
 interface Camp {
   id: string;
@@ -128,7 +132,7 @@ campsRouter.post('/:id/register', requireAuth, async (req: AuthRequest, res: Res
     const { donorName, donorPhone, bloodGroup, slotTime } = parsed;
     const donorId = req.user!.id;  // [H2] Always use authenticated user's identity
 
-    const registrationId = `reg_${Date.now()}`;
+    const registrationId = crypto.randomUUID();
     const passCode = `CAMP-PASS-${campId.slice(-3).toUpperCase()}-${bloodGroup.replace('+', 'POS').replace('-', 'NEG')}-${Math.floor(1000 + Math.random() * 9000)}`;
 
     const registrationRecord = {
@@ -151,13 +155,14 @@ campsRouter.post('/:id/register', requireAuth, async (req: AuthRequest, res: Res
     const targetCamp = defaultCamps.find(c => c.id === campId);
     if (targetCamp) targetCamp.currentRegistrations += 1;
 
-    // 2. Persist to DB if active
-    if (pool) {
+    // 2. Persist to DB if active and campId is a valid UUID
+    if (pool && isUuid(campId)) {
       try {
+        const dbDonorId = isUuid(donorId) ? donorId : null;
         await pool.query(
-          `INSERT INTO camp_registrations (id, camp_id, donor_id, donor_name, donor_phone, blood_group, slot_time)
-           VALUES ($1, $2, $3, $4, $5, $6, $7);`,
-          [registrationId, campId, donorId, donorName, donorPhone, bloodGroup, slotTime]
+          `INSERT INTO camp_registrations (id, camp_id, donor_id, donor_name, donor_phone, blood_group, slot_time, pass_code)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8);`,
+          [registrationId, campId, dbDonorId, donorName, donorPhone, bloodGroup, slotTime, passCode]
         );
 
         await pool.query(
@@ -188,7 +193,7 @@ campsRouter.get('/:id/roster', async (req: Request, res: Response, next: NextFun
   try {
     const campId = String(req.params.id);
 
-    if (pool) {
+    if (pool && isUuid(campId)) {
       try {
         const result = await pool.query(
           `SELECT 
@@ -197,6 +202,7 @@ campsRouter.get('/:id/roster', async (req: Request, res: Response, next: NextFun
              donor_phone AS "donorPhone",
              blood_group AS "bloodGroup",
              slot_time AS "slotTime",
+             pass_code AS "passCode",
              status,
              created_at AS "createdAt"
            FROM camp_registrations

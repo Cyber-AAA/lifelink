@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import rateLimit from 'express-rate-limit';
 import crypto from 'crypto';
 import { config } from '../config/env.js';
+import { requireAuth, AuthRequest, getUserWhereClause } from '../middleware/auth.js';
 
 export const authRouter = Router();
 
@@ -123,7 +124,7 @@ authRouter.post('/otp/send', otpSendLimiter, async (req: Request, res: Response,
   }
 });
 
-// POST /api/auth/otp/verify — Verify OTP code and return session
+// POST /api/auth/otp/verify — Verify OTP code, upsert user in PostgreSQL, and return session JWT
 authRouter.post('/otp/verify', otpVerifyLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { phone, code } = VerifyOtpSchema.parse(req.body);
@@ -163,8 +164,65 @@ authRouter.post('/otp/verify', otpVerifyLimiter, async (req: Request, res: Respo
     // ✅ Correct — consume the OTP immediately (single use)
     delete otpStore[phone];
 
+    const { pool } = await import('../db/pool.js');
+    let userRecord: {
+      id: string;
+      name: string;
+      email: string | null;
+      phone: string;
+      role: string;
+      bloodGroup: string;
+      isVerified: boolean;
+      createdAt: string;
+    } = {
+      id: `phone:${phone}`,
+      name: 'LifeLink Member',
+      email: null,
+      phone,
+      role: 'donor',
+      bloodGroup: 'O+',
+      isVerified: true,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (pool) {
+      try {
+        const upsertRes = await pool.query(
+          `
+          INSERT INTO users (name, email, phone, role, blood_group, is_verified)
+          VALUES ('LifeLink Member', NULL, $1, 'donor', 'O+', true)
+          ON CONFLICT (phone)
+          DO UPDATE SET
+            is_verified = true,
+            updated_at = NOW()
+          RETURNING id, name, email, phone, role, blood_group AS "bloodGroup", is_verified AS "isVerified", created_at AS "createdAt";
+        `,
+          [phone]
+        );
+        if (upsertRes.rows.length > 0) {
+          userRecord = upsertRes.rows[0];
+        }
+      } catch (err: any) {
+        if (process.env.NODE_ENV === 'production') {
+          console.error('❌ Could not upsert OTP user into PostgreSQL:', err.message);
+          res.status(500).json({
+            success: false,
+            message: 'Failed to synchronize verified phone user with database.',
+          });
+          return;
+        }
+        console.warn('⚠️ Could not persist OTP user to DB, continuing with dev fallback:', err.message);
+      }
+    } else if (process.env.NODE_ENV === 'production') {
+      res.status(500).json({
+        success: false,
+        message: 'Server configuration error: DATABASE_URL is required in production.',
+      });
+      return;
+    }
+
     const token = jwt.sign(
-      { id: `phone:${phone}`, phone, role: 'donor', bloodGroup: 'O+' },
+      { id: userRecord.id, phone: userRecord.phone, role: userRecord.role, bloodGroup: userRecord.bloodGroup },
       config.jwtSecret,
       { expiresIn: '30d' }
     );
@@ -173,8 +231,9 @@ authRouter.post('/otp/verify', otpVerifyLimiter, async (req: Request, res: Respo
       success: true,
       message: 'Phone verified successfully',
       data: {
-        phone,
+        phone: userRecord.phone,
         verified: true,
+        user: userRecord,
         token,
       },
     });
@@ -188,7 +247,7 @@ const SupabaseSyncSchema = z.object({
   email: z.string().email().optional(),
   name: z.string().min(1).max(100),
   bloodGroup: z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']).optional(),
-  phone: z.string().optional(),
+  phone: z.string().regex(/^\+[1-9]\d{7,14}$/, 'Phone must be in E.164 format').optional(),
 });
 
 // POST /api/auth/supabase-sync — Synchronize Supabase Google OAuth profile with PostgreSQL PostGIS
@@ -237,7 +296,7 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
             id: devUserId,
             name: data.name,
             email: devEmail,
-            phone: data.phone || `+1${Date.now().toString().slice(-9)}`,
+            phone: data.phone || null,
             role: 'donor',
             bloodGroup: data.bloodGroup || 'O+',
             isVerified: false,
@@ -274,7 +333,7 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
     const pool = (await import('../db/pool.js')).pool;
 
     const bloodGroup = data.bloodGroup || 'O+';
-    const phone = data.phone || `+1${Date.now().toString().slice(-9)}`;
+    const phone = data.phone || null;
     const verifiedId = supabaseUser.id;
     const verifiedEmail = supabaseUser.email;
     const isVerified = Boolean(
@@ -284,7 +343,7 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
       false
     );
 
-    let userRecord = {
+    let userRecord: Record<string, any> = {
       id: verifiedId,
       name: data.name,
       email: verifiedEmail,
@@ -306,6 +365,8 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
           ON CONFLICT (email) 
           DO UPDATE SET 
             name = EXCLUDED.name,
+            phone = COALESCE(users.phone, EXCLUDED.phone),
+            is_verified = (users.is_verified OR EXCLUDED.is_verified),
             updated_at = NOW()
           RETURNING id, name, email, phone, role, blood_group AS "bloodGroup", is_verified AS "isVerified", created_at AS "createdAt";
         `;
@@ -327,7 +388,7 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
     }
 
     const token = jwt.sign(
-      { id: userRecord.id, role: userRecord.role, bloodGroup: userRecord.bloodGroup },
+      { id: userRecord.id, role: userRecord.role, bloodGroup: userRecord.bloodGroup, phone: userRecord.phone || undefined },
       config.jwtSecret,
       { expiresIn: '30d' }
     );
@@ -338,6 +399,172 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
       data: {
         user: userRecord,
         token,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// GET /api/auth/me — Fetch the authenticated user's profile
+authRouter.get('/me', requireAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const authUser = req.user!;
+    const { pool } = await import('../db/pool.js');
+    const lookup = getUserWhereClause(authUser.id);
+
+    if (pool && lookup) {
+      try {
+        const result = await pool.query(
+          `SELECT
+             id,
+             name,
+             email,
+             phone,
+             role,
+             blood_group AS "bloodGroup",
+             is_eligible AS "isEligible",
+             is_verified AS "isVerified",
+             total_donations AS "totalDonations",
+             response_score AS "responseScore",
+             last_donation_date AS "lastDonationDate",
+             COALESCE(is_available_p2p, true) AS "isAvailableP2P",
+             COALESCE(chat_permission, 'all') AS "chatPermission",
+             ST_Y(location::geometry) AS latitude,
+             ST_X(location::geometry) AS longitude,
+             created_at AS "createdAt"
+           FROM users
+           WHERE ${lookup.column} = $1;`,
+          [lookup.value]
+        );
+        if (result.rows.length > 0) {
+          res.json({ success: true, data: result.rows[0] });
+          return;
+        }
+      } catch (err: any) {
+        console.warn('⚠️ Could not fetch profile from DB, returning token claims:', err.message);
+      }
+    }
+
+    res.json({
+      success: true,
+      data: {
+        id: authUser.id,
+        name: authUser.id.startsWith('dev:') ? authUser.id.slice(4).split('@')[0] : 'LifeLink Member',
+        email: authUser.id.startsWith('dev:') ? authUser.id.slice(4) : null,
+        phone: authUser.phone || (authUser.id.startsWith('phone:') ? authUser.id.slice(6) : null),
+        role: authUser.role,
+        bloodGroup: authUser.bloodGroup || 'O+',
+        isEligible: true,
+        isVerified: true,
+        totalDonations: 0,
+        responseScore: 100,
+        lastDonationDate: null,
+        isAvailableP2P: true,
+        chatPermission: 'all',
+        createdAt: new Date().toISOString(),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const UpdateMeSchema = z.object({
+  name: z.string().min(1).max(100).optional(),
+  email: z.string().email().optional(),
+  phone: z.string().regex(/^\+[1-9]\d{7,14}$/, 'Phone must be in E.164 format').optional(),
+  bloodGroup: z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']).optional(),
+  isAvailableP2P: z.boolean().optional(),
+  chatPermission: z.enum(['all', 'accepted_only']).optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+});
+
+// PATCH /api/auth/me — Update the authenticated user's own profile & GPS location
+authRouter.patch('/me', requireAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const authUser = req.user!;
+    const data = UpdateMeSchema.parse(req.body);
+    const { pool } = await import('../db/pool.js');
+    const lookup = getUserWhereClause(authUser.id);
+
+    if (pool && lookup) {
+      try {
+        const sets: string[] = ['updated_at = NOW()'];
+        const values: any[] = [];
+        let idx = 1;
+
+        if (data.name !== undefined) {
+          sets.push(`name = $${idx++}`);
+          values.push(data.name.trim());
+        }
+        if (data.email !== undefined) {
+          sets.push(`email = $${idx++}`);
+          values.push(data.email.trim());
+        }
+        if (data.phone !== undefined) {
+          sets.push(`phone = $${idx++}`);
+          values.push(data.phone);
+        }
+        if (data.bloodGroup !== undefined) {
+          sets.push(`blood_group = $${idx++}`);
+          values.push(data.bloodGroup);
+        }
+        if (data.isAvailableP2P !== undefined) {
+          sets.push(`is_available_p2p = $${idx++}`);
+          values.push(data.isAvailableP2P);
+        }
+        if (data.chatPermission !== undefined) {
+          sets.push(`chat_permission = $${idx++}`);
+          values.push(data.chatPermission);
+        }
+        if (data.latitude !== undefined && data.longitude !== undefined) {
+          sets.push(`location = ST_SetSRID(ST_MakePoint($${idx++}, $${idx++}), 4326)`);
+          values.push(data.longitude, data.latitude);
+        }
+
+        values.push(lookup.value);
+        const result = await pool.query(
+          `UPDATE users SET ${sets.join(', ')}
+           WHERE ${lookup.column} = $${idx}
+           RETURNING id, name, email, phone, role, blood_group AS "bloodGroup",
+                     is_eligible AS "isEligible", is_verified AS "isVerified",
+                     total_donations AS "totalDonations", response_score AS "responseScore",
+                     last_donation_date AS "lastDonationDate",
+                     COALESCE(is_available_p2p, true) AS "isAvailableP2P",
+                     COALESCE(chat_permission, 'all') AS "chatPermission",
+                     ST_Y(location::geometry) AS latitude,
+                     ST_X(location::geometry) AS longitude,
+                     created_at AS "createdAt";`,
+          values
+        );
+
+        if (result.rows.length > 0) {
+          res.json({ success: true, message: 'Profile updated successfully', data: result.rows[0] });
+          return;
+        }
+      } catch (err: any) {
+        if (err?.code === '23505') {
+          res.status(409).json({ success: false, message: 'Email or phone is already linked to another account.' });
+          return;
+        }
+        console.warn('⚠️ Could not update profile in DB, continuing with fallback:', err.message);
+      }
+    }
+
+    res.json({
+      success: true,
+      message: 'Profile updated',
+      data: {
+        id: authUser.id,
+        name: data.name || 'LifeLink Member',
+        email: data.email || null,
+        phone: data.phone || authUser.phone || null,
+        role: authUser.role,
+        bloodGroup: data.bloodGroup || authUser.bloodGroup || 'O+',
+        isAvailableP2P: data.isAvailableP2P ?? true,
+        chatPermission: data.chatPermission || 'all',
       },
     });
   } catch (error) {

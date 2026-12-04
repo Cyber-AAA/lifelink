@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { pool } from '../db/pool.js';
-import { requireAuth, AuthRequest } from '../middleware/auth.js';
+import { requireAuth, AuthRequest, getUserWhereClause } from '../middleware/auth.js';
 
 export const donorsRouter = Router();
 
@@ -131,9 +131,10 @@ donorsRouter.put('/availability', requireAuth, async (req: AuthRequest, res: Res
     // Use authenticated user's ID — never trust a client-supplied donorId
     const donorId = req.user!.id;
 
-    if (pool) {
+    const lookup = getUserWhereClause(donorId);
+    if (pool && lookup) {
       try {
-        await pool.query('UPDATE users SET is_available_p2p = $1 WHERE id = $2', [isAvailable, donorId]);
+        await pool.query(`UPDATE users SET is_available_p2p = $1 WHERE ${lookup.column} = $2`, [isAvailable, lookup.value]);
       } catch (err: any) {
         console.warn('⚠️ Could not update donor availability in DB, continuing with response:', err.message);
       }
@@ -163,9 +164,10 @@ donorsRouter.put('/chat-permission', requireAuth, async (req: AuthRequest, res: 
     const donorId = req.user!.id;
     const { chatPermission } = parsed;
 
-    if (pool) {
+    const lookup = getUserWhereClause(donorId);
+    if (pool && lookup) {
       try {
-        await pool.query('UPDATE users SET chat_permission = $1 WHERE id = $2', [chatPermission, donorId]);
+        await pool.query(`UPDATE users SET chat_permission = $1 WHERE ${lookup.column} = $2`, [chatPermission, lookup.value]);
       } catch (err: any) {
         console.warn('⚠️ Could not update donor chat permission in DB, continuing with response:', err.message);
       }
@@ -191,7 +193,8 @@ donorsRouter.get('/eligibility', requireAuth, async (req: AuthRequest, res: Resp
     let totalDonations = 0;
     let dbEligibilitySet = false;
 
-    if (pool) {
+    const lookup = getUserWhereClause(donorId);
+    if (pool && lookup) {
       try {
         const result = await pool.query(
           `SELECT 
@@ -202,8 +205,8 @@ donorsRouter.get('/eligibility', requireAuth, async (req: AuthRequest, res: Resp
              last_donation_date AS "lastDonationDate",
              total_donations AS "totalDonations"
            FROM users
-           WHERE id = $1;`,
-          [donorId]
+           WHERE ${lookup.column} = $1;`,
+          [lookup.value]
         );
         if (result.rows.length > 0) {
           const row = result.rows[0];

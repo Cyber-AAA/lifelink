@@ -1,6 +1,10 @@
 import { pool } from '../db/pool.js';
 import { socketService } from './socketService.js';
 import { smsService } from './smsService.js';
+import { getUserWhereClause } from '../middleware/auth.js';
+
+const isUuid = (val?: string): boolean =>
+  typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
 
 export interface PushNotificationPayload {
   recipientId: string;
@@ -23,11 +27,12 @@ export class NotificationService {
 
     tokenCache[userId] = pushToken;
 
-    if (pool) {
+    const lookup = getUserWhereClause(userId);
+    if (pool && lookup) {
       try {
         await pool.query(
-          `UPDATE users SET push_token = $1 WHERE id = $2;`,
-          [pushToken, userId]
+          `UPDATE users SET push_token = $1 WHERE ${lookup.column} = $2;`,
+          [pushToken, lookup.value]
         );
       } catch (err: any) {
         console.warn('⚠️ Could not persist push token to database:', err.message);
@@ -44,9 +49,10 @@ export class NotificationService {
   async getPushToken(userId: string): Promise<string | null> {
     if (tokenCache[userId]) return tokenCache[userId];
 
-    if (pool) {
+    const lookup = getUserWhereClause(userId);
+    if (pool && lookup) {
       try {
-        const res = await pool.query(`SELECT push_token FROM users WHERE id = $1;`, [userId]);
+        const res = await pool.query(`SELECT push_token FROM users WHERE ${lookup.column} = $1;`, [lookup.value]);
         if (res.rows.length > 0 && res.rows[0].push_token) {
           tokenCache[userId] = res.rows[0].push_token;
           return res.rows[0].push_token;
@@ -117,8 +123,8 @@ export class NotificationService {
       await this.sendExpoPush([pushToken], title, body, data);
     }
 
-    // 3. Persist to database if connected
-    if (pool) {
+    // 3. Persist to database if connected and IDs are valid UUIDs
+    if (pool && isUuid(data.requestId) && isUuid(recipientId)) {
       try {
         await pool.query(
           `

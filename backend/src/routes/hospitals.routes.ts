@@ -5,6 +5,9 @@ import { requireAuth, requireRole, AuthRequest } from '../middleware/auth.js';
 
 export const hospitalsRouter = Router();
 
+const isUuid = (val?: string): boolean =>
+  typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+
 const sampleHospitals = [
   {
     id: 'a0000000-0000-0000-0000-000000000001',
@@ -120,7 +123,7 @@ hospitalsRouter.get('/', async (req: Request, res: Response) => {
 hospitalsRouter.get('/:id', async (req: Request, res: Response) => {
   const hospitalId = String(req.params.id);
 
-  if (pool) {
+  if (pool && isUuid(hospitalId)) {
     try {
       const result = await pool.query(
         `
@@ -161,10 +164,11 @@ hospitalsRouter.get('/:id', async (req: Request, res: Response) => {
 
 // GET /api/hospitals/:id/stock — Get live blood inventory
 hospitalsRouter.get('/:id/stock', async (req: Request, res: Response) => {
-  if (pool) {
+  const hospitalId = String(req.params.id);
+  if (pool && isUuid(hospitalId)) {
     try {
-      const hospitalRes = await pool.query('SELECT id, name FROM hospitals WHERE id = $1', [req.params.id]);
-      const stockRes = await pool.query('SELECT blood_group, units_available, last_updated FROM blood_stock WHERE hospital_id = $1', [req.params.id]);
+      const hospitalRes = await pool.query('SELECT id, name FROM hospitals WHERE id = $1', [hospitalId]);
+      const stockRes = await pool.query('SELECT blood_group, units_available, last_updated FROM blood_stock WHERE hospital_id = $1', [hospitalId]);
 
       if (hospitalRes.rows.length > 0) {
         const stockMap: Record<string, number> = {};
@@ -188,7 +192,7 @@ hospitalsRouter.get('/:id/stock', async (req: Request, res: Response) => {
     }
   }
 
-  const hospital = sampleHospitals.find((h) => h.id === req.params.id) || sampleHospitals[0];
+  const hospital = sampleHospitals.find((h) => h.id === hospitalId) || sampleHospitals[0];
   res.json({
     success: true,
     data: {
@@ -211,7 +215,7 @@ hospitalsRouter.put('/:id/stock', requireAuth, requireRole('admin', 'hospital_ad
     const hospitalId = String(req.params.id);
     const { bloodGroup, unitsAvailable } = UpdateStockSchema.parse(req.body);
 
-    if (pool) {
+    if (pool && isUuid(hospitalId)) {
       await pool.query(
         `
         INSERT INTO blood_stock (hospital_id, blood_group, units_available, last_updated)

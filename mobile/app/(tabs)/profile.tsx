@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -23,8 +23,9 @@ export default function ProfileScreen() {
   const [chatPermission, setChatPermission] = useState<'all' | 'accepted_only'>('accepted_only');
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
-  // User Profile
-  const user = {
+  // User Profile (hydrated from /api/auth/me when signed in)
+  const [user, setUser] = useState({
+    id: 'demo-user',
     name: 'Ahmad Khan',
     phone: '+92 300 1234567',
     bloodGroup: 'O+',
@@ -34,7 +35,42 @@ export default function ProfileScreen() {
     reliabilityScore: 98,
     memberSince: 'March 2024',
     qrPayload: 'LIFELINK-DONOR-O-POS-AHMAD-K-9821',
-  };
+  });
+
+  useEffect(() => {
+    let active = true;
+    authService
+      .getMe()
+      .then((res) => {
+        if (!active || !res?.data) return;
+        const p = res.data;
+        const donations = p.totalDonations ?? 0;
+        const bgSlug = String(p.bloodGroup || 'O+').replace('+', 'POS').replace('-', 'NEG');
+        const created = p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'Member';
+        setUser({
+          id: p.id,
+          name: p.name || 'LifeLink Member',
+          phone: p.phone || p.email || 'Verified Account',
+          bloodGroup: p.bloodGroup || 'O+',
+          city: 'Lahore, Pakistan',
+          donationsCount: donations,
+          livesSavedEstimate: donations * 3,
+          reliabilityScore: p.responseScore ?? 100,
+          memberSince: created,
+          qrPayload: `LIFELINK-DONOR-${bgSlug}-${String(p.id).slice(-6).toUpperCase()}`,
+        });
+        if (typeof p.isAvailableP2P === 'boolean') setIsAvailable(p.isAvailableP2P);
+        if (p.chatPermission === 'all' || p.chatPermission === 'accepted_only') {
+          setChatPermission(p.chatPermission);
+        }
+      })
+      .catch(() => {
+        // Keep offline/demo profile when unauthenticated or server unreachable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const toggleAvailability = async (value: boolean) => {
     setIsAvailable(value);

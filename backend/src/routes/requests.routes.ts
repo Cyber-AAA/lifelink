@@ -134,7 +134,8 @@ requestsRouter.get('/', async (_req: Request, res: Response) => {
 
 // GET /api/requests/:id — Get details + real-time status
 requestsRouter.get('/:id', async (req: Request, res: Response) => {
-  if (pool) {
+  const requestId = String(req.params.id);
+  if (pool && isUuid(requestId)) {
     try {
       const result = await pool.query(
         `
@@ -156,7 +157,7 @@ requestsRouter.get('/:id', async (req: Request, res: Response) => {
         LEFT JOIN hospitals h ON r.hospital_id = h.id
         WHERE r.id = $1;
       `,
-        [req.params.id]
+        [requestId]
       );
 
       if (result.rows.length > 0) {
@@ -168,7 +169,7 @@ requestsRouter.get('/:id', async (req: Request, res: Response) => {
     }
   }
 
-  const request = sampleRequests.find((r) => r.id === req.params.id) || sampleRequests[0];
+  const request = sampleRequests.find((r) => r.id === requestId) || sampleRequests[0];
   res.json({
     success: true,
     data: request,
@@ -420,100 +421,114 @@ requestsRouter.post('/sos', requireAuth, sosRateLimiter, async (req: AuthRequest
   }
 });
 
+const RespondSchema = z.object({
+  status: z.enum(['accepted', 'declined']).default('accepted'),
+});
+
 // POST /api/requests/:id/respond — Donor accepts/declines & generates QR Code
 // [C1 FIX] — Requires authentication; donorId always taken from the verified JWT token
-requestsRouter.post('/:id/respond', requireAuth, async (req: AuthRequest, res: Response) => {
-  const { status } = req.body;
-  const donorId = req.user!.id;  // [C1] Never trust body.donorId — use JWT identity
-  const requestId = String(req.params.id);
-  const qrCode = status === 'accepted' ? `LL-QR-${requestId}-${donorId.slice(-6)}-${Date.now()}` : null;
+requestsRouter.post('/:id/respond', requireAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const { status } = RespondSchema.parse(req.body);
+    const donorId = req.user!.id;  // [C1] Never trust body.donorId — use JWT identity
+    const requestId = String(req.params.id);
+    const qrCode = status === 'accepted' ? `LL-QR-${requestId}-${donorId.slice(-6)}-${Date.now()}` : null;
 
-  if (pool && status === 'accepted') {
-    try {
-      // 1. Upsert into request_responses — avoid duplicate rows per donor+request
-      await pool.query(
-        `
-        INSERT INTO request_responses (request_id, donor_id, status, qr_confirmation_code, responded_at)
-        VALUES ($1, $2, $3, $4, NOW())
-        ON CONFLICT (request_id, donor_id)
-        DO UPDATE SET
-          status = EXCLUDED.status,
-          qr_confirmation_code = EXCLUDED.qr_confirmation_code,
-          responded_at = NOW();
-      `,
-        [requestId, donorId, status, qrCode]
-      );
+    if (pool && isUuid(requestId) && isUuid(donorId)) {
+      try {
+        // 1. Upsert into request_responses — avoid duplicate rows per donor+request
+        await pool.query(
+          `
+          INSERT INTO request_responses (request_id, donor_id, status, qr_confirmation_code, responded_at)
+          VALUES ($1, $2, $3, $4, NOW())
+          ON CONFLICT (request_id, donor_id)
+          DO UPDATE SET
+            status = EXCLUDED.status,
+            qr_confirmation_code = EXCLUDED.qr_confirmation_code,
+            responded_at = NOW();
+        `,
+          [requestId, donorId, status, qrCode]
+        );
 
-      // 2. Update blood_requests status to partially_fulfilled / matching
-      await pool.query(
-        `
-        UPDATE blood_requests 
-        SET status = 'partially_fulfilled' 
-        WHERE id = $1 AND status = 'open';
-      `,
-        [requestId]
-      );
-    } catch (err: any) {
-      console.warn('⚠️ DB response update error, continuing with memory cache:', err.message);
+        // 2. Update blood_requests status when accepted
+        if (status === 'accepted') {
+          await pool.query(
+            `
+            UPDATE blood_requests 
+            SET status = 'partially_fulfilled' 
+            WHERE id = $1 AND status = 'open';
+          `,
+            [requestId]
+          );
+        }
+      } catch (err: any) {
+        console.warn('⚠️ DB response update error, continuing with memory cache:', err.message);
+      }
     }
-  }
 
-  // Save to memory cache for quick QR confirmation lookups
-  if (qrCode) {
-    memoryResponses[qrCode] = {
+    // Save to memory cache for quick QR confirmation lookups
+    if (qrCode) {
+      memoryResponses[qrCode] = {
+        requestId,
+        donorId,
+        status: 'accepted',
+        qrCode,
+        acceptedAt: new Date().toISOString(),
+      };
+    }
+
+    // Real-time broadcast to request room: Requester sees progress bar move!
+    socketService.notifyRequestRoom(requestId, 'donor:accepted', {
       requestId,
       donorId,
-      status: 'accepted',
-      qrCode,
-      acceptedAt: new Date().toISOString(),
-    };
-  }
-
-  // Real-time broadcast to request room: Requester sees progress bar move!
-  socketService.notifyRequestRoom(requestId, 'donor:accepted', {
-    requestId,
-    donorId,
-    status,
-    qrConfirmationCode: qrCode,
-  });
-
-  res.json({
-    success: true,
-    message: status === 'accepted' ? 'Request accepted! QR code generated for hospital verification.' : 'Response recorded.',
-    data: {
-      requestId,
-      donorId,
-      status: status || 'accepted',
+      status,
       qrConfirmationCode: qrCode,
-      confirmedAt: new Date().toISOString(),
-    },
-  });
+    });
+
+    res.json({
+      success: true,
+      message: status === 'accepted' ? 'Request accepted! QR code generated for hospital verification.' : 'Response recorded.',
+      data: {
+        requestId,
+        donorId,
+        status,
+        qrConfirmationCode: qrCode,
+        confirmedAt: new Date().toISOString(),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 // POST /api/requests/:id/confirm — Hospital scans QR code to verify donation
 // [C5 FIX] — Removes the insecure 'LL-QR-' prefix bypass that let forged codes succeed when DB was offline
-// [H5 FIX] — Fetches actual bloodGroup and hospitalName from DB instead of hardcoded values
+// [H5 FIX] — Fetches actual bloodGroup, hospitalName, and donorName from DB instead of hardcoded values
 requestsRouter.post('/:id/confirm', requireAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { qrCode } = ConfirmDonationSchema.parse(req.body);
     const requestId = String(req.params.id);
 
     let confirmedDonorId = 'donor_unknown';
+    let confirmedDonorName: string | undefined;
     let verified = false;
     let certBloodGroup = 'O+';
     let certHospitalName = 'General Hospital';
     let certUnits = 1;
 
-    if (pool) {
+    if (pool && isUuid(requestId)) {
       try {
         // 1. Verify QR code in request_responses
         const respRes = await pool.query(
           `
           SELECT rr.donor_id, rr.request_id,
-                 br.blood_group, h.name AS hospital_name
+                 br.blood_group, br.hospital_id,
+                 h.name AS hospital_name,
+                 u.name AS donor_name
           FROM request_responses rr
           JOIN blood_requests br ON br.id = rr.request_id
           LEFT JOIN hospitals h ON h.id = br.hospital_id
+          LEFT JOIN users u ON u.id = rr.donor_id
           WHERE rr.qr_confirmation_code = $1 AND rr.request_id = $2;
         `,
           [qrCode, requestId]
@@ -521,10 +536,12 @@ requestsRouter.post('/:id/confirm', requireAuth, async (req: AuthRequest, res: R
 
         if (respRes.rows.length > 0) {
           confirmedDonorId = respRes.rows[0].donor_id;
+          confirmedDonorName = respRes.rows[0].donor_name || undefined;
           verified = true;
           // [H5] Use real values from DB
           certBloodGroup = respRes.rows[0].blood_group || certBloodGroup;
           certHospitalName = respRes.rows[0].hospital_name || certHospitalName;
+          const hospId = respRes.rows[0].hospital_id || null;
 
           // Mark response as confirmed
           await pool.query(
@@ -561,10 +578,10 @@ requestsRouter.post('/:id/confirm', requireAuth, async (req: AuthRequest, res: R
           // Log into donation_history
           await pool.query(
             `
-            INSERT INTO donation_history (donor_id, request_id, units, donation_date)
-            VALUES ($1, $2, 1, CURRENT_DATE);
+            INSERT INTO donation_history (donor_id, request_id, hospital_id, units, donation_date)
+            VALUES ($1, $2, $3, 1, CURRENT_DATE);
           `,
-            [confirmedDonorId, requestId]
+            [confirmedDonorId, requestId, hospId]
           );
         }
       } catch (err: any) {
@@ -573,7 +590,7 @@ requestsRouter.post('/:id/confirm', requireAuth, async (req: AuthRequest, res: R
     }
 
     // Memory cache fallback — only for cases where the QR was generated while DB was offline
-    if (!verified && memoryResponses[qrCode]) {
+    if (!verified && memoryResponses[qrCode] && memoryResponses[qrCode].requestId === requestId) {
       confirmedDonorId = memoryResponses[qrCode].donorId;
       verified = true;
     }
@@ -588,16 +605,17 @@ requestsRouter.post('/:id/confirm', requireAuth, async (req: AuthRequest, res: R
     }
 
     // Generate verifiable Digital LifeSaver Certificate & Social Share Card
-    // [H5] Now uses real bloodGroup and hospitalName fetched from DB
+    // [H5] Now uses real bloodGroup, donorName, and hospitalName fetched from DB
     const certificate = generateCertificateRecord({
       requestId,
       donorId: confirmedDonorId,
+      donorName: confirmedDonorName,
       bloodGroup: certBloodGroup,
       hospitalName: certHospitalName,
       units: certUnits,
     });
 
-    if (pool) {
+    if (pool && isUuid(requestId) && isUuid(confirmedDonorId)) {
       try {
         await pool.query(
           `INSERT INTO certificates (hash, request_id, donor_id, donor_name, blood_group, hospital_name, units, donation_date)

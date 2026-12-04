@@ -139,6 +139,23 @@ export const authService = {
       await supabase.auth.signOut().catch(() => {});
     }
   },
+  getMe: async () => {
+    const response = await api.get('/auth/me');
+    return response.data;
+  },
+  updateMe: async (updates: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    bloodGroup?: string;
+    isAvailableP2P?: boolean;
+    chatPermission?: 'all' | 'accepted_only';
+    latitude?: number;
+    longitude?: number;
+  }) => {
+    const response = await api.patch('/auth/me', updates);
+    return response.data;
+  },
 };
 
 // Requests Service
