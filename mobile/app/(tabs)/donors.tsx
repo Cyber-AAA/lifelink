@@ -55,12 +55,12 @@ export default function DonorsScreen() {
       if (res && res.data && Array.isArray(res.data) && res.data.length > 0) {
         const mapped = res.data.map((d: any, idx: number) => ({
           id: d.id || String(idx),
-          name: d.name ? d.name.split(' ')[0] + ' ' + (d.name.split(' ')[1] ? d.name.split(' ')[1][0] + '.' : '') : 'Verified Donor',
+          name: d.name || 'Verified Donor',
           bloodGroup: d.bloodGroup || 'O+',
-          city: d.city || 'Nearby',
-          distanceKm: d.distanceKm ? Number((d.distanceKm / 1000).toFixed(1)) : 1.5 + idx * 0.7,
-          donationsCount: d.donationsCount || 5 + idx * 3,
-          reliabilityScore: d.reliabilityScore || 96,
+          city: d.area || d.city || 'Nearby',
+          distanceKm: typeof d.distanceKm === 'number' ? Number(d.distanceKm.toFixed(1)) : 1.5 + idx * 0.7,
+          donationsCount: d.totalDonations ?? d.donationsCount ?? 0,
+          reliabilityScore: d.responseScore ?? d.reliabilityScore ?? 100,
           isAvailable: d.isAvailableP2P !== false,
           lastActive: 'Active now',
         }));

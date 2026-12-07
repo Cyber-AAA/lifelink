@@ -77,22 +77,37 @@ export default function FeedScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const formatTimeAgo = (iso?: string): string => {
+    if (!iso) return 'Just now';
+    const diffMin = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+    if (diffMin < 1) return 'Just now';
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}h ago`;
+    return `${Math.floor(diffHr / 24)}d ago`;
+  };
+
   const fetchFeed = useCallback(async () => {
     try {
       const res = await requestService.getRequests();
       if (res && res.data && Array.isArray(res.data) && res.data.length > 0) {
-        const mapped = res.data.map((r: any, idx: number) => ({
-          id: r.id || `req_${idx}`,
-          patientName: r.patientName || 'Emergency Patient',
-          hospitalName: r.hospitalName || r.locationName || 'Regional Hospital Center',
-          bloodGroup: r.bloodGroup || 'O+',
-          unitsNeeded: r.unitsNeeded || 2,
-          unitsFulfilled: Math.min(1, r.unitsNeeded || 2),
-          urgency: r.urgency === 'critical' ? 'critical' : r.urgency === 'urgent' ? 'urgent' : 'normal',
-          distanceKm: r.distanceKm ? Number((r.distanceKm / 1000).toFixed(1)) : 1.4 + idx * 0.9,
-          timeAgo: 'Just now',
-          status: r.status || 'open',
-        }));
+        const mapped = res.data.map((r: any, idx: number) => {
+          const needed = r.unitsNeeded || 1;
+          const fulfilled =
+            r.status === 'fulfilled' ? needed : r.status === 'partially_fulfilled' ? Math.min(1, needed) : 0;
+          return {
+            id: r.id || `req_${idx}`,
+            patientName: r.patientName || 'Emergency Patient',
+            hospitalName: r.hospitalName || r.locationName || 'Regional Hospital Center',
+            bloodGroup: r.bloodGroup || 'O+',
+            unitsNeeded: needed,
+            unitsFulfilled: fulfilled,
+            urgency: r.urgency === 'critical' ? 'critical' : r.urgency === 'urgent' ? 'urgent' : 'normal',
+            distanceKm: typeof r.distanceKm === 'number' ? Number(r.distanceKm.toFixed(1)) : 1.4 + idx * 0.9,
+            timeAgo: formatTimeAgo(r.createdAt),
+            status: r.status || 'open',
+          };
+        });
         setRequests(mapped);
       }
     } catch {

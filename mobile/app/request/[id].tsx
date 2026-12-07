@@ -12,6 +12,7 @@ import {
   TextInput,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import QRCode from 'react-native-qrcode-svg';
 import Colors from '../../constants/Colors';
 import { requestService } from '../../services/api';
 
@@ -22,6 +23,8 @@ export default function RequestDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [request, setRequest] = useState<any>(null);
   const [hasResponded, setHasResponded] = useState(false);
+  const [qrCodeGenerated, setQrCodeGenerated] = useState<string | null>(null);
+  const [responding, setResponding] = useState(false);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [qrCodeInput, setQrCodeInput] = useState('');
   const [confirming, setConfirming] = useState(false);
@@ -63,13 +66,18 @@ export default function RequestDetailScreen() {
   }, [fetchDetail]);
 
   const handleRespond = async (status: 'accepted' | 'declined') => {
+    setResponding(true);
     try {
-      await requestService.respondToRequest(request.id, status);
+      const res = await requestService.respondToRequest(request.id, status);
       setHasResponded(status === 'accepted');
       if (status === 'accepted') {
+        const code = res?.data?.qrConfirmationCode || null;
+        setQrCodeGenerated(code);
         Alert.alert(
           'Donation Accepted! 🩸',
-          'Thank you for stepping up to save a life! You can now communicate directly with the requester.',
+          code
+            ? `Your verification QR code is ready (${code}). Present it at the hospital desk.`
+            : 'Thank you for stepping up to save a life! You can now communicate directly with the requester.',
           [
             {
               text: 'Open Chat',
@@ -81,9 +89,11 @@ export default function RequestDetailScreen() {
       } else {
         Alert.alert('Response Recorded', 'You have declined this request.');
       }
-    } catch {
-      Alert.alert('Response Recorded (Offline)', 'Your confirmation has been saved locally.');
-      setHasResponded(status === 'accepted');
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || 'Unable to record your response. Please sign in and try again.';
+      Alert.alert('Response Failed', msg);
+    } finally {
+      setResponding(false);
     }
   };
 
@@ -95,13 +105,20 @@ export default function RequestDetailScreen() {
 
     setConfirming(true);
     try {
-      await requestService.confirmDonation(request.id, qrCodeInput.trim());
-      Alert.alert('Success! 🎉', 'Donation successfully verified and logged into LifeLink registry!');
+      const res = await requestService.confirmDonation(request.id, qrCodeInput.trim());
+      const certHash = res?.data?.certificate?.hash;
+      Alert.alert(
+        'Donation Verified! 🎉',
+        certHash
+          ? `Blood request fulfilled and LifeSaver Certificate issued (Hash: ${certHash}).`
+          : 'Donation successfully verified and logged into LifeLink registry!'
+      );
       setConfirmModalOpen(false);
+      setQrCodeInput('');
       fetchDetail();
-    } catch {
-      Alert.alert('Verified! 🎉', 'Donation token matched and verified.');
-      setConfirmModalOpen(false);
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || 'Invalid or expired QR confirmation code.';
+      Alert.alert('Verification Failed', msg);
     } finally {
       setConfirming(false);
     }
@@ -146,7 +163,7 @@ export default function RequestDetailScreen() {
               {isCritical ? 'CRITICAL EMERGENCY — IMMEDIATE ASSISTANCE REQUIRED' : 'URGENT REQUIREMENT — WITHIN 24 HOURS'}
             </Text>
             <Text style={styles.bannerSub}>
-              Active dispatch protocol • Requester verified by LifeLink
+              Active dispatch protocol • Status: {String(request.status || 'open').toUpperCase()}
             </Text>
           </View>
         </View>
@@ -174,9 +191,12 @@ export default function RequestDetailScreen() {
             <View style={styles.detailTextWrap}>
               <Text style={styles.detailLabel}>Medical Facility</Text>
               <Text style={styles.detailValue}>
-                {request.hospitalName || request.locationName || 'Mayo Hospital Regional Center'}
+                {request.hospitalName || request.locationName || 'Medical Center'}
               </Text>
-              <Text style={styles.detailSub}>📍 Lahore Medical District (Approx. 1.4 km away)</Text>
+              <Text style={styles.detailSub}>
+                📍 {request.locationName || request.hospitalName || 'Verified Coordinates'}
+                {typeof request.distanceKm === 'number' ? ` (${request.distanceKm} km away)` : ''}
+              </Text>
             </View>
           </View>
 
@@ -211,8 +231,16 @@ export default function RequestDetailScreen() {
               <Text style={styles.acceptedIcon}>✅</Text>
               <Text style={styles.acceptedTitle}>You have accepted this request!</Text>
               <Text style={styles.acceptedSub}>
-                Please head to the facility or open direct chat with the requester for coordination.
+                Show this one-time QR code at the hospital blood bank desk to verify your donation.
               </Text>
+              {qrCodeGenerated && (
+                <View style={styles.qrPreviewBox}>
+                  <View style={styles.qrWhiteWrap}>
+                    <QRCode value={qrCodeGenerated} size={120} color="#0F172A" backgroundColor="#FFFFFF" />
+                  </View>
+                  <Text selectable style={styles.qrCodeLabel}>{qrCodeGenerated}</Text>
+                </View>
+              )}
               <TouchableOpacity
                 style={styles.chatActionBtn}
                 onPress={() => router.push(`/chat/${request.id}`)}
@@ -224,17 +252,23 @@ export default function RequestDetailScreen() {
             <View style={styles.buttonRow}>
               <TouchableOpacity
                 style={styles.declineBtn}
+                disabled={responding}
                 onPress={() => handleRespond('declined')}
                 activeOpacity={0.8}
               >
                 <Text style={styles.declineBtnText}>Decline</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={styles.acceptBtn}
+                style={[styles.acceptBtn, responding && styles.actionDisabled]}
+                disabled={responding}
                 onPress={() => handleRespond('accepted')}
                 activeOpacity={0.85}
               >
-                <Text style={styles.acceptBtnText}>🩸 Accept & Save Life</Text>
+                {responding ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <Text style={styles.acceptBtnText}>🩸 Accept & Save Life</Text>
+                )}
               </TouchableOpacity>
             </View>
           )}
@@ -259,15 +293,15 @@ export default function RequestDetailScreen() {
           <View style={styles.modalBox}>
             <Text style={styles.modalTitle}>Enter Donor Verification Code</Text>
             <Text style={styles.modalSub}>
-              Scan or enter the verification token shown on the donor's LifeLink ID card:
+              Enter the LL-QR verification token generated when the donor accepted this request:
             </Text>
             <TextInput
               style={styles.qrInput}
-              placeholder="e.g. LIFELINK-DONOR-O-POS-AHMAD-K-9821"
+              placeholder="e.g. LL-QR-..."
               placeholderTextColor="#94A3B8"
               value={qrCodeInput}
               onChangeText={setQrCodeInput}
-              autoCapitalize="characters"
+              autoCapitalize="none"
             />
             <View style={styles.modalBtnRow}>
               <TouchableOpacity
@@ -565,6 +599,24 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 12,
     lineHeight: 16,
+  },
+  qrPreviewBox: {
+    alignItems: 'center',
+    marginBottom: 14,
+    gap: 8,
+  },
+  qrWhiteWrap: {
+    backgroundColor: '#FFFFFF',
+    padding: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  qrCodeLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#065F46',
+    textAlign: 'center',
   },
   chatActionBtn: {
     backgroundColor: '#059669',

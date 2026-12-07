@@ -105,16 +105,32 @@ export default function HospitalsScreen() {
     try {
       const res = await hospitalService.getHospitals();
       if (res && res.data && Array.isArray(res.data) && res.data.length > 0) {
-        const mapped = res.data.map((h: any, idx: number) => ({
-          id: h.id || `hosp-${idx}`,
-          name: h.name || 'Emergency Center',
-          address: h.address || 'Medical District',
-          phone: h.phone || '+92 42 111-222-333',
-          distanceKm: h.distanceKm ? Number((h.distanceKm / 1000).toFixed(1)) : 1.8 + idx,
-          isVerified: h.isVerified !== false,
-          totalUnitsAvailable: h.totalUnits || 35,
-          stock: h.inventory || FALLBACK_HOSPITALS[idx % FALLBACK_HOSPITALS.length].stock,
-        }));
+        const mapped: Hospital[] = res.data.map((h: any, idx: number) => {
+          let stockList: HospitalStock[] = FALLBACK_HOSPITALS[idx % FALLBACK_HOSPITALS.length].stock;
+          if (Array.isArray(h.stock)) {
+            stockList = h.stock;
+          } else if (h.stock && typeof h.stock === 'object') {
+            stockList = BLOOD_TYPES.map((bt) => {
+              const units = Number(h.stock[bt] ?? 0);
+              const status: HospitalStock['status'] =
+                units <= 2 ? 'critical' : units <= 5 ? 'low' : 'normal';
+              return { bloodType: bt, units, status };
+            });
+          }
+
+          const totalUnitsAvailable = stockList.reduce((sum, s) => sum + (s.units || 0), 0);
+
+          return {
+            id: h.id || `hosp-${idx}`,
+            name: h.name || 'Emergency Center',
+            address: h.address || 'Medical District',
+            phone: h.contactPhone || h.phone || '+92 42 111-222-333',
+            distanceKm: typeof h.distanceKm === 'number' ? Number(h.distanceKm.toFixed(1)) : 1.8 + idx,
+            isVerified: h.isVerified !== false,
+            totalUnitsAvailable,
+            stock: stockList,
+          };
+        });
         setHospitals(mapped);
       }
     } catch {

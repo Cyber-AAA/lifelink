@@ -13,6 +13,7 @@ import {
   KeyboardAvoidingView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import * as Location from 'expo-location';
 import Colors from '../../constants/Colors';
 import { requestService } from '../../services/api';
 
@@ -51,7 +52,22 @@ export default function NewRequestScreen() {
 
     setSubmitting(true);
     try {
-      await requestService.createRequest({
+      let latitude = 31.5204;
+      let longitude = 74.3587;
+      try {
+        const perm = await Location.requestForegroundPermissionsAsync();
+        if (perm.status === 'granted') {
+          const pos = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          });
+          latitude = pos.coords.latitude;
+          longitude = pos.coords.longitude;
+        }
+      } catch {
+        // Fallback to default city coordinates if GPS unavailable
+      }
+
+      const res = await requestService.createRequest({
         patientName: patientName.trim(),
         bloodGroup,
         unitsNeeded,
@@ -59,13 +75,14 @@ export default function NewRequestScreen() {
         locationName: locationName.trim(),
         notes: notes.trim() || undefined,
         chatPermission,
-        latitude: 31.5204, // Default Lahore coords
-        longitude: 74.3587,
+        latitude,
+        longitude,
       });
 
+      const matchedCount = res?.data?.matchedDonorsCount ?? 0;
       Alert.alert(
         'Emergency Broadcast Dispatched! 🚨',
-        `Your request for ${unitsNeeded} unit(s) of ${bloodGroup} blood has been alerted to nearby donors and blood banks.`,
+        `Your request for ${unitsNeeded} unit(s) of ${bloodGroup} blood alerted ${matchedCount} nearby compatible donor(s).`,
         [
           {
             text: 'View Emergency Feed',
@@ -74,16 +91,8 @@ export default function NewRequestScreen() {
         ]
       );
     } catch (err: any) {
-      Alert.alert(
-        'Broadcast Created (Offline Fallback)',
-        `Request registered locally for ${patientName}. Responders will be notified once connected.`,
-        [
-          {
-            text: 'OK',
-            onPress: () => router.replace('/(tabs)'),
-          },
-        ]
-      );
+      const msg = err?.response?.data?.message || err?.message || 'Unable to create blood request. Please sign in and try again.';
+      Alert.alert('Broadcast Failed', msg);
     } finally {
       setSubmitting(false);
     }
