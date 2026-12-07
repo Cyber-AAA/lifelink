@@ -84,7 +84,7 @@ export default function ReportsPage() {
     { name: "normal", value: requests.filter((r) => r.urgency === "normal").length },
   ];
   // Cell colors: red, amber, blue
-  const URGENCY_COLORS = ["#ef4444", "#f59e0b", "#3b82f6"];
+  const URGENCY_COLORS = ["#F43F5E", "#F59E0B", "#2563EB"];
 
   // Chart 3 data: count requests per status (all six, even 0)
   const statusData = STATUSES.map((s) => ({
@@ -97,7 +97,7 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-semibold text-gray-900">Reports</h2>
+      <h2 className="text-3xl font-bold text-[var(--color-heading-deep)]">Reports</h2>
 
       {loading && <div className="text-sm text-gray-500">Loading...</div>}
       {error && (
@@ -111,26 +111,31 @@ export default function ReportsPage() {
 
       {!loading && !error && !isEmpty && (
         <>
+<div className="grid gap-4 lg:grid-cols-2">
           {/* 1. Blood group: requested vs in stock (grouped bar) */}
-          <div className="rounded-xl border border-gray-200 shadow-sm p-5 bg-white">
-            <h3 className="text-lg font-semibold text-gray-900">
-              Blood group: units requested vs units in stock
-            </h3>
+          <div className="card p-5 space-y-3">
+            <div>
+              <h3 className="text-lg font-semibold text-[var(--color-heading)]">Blood group: units requested vs units in stock</h3>
+              <p className="text-sm text-[var(--color-muted)]">Requested units vs in-stock units by blood group</p>
+            </div>
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={groupData}>
                 <XAxis dataKey="name" />
                 <YAxis />
                 <Tooltip />
                 <Legend />
-                <Bar dataKey="requested" name="Requested" fill="#2563eb" />
-                <Bar dataKey="inStock" name="In stock" fill="#10b981" />
+                <Bar dataKey="requested" name="Requested" fill="#2563EB" />
+                <Bar dataKey="inStock" name="In stock" fill="#10B981" />
               </BarChart>
             </ResponsiveContainer>
           </div>
 
           {/* 2. Requests by urgency (pie) */}
-          <div className="rounded-xl border border-gray-200 shadow-sm p-5 bg-white">
-            <h3 className="text-lg font-semibold text-gray-900">Requests by urgency</h3>
+          <div className="card p-5 space-y-3">
+            <div>
+              <h3 className="text-lg font-semibold text-[var(--color-heading)]">Requests by urgency</h3>
+              <p className="text-sm text-[var(--color-muted)]">Distribution of request urgency</p>
+            </div>
             <ResponsiveContainer width="100%" height={300}>
               <PieChart>
                 <Pie data={urgencyData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100}>
@@ -143,20 +148,24 @@ export default function ReportsPage() {
               </PieChart>
             </ResponsiveContainer>
           </div>
+        </div>
 
-          {/* 3. Requests by status (bar, all six) */}
-          <div className="rounded-xl border border-gray-200 shadow-sm p-5 bg-white">
-            <h3 className="text-lg font-semibold text-gray-900">Requests by status</h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={statusData}>
-                <XAxis dataKey="name" />
-                <YAxis allowDecimals={false} />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="count" name="Requests" fill="#7c3aed" />
-              </BarChart>
-            </ResponsiveContainer>
+        {/* 3. Requests by status (bar, all six) */}
+        <div className="card p-5 space-y-3">
+          <div>
+            <h3 className="text-lg font-semibold text-[var(--color-heading)]">Requests by status</h3>
+            <p className="text-sm text-[var(--color-muted)]">Count of requests per status</p>
           </div>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={statusData}>
+              <XAxis dataKey="name" />
+              <YAxis allowDecimals={false} />
+              <Tooltip />
+              <Legend />
+              <Bar dataKey="count" name="Requests" fill="#F43F5E" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
 
           {/* Caption */}
           <p className="text-xs text-gray-400">

@@ -22,85 +22,84 @@ export default function VerificationPage() {
   };
 
   const StatusBadge = ({ status }: { status: string }) => {
-    const colors = {
-      pending: "bg-amber-100 text-amber-800",
-      approved: "bg-green-100 text-green-800",
-      rejected: "bg-red-100 text-red-800",
-    };
-    return (
-      <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${colors[status as keyof typeof colors] || "bg-gray-100 text-gray-800"}`}>
-        {status}
-      </span>
-    );
+    const cls =
+      status === "pending"
+        ? "badge badge-amber"
+        : status === "approved"
+        ? "badge badge-green"
+        : status === "rejected"
+        ? "badge badge-red"
+        : "badge badge-grey";
+    return <span className={cls}>{status}</span>;
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <DemoBanner />
-      <h2 className="text-2xl font-semibold text-gray-900">Hospital Verification</h2>
+      <h2 className="text-3xl font-bold text-[var(--color-heading-deep)]">Hospital Verification</h2>
 
       {hospitals.length === 0 && (
-        <div className="rounded-lg bg-gray-50 text-gray-500 px-4 py-8 text-center text-sm">
+        <div className="card p-8 text-center text-[var(--color-muted)] text-sm">
           No hospitals waiting for verification.
         </div>
       )}
 
       {hospitals.length > 0 && (
         <>
-          <div className="flex justify-end mb-4">
+          <div className="flex justify-end">
             <button
               onClick={resetAll}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+              className="btn btn-primary bg-white text-[var(--color-heading)] border border-[var(--color-border)] hover:bg-slate-50"
             >
               Reset All
             </button>
           </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm border-collapse">
+          <div className="card overflow-x-auto">
+            <table className="table-base">
               <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">Name</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">License</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">Address</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">Phone</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">Submitted</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">Status</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">Actions</th>
+                <tr>
+                  <th>Name</th>
+                  <th>License</th>
+                  <th>Address</th>
+                  <th>Phone</th>
+                  <th>Submitted</th>
+                  <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {hospitals.map((h) => (
-                  <tr key={h.id} className="border-b border-gray-100">
-                    <td className="px-3 py-2 text-gray-900">{h.name}</td>
-                    <td className="px-3 py-2 text-gray-700">{h.licenseNumber}</td>
-                    <td className="px-3 py-2 text-gray-700">{h.address}</td>
-                    <td className="px-3 py-2 text-gray-700">{h.contactPhone}</td>
-                    <td className="px-3 py-2 text-gray-700">
+                  <tr key={h.id}>
+                    <td className="font-medium text-[var(--color-heading)]">{h.name}</td>
+                    <td className="text-[var(--color-muted)]">{h.licenseNumber}</td>
+                    <td className="text-[var(--color-muted)]">{h.address}</td>
+                    <td className="text-[var(--color-muted)]">{h.contactPhone}</td>
+                    <td className="text-[var(--color-muted)]">
                       {new Date(h.submittedAt).toLocaleDateString()}
                     </td>
-                    <td className="px-3 py-2">
+                    <td>
                       <StatusBadge status={h.status} />
                     </td>
-                    <td className="px-3 py-2">
+                    <td>
                       <div className="flex gap-2">
                         {h.status === "pending" && (
                           <>
                             <button
                               onClick={() => updateStatus(h.id, "approved")}
-                              className="px-3 py-1 text-xs font-medium text-white bg-green-600 rounded hover:bg-green-700 transition-colors"
+                              className="btn btn-primary text-xs"
                             >
                               Approve
                             </button>
                             <button
                               onClick={() => updateStatus(h.id, "rejected")}
-                              className="px-3 py-1 text-xs font-medium text-white bg-red-600 rounded hover:bg-red-700 transition-colors"
+                              className="btn btn-danger text-xs"
                             >
                               Reject
                             </button>
                           </>
                         )}
                         {h.status !== "pending" && (
-                          <span className="text-xs text-gray-500 self-center">
+                          <span className="text-xs text-[var(--color-muted)] self-center">
                             {h.status === "approved" ? "Approved" : "Rejected"}
                           </span>
                         )}
