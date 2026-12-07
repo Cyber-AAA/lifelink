@@ -31,7 +31,6 @@ export default function StockPage() {
     fetch();
   }, []);
 
-  // Compute sums across hospitals; missing stock/object = 0
   const totalRow = bloodGroups.reduce<Record<BloodGroup, number>>(
     (acc, bg) => {
       acc[bg] = hospitals.reduce(
@@ -44,34 +43,38 @@ export default function StockPage() {
   );
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-2xl font-semibold text-gray-900">Stock</h2>
+    <div className="space-y-6">
+      <h2 className="text-3xl font-bold text-[var(--color-heading-deep)]">Stock</h2>
 
-      {loading && <div className="text-sm text-gray-500">Loading...</div>}
+      {loading && (
+        <div className="card p-8 text-center text-[var(--color-muted)] text-sm">
+          Loading...
+        </div>
+      )}
       {error && (
-        <div className="rounded-lg bg-red-50 text-red-700 px-4 py-3 text-sm">
+        <div className="card p-8 text-center text-[var(--color-muted)] text-sm">
           {error}
         </div>
       )}
       {!loading && !error && hospitals.length === 0 && (
-        <div className="rounded-lg bg-gray-50 text-gray-500 px-4 py-8 text-center text-sm">
+        <div className="card p-8 text-center text-[var(--color-muted)] text-sm">
           No hospitals found.
         </div>
       )}
 
       {!loading && !error && hospitals.length > 0 && (
         <>
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm border-collapse">
+          <div className="card overflow-x-auto">
+            <table className="table-base">
               <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">Hospital</th>
+                <tr>
+                  <th>Hospital</th>
                   {bloodGroups.map((bg) => (
-                    <th key={bg} className="text-right px-3 py-2 font-medium text-gray-700">
+                    <th key={bg} style={{ textAlign: "right" }}>
                       {bg}
                     </th>
                   ))}
-                  <th className="text-right px-3 py-2 font-medium text-gray-700">Total Units</th>
+                  <th style={{ textAlign: "right" }}>Total Units</th>
                 </tr>
               </thead>
               <tbody>
@@ -81,44 +84,47 @@ export default function StockPage() {
                     0
                   );
                   return (
-                    <tr key={h.id} className="border-b border-gray-100">
-                      <td className="px-3 py-2 text-gray-900">{h.name}</td>
+                    <tr key={h.id} className="hover:bg-slate-50">
+                      <td className="font-medium text-[var(--color-heading)]">
+                        {h.name}
+                      </td>
                       {bloodGroups.map((bg) => {
                         const val = h?.stock?.[bg] ?? 0;
                         const low = val <= 3;
                         return (
-                          <td
-                            key={bg}
-                            className={`text-right px-3 py-2 ${low ? "text-red-600 font-semibold" : "text-gray-700"}`}
-                          >
-                            {val}
+                          <td key={bg} className="text-right">
+                            {low ? (
+                              <span className="badge badge-red">{val}</span>
+                            ) : (
+                              <span className="text-[var(--color-muted)]">{val}</span>
+                            )}
                           </td>
                         );
                       })}
-                      <td className="text-right px-3 py-2 font-medium text-gray-900">
+                      <td className="text-right font-medium text-[var(--color-heading)]">
                         {rowTotal}
                       </td>
                     </tr>
                   );
                 })}
-                <tr className="border-t-2 border-gray-300 font-semibold">
-                  <td className="px-3 py-2 text-gray-900">Total</td>
+                <tr className="font-semibold text-[var(--color-heading)]">
+                  <td>Total</td>
                   {bloodGroups.map((bg) => (
-                    <td key={bg} className="text-right px-3 py-2 text-gray-900">
+                    <td key={bg} className="text-right">
                       {totalRow[bg]}
                     </td>
                   ))}
-                  <td className="text-right px-3 py-2 text-gray-900">
+                  <td className="text-right">
                     {bloodGroups.reduce((s, bg) => s + totalRow[bg], 0)}
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-[var(--color-muted)]">
             Low stock = 3 units or fewer (UI rule, not set by the backend).
           </p>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-[var(--color-muted)]">
             Calculated from the data returned by GET /hospitals.
           </p>
         </>

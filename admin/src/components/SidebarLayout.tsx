@@ -38,7 +38,7 @@ export default function SidebarLayout({ children }: { children: React.ReactNode 
               to={to}
               end={to === '/'}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
                   isActive
                     ? 'bg-blue-50 text-[#2563EB]'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'

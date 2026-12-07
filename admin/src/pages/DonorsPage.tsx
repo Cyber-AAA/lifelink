@@ -28,54 +28,64 @@ export default function DonorsPage() {
   }, []);
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-2xl font-semibold text-gray-900">Donors</h2>
+    <div className="space-y-6">
+      <h2 className="text-3xl font-bold text-[var(--color-heading-deep)]">Donors</h2>
 
-      {loading && <div className="text-sm text-gray-500">Loading...</div>}
+      {loading && (
+        <div className="card p-8 text-center text-[var(--color-muted)] text-sm">
+          Loading...
+        </div>
+      )}
       {error && (
-        <div className="rounded-lg bg-red-50 text-red-700 px-4 py-3 text-sm">
+        <div className="card p-8 text-center text-[var(--color-muted)] text-sm">
           {error}
         </div>
       )}
       {!loading && !error && donors.length === 0 && (
-        <div className="rounded-lg bg-gray-50 text-gray-500 px-4 py-8 text-center text-sm">
+        <div className="card p-8 text-center text-[var(--color-muted)] text-sm">
           No donors found.
         </div>
       )}
 
       {!loading && !error && donors.length > 0 && (
         <>
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm border-collapse">
+          <div className="card overflow-x-auto">
+            <table className="table-base">
               <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">Name</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">Blood Group</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">Eligible</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">Total Donations</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">Response Score</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">Last Donation</th>
-                  <th className="text-right px-3 py-2 font-medium text-gray-700">Distance (km)</th>
+                <tr>
+                  <th>Name</th>
+                  <th>Blood Group</th>
+                  <th>Eligible</th>
+                  <th>Total Donations</th>
+                  <th>Response Score</th>
+                  <th>Last Donation</th>
+                  <th style={{ textAlign: "right" }}>Distance (km)</th>
                 </tr>
               </thead>
               <tbody>
                 {donors.map((d) => (
-                  <tr key={d.id} className="border-b border-gray-100">
-                    <td className="px-3 py-2 text-gray-900">{d.name}</td>
-                    <td className="px-3 py-2 text-gray-700">{d.bloodGroup}</td>
-                    <td className="px-3 py-2 text-gray-700">
-                      {d.isEligible ? "Yes" : "No"}
+                  <tr key={d.id} className="hover:bg-slate-50">
+                    <td className="font-medium text-[var(--color-heading)]">
+                      {d.name}
                     </td>
-                    <td className="px-3 py-2 text-gray-700">
+                    <td>
+                      <span className="badge badge-blue">{d.bloodGroup}</span>
+                    </td>
+                    <td>
+                      <span className={`badge ${d.isEligible ? "badge-green" : "badge-grey"}`}>
+                        {d.isEligible ? "Yes" : "No"}
+                      </span>
+                    </td>
+                    <td className="text-[var(--color-muted)]">
                       {d.totalDonations}
                     </td>
-                    <td className="px-3 py-2 text-gray-700">
+                    <td className="text-[var(--color-muted)]">
                       {d.responseScore}
                     </td>
-                    <td className="px-3 py-2 text-gray-700">
+                    <td className="text-[var(--color-muted)]">
                       {d.lastDonationDate ?? "-"}
                     </td>
-                    <td className="text-right px-3 py-2 text-gray-700">
+                    <td className="text-right text-[var(--color-muted)]">
                       {d.distanceKm ?? "-"}
                     </td>
                   </tr>
@@ -83,7 +93,7 @@ export default function DonorsPage() {
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-[var(--color-muted)]">
             Data returned by GET /donors. Names are masked by the backend.
           </p>
         </>

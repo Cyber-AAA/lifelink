@@ -28,48 +28,54 @@ export default function CampsPage() {
   }, []);
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-2xl font-semibold text-gray-900">Camps</h2>
+    <div className="space-y-6">
+      <h2 className="text-3xl font-bold text-[var(--color-heading-deep)]">Camps</h2>
 
-      {loading && <div className="text-sm text-gray-500">Loading...</div>}
+      {loading && (
+        <div className="card p-8 text-center text-[var(--color-muted)] text-sm">
+          Loading...
+        </div>
+      )}
       {error && (
-        <div className="rounded-lg bg-red-50 text-red-700 px-4 py-3 text-sm">
+        <div className="card p-8 text-center text-[var(--color-muted)] text-sm">
           {error}
         </div>
       )}
       {!loading && !error && camps.length === 0 && (
-        <div className="rounded-lg bg-gray-50 text-gray-500 px-4 py-8 text-center text-sm">
+        <div className="card p-8 text-center text-[var(--color-muted)] text-sm">
           No camps found.
         </div>
       )}
 
       {!loading && !error && camps.length > 0 && (
         <>
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm border-collapse">
+          <div className="card overflow-x-auto">
+            <table className="table-base">
               <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">Title</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">Organizer</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">Address</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">Start</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-700">End</th>
-                  <th className="text-right px-3 py-2 font-medium text-gray-700">Registrations</th>
+                <tr>
+                  <th>Title</th>
+                  <th>Organizer</th>
+                  <th>Address</th>
+                  <th>Start</th>
+                  <th>End</th>
+                  <th style={{ textAlign: "right" }}>Registrations</th>
                 </tr>
               </thead>
               <tbody>
                 {camps.map((c) => (
-                  <tr key={c.id} className="border-b border-gray-100">
-                    <td className="px-3 py-2 text-gray-900">{c.title}</td>
-                    <td className="px-3 py-2 text-gray-700">{c.organizer}</td>
-                    <td className="px-3 py-2 text-gray-700">{c.address}</td>
-                    <td className="px-3 py-2 text-gray-700">
+                  <tr key={c.id} className="hover:bg-slate-50">
+                    <td className="font-medium text-[var(--color-heading)]">
+                      {c.title}
+                    </td>
+                    <td className="text-[var(--color-muted)]">{c.organizer}</td>
+                    <td className="text-[var(--color-muted)]">{c.address}</td>
+                    <td className="text-[var(--color-muted)]">
                       {new Date(c.startTime).toLocaleString()}
                     </td>
-                    <td className="px-3 py-2 text-gray-700">
+                    <td className="text-[var(--color-muted)]">
                       {new Date(c.endTime).toLocaleString()}
                     </td>
-                    <td className="text-right px-3 py-2 text-gray-900">
+                    <td className="text-right text-[var(--color-heading)]">
                       {c.currentRegistrations} / {c.maxRegistrations}
                     </td>
                   </tr>
@@ -77,7 +83,7 @@ export default function CampsPage() {
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-[var(--color-muted)]">
             Data returned by GET /camps.
           </p>
         </>

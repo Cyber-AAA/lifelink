@@ -23,7 +23,7 @@ body {
 .card {
   background-color: var(--color-card);
   border: 1px solid var(--color-border);
-  border-radius: 1rem;
+  border-radius: 1.5rem;
   box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 }
 
@@ -36,6 +36,13 @@ body {
   font-weight: 600;
   line-height: 1.25;
 }
+
+.badge-blue { background-color: #DBEAFE; color: #1D4ED8; }
+.badge-amber { background-color: #FEF3C7; color: #92400E; }
+.badge-orange { background-color: #FDBA74; color: #9C4221; }
+.badge-green { background-color: #D1FAE5; color: #065F46; }
+.badge-red { background-color: #FEE2E2; color: #991B1B; }
+.badge-grey { background-color: #F1F5F9; color: #475569; }
 
 .btn {
   display: inline-flex;
@@ -81,4 +88,9 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--color-muted);
+  background-color: #F1F5F9;
+}
+
+.table-base tbody tr:hover {
+  background-color: #F8FAFC;
 }
