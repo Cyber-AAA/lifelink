@@ -1,15 +1,51 @@
+import http from 'http';
+import { Server as SocketIOServer } from 'socket.io';
 import { io as ClientIO } from 'socket.io-client';
+import jwt from 'jsonwebtoken';
+import { createApp } from './app.js';
+import { socketService } from './services/socketService.js';
+import { config } from './config/env.js';
 
-const API_BASE = 'http://127.0.0.1:5001/api';
+const TEST_PORT = 5004;
+const API_BASE = `http://127.0.0.1:${TEST_PORT}/api`;
+
+const requesterToken = jwt.sign(
+  { id: 'c0000000-0000-0000-0000-000000000001', role: 'requester', bloodGroup: 'B+' },
+  config.jwtSecret,
+  { expiresIn: '1h' }
+);
+const donorToken = jwt.sign(
+  { id: 'b0000000-0000-0000-0000-000000000001', role: 'donor', bloodGroup: 'B+' },
+  config.jwtSecret,
+  { expiresIn: '1h' }
+);
+const hospitalToken = jwt.sign(
+  { id: 'h0000000-0000-0000-0000-000000000001', role: 'hospital_admin', bloodGroup: 'O+' },
+  config.jwtSecret,
+  { expiresIn: '1h' }
+);
+
+let server: http.Server;
 
 async function runDemoMoment() {
   console.log('\n=============================================================');
   console.log('🩸 LIFELINK — "THE DEMO MOMENT" END-TO-END SIMULATION');
   console.log('=============================================================\n');
 
+  const app = createApp();
+  server = http.createServer(app);
+  const io = new SocketIOServer(server, { cors: { origin: '*' } });
+  socketService.init(io);
+
+  await new Promise<void>((resolve) => {
+    server.listen(TEST_PORT, () => {
+      resolve();
+    });
+  });
+
   // Step 0: Connect WebSocket client to simulate real-time listener (e.g. mobile app)
   console.log('🔌 [Step 0] Connecting mobile client to WebSocket server...');
-  const socket = ClientIO('http://127.0.0.1:5001');
+  const socket = ClientIO(`http://127.0.0.1:${TEST_PORT}`);
 
   await new Promise<void>((resolve) => {
     socket.on('connect', () => {
@@ -22,7 +58,10 @@ async function runDemoMoment() {
   console.log('\n🚑 [Step 1] Requester creates Emergency Blood Request at City General Hospital...');
   const createRes = await fetch(`${API_BASE}/requests`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${requesterToken}`,
+    },
     body: JSON.stringify({
       hospitalId: 'a0000000-0000-0000-0000-000000000001',
       bloodGroup: 'B+',
@@ -61,13 +100,16 @@ async function runDemoMoment() {
     console.log(`   Request Status: ${payload.status.toUpperCase()}! Donor credited.`);
   });
 
-  // Step 2: Top Donor (Alex Rivera) accepts the dispatch
+  // Step 2: Top Donor accepts the dispatch
   const topDonor = topMatches[0].donor;
   console.log(`\n📲 [Step 2] Donor ${topDonor.name} clicks "ACCEPT" on mobile notification...`);
 
   const respondRes = await fetch(`${API_BASE}/requests/${requestId}/respond`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${donorToken}`,
+    },
     body: JSON.stringify({
       status: 'accepted',
       donorId: topDonor.id,
@@ -88,7 +130,10 @@ async function runDemoMoment() {
 
   const confirmRes = await fetch(`${API_BASE}/requests/${requestId}/confirm`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${hospitalToken}`,
+    },
     body: JSON.stringify({
       qrCode,
       hospitalId: 'a0000000-0000-0000-0000-000000000001',
@@ -107,6 +152,16 @@ async function runDemoMoment() {
   console.log('\n=============================================================');
   console.log('🏆 DEMO MOMENT VERIFIED: Full Request → Match → Push → Accept → QR Scan Complete!');
   console.log('=============================================================\n');
+
+  if (server) {
+    server.close(() => {
+      process.exit(0);
+    });
+  }
 }
 
-runDemoMoment().catch(console.error);
+runDemoMoment().catch((err) => {
+  console.error('Fatal error during demo run:', err);
+  if (server) server.close();
+  process.exit(1);
+});

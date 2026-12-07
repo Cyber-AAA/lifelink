@@ -159,14 +159,11 @@ Verify phone OTP code and issue a 30-day LifeLink session token.
 
 #### `POST /api/auth/supabase-sync`
 Synchronize a Supabase-authenticated user (email, Google, or any provider) into LifeLink PostgreSQL and issue a LifeLink JWT.
-* **Auth:** Public / Authenticated
+* **Auth:** Required (`Authorization: Bearer <SUPABASE_ACCESS_TOKEN>`) — verified server-side via Supabase Auth (`/auth/v1/user`). `id` and `email` are extracted strictly from the verified Supabase identity, and any client-supplied `role` is ignored (new users always default to `'donor'`). Fails closed (HTTP 500) if database persistence fails.
 * **Request Body:**
   ```json
   {
-    "id": "e0000000-0000-0000-0000-000000000099",
-    "email": "sarah.jenkins@gmail.com",
     "name": "Sarah Jenkins",
-    "role": "donor",
     "bloodGroup": "O-",
     "phone": "+923001234567"
   }
@@ -386,48 +383,139 @@ Hospital staff scans the donor's QR code to verify and complete the donation.
 ### 4. Hospitals & Blood Banks (`/api/hospitals`)
 
 #### `GET /api/hospitals`
-List verified hospitals and registered blood banks.
+List verified hospitals and registered blood banks with live aggregated inventory, sorted by proximity to the user.
 * **Auth:** Public
+* **Query Parameters (optional):**
+  * `lon`, `lat` — User's GPS coordinates for PostGIS distance sorting.
+  * `bloodGroup` — e.g. `B%2B`, `O-`. When provided, only hospitals with `> 0` units of that blood group are returned.
 * **Response (200 OK):**
   ```json
   {
     "success": true,
+    "total": 2,
     "data": [
       {
-        "id": "hosp_central",
+        "id": "a0000000-0000-0000-0000-000000000001",
         "name": "City General Hospital",
         "licenseNumber": "HOSP-2024-001",
-        "address": "100 Healthcare Blvd, Metro City",
-        "isVerified": true,
+        "address": "100 Healthcare Blvd, Downtown",
         "contactPhone": "+1-555-0199",
+        "isVerified": true,
+        "verificationStatus": "approved",
         "verifiedAt": "2026-01-15T00:00:00.000Z",
+        "latitude": 31.5204,
+        "longitude": 74.3587,
+        "distanceKm": 1.2,
+        "createdAt": "2026-01-15T00:00:00.000Z",
         "stock": {
-          "A+": 12, "A-": 4, "B+": 8, "B-": 2,
-          "AB+": 5, "AB-": 1, "O+": 18, "O-": 3
+          "A+": 14, "A-": 3, "B+": 9, "B-": 2,
+          "AB+": 6, "AB-": 1, "O+": 18, "O-": 2
         }
       }
     ]
   }
   ```
 
-#### `GET /api/hospitals/:id/stock`
-Fetch current blood unit inventory for a hospital.
+#### `GET /api/hospitals/:id`
+Fetch single hospital profile, contact info, coordinates, and live blood inventory.
 * **Auth:** Public
 * **Response (200 OK):**
   ```json
   {
     "success": true,
     "data": {
-      "hospitalId": "hosp_central",
-      "hospitalName": "City General Hospital",
-      "stock": {
-        "A+": 12, "A-": 4, "B+": 8, "B-": 2,
-        "AB+": 5, "AB-": 1, "O+": 18, "O-": 3
-      },
-      "lastUpdated": "2026-10-15T06:00:00.000Z"
+      "id": "a0000000-0000-0000-0000-000000000001",
+      "name": "City General Hospital",
+      "licenseNumber": "HOSP-2024-001",
+      "address": "100 Healthcare Blvd, Downtown",
+      "contactPhone": "+1-555-0199",
+      "isVerified": true,
+      "verificationStatus": "approved",
+      "verifiedAt": "2026-01-15T00:00:00.000Z",
+      "latitude": 31.5204,
+      "longitude": 74.3587,
+      "stock": { "A+": 14, "B+": 9, "O+": 18, "O-": 2 }
     }
   }
   ```
+
+#### `GET /api/hospitals/:id/stock`
+Fetch current blood unit inventory for a specific hospital.
+* **Auth:** Public
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "hospitalId": "a0000000-0000-0000-0000-000000000001",
+      "hospitalName": "City General Hospital",
+      "stock": {
+        "A+": 14, "A-": 3, "B+": 9, "B-": 2,
+        "AB+": 6, "AB-": 1, "O+": 18, "O-": 2
+      },
+      "lastUpdated": "2026-10-18T18:00:00.000Z"
+    }
+  }
+  ```
+
+#### `PUT /api/hospitals/:id/stock`
+Update the unit inventory of a specific blood group for this hospital.
+* **Auth:** Required (`Bearer <token>`) — Hospital Admin / Staff
+* **Request Body:**
+  ```json
+  {
+    "bloodGroup": "O-",
+    "unitsAvailable": 5
+  }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Blood stock updated: O- now has 5 units available.",
+    "data": {
+      "hospitalId": "a0000000-0000-0000-0000-000000000001",
+      "bloodGroup": "O-",
+      "unitsAvailable": 5,
+      "lastUpdated": "2026-10-18T18:05:00.000Z"
+    }
+  }
+  ```
+
+#### `POST /api/hospitals`
+Register/onboard a new hospital or blood bank into LifeLink (defaults to `verificationStatus: "pending"` until approved by an admin).
+* **Auth:** Required (`Bearer <token>`) — `admin` or `hospital_admin`
+* **Request Body:**
+  ```json
+  {
+    "name": "Al-Razi Memorial Hospital",
+    "licenseNumber": "HOSP-PK-2026-09",
+    "address": "42 Gulberg Main Blvd, Lahore",
+    "contactPhone": "+923001234567",
+    "latitude": 31.5204,
+    "longitude": 74.3587
+  }
+  ```
+* **Response (201 Created):**
+  ```json
+  {
+    "success": true,
+    "message": "Hospital registered and pending admin verification",
+    "data": {
+      "id": "uuid",
+      "name": "Al-Razi Memorial Hospital",
+      "licenseNumber": "HOSP-PK-2026-09",
+      "address": "42 Gulberg Main Blvd, Lahore",
+      "contactPhone": "+923001234567",
+      "latitude": 31.5204,
+      "longitude": 74.3587,
+      "isVerified": false,
+      "verificationStatus": "pending",
+      "verifiedAt": null
+    }
+  }
+  ```
+
 
 ---
 
@@ -480,12 +568,15 @@ Retrieve peer-to-peer available donors directory with privacy-preserving masked 
         "isEligible": true,
         "totalDonations": 5,
         "responseScore": 96,
+        "isAvailableP2P": true,
         "lastDonationDate": "2026-05-10",
-        "distanceKm": 3.4
+        "distanceKm": 3.4,
+        "area": "Downtown"
       }
     ]
   }
   ```
+  > Note: `area` is returned when neighborhood metadata is available (including mock fallback mode).
 
 #### `PUT /api/donors/availability`
 Toggle whether the authenticated donor appears in the public P2P donor listing directory.
@@ -588,6 +679,137 @@ Send a new message in the blood request chat room. Broadcasts to WebSocket subsc
     "success": false,
     "message": "Chat restricted: You can only message after accepting this blood request.",
     "code": "CHAT_PERMISSION_DENIED"
+  }
+  ```
+
+---
+
+### 8. Admin Moderation (`/api/admin`)
+
+All `/api/admin/*` endpoints strictly require a valid `Bearer <token>` whose database-verified user has `role: 'admin'`.
+
+#### `GET /api/admin/users`
+List users for admin moderation (Users page).
+* **Auth:** Required (`Bearer <token>`) — `admin` role only
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Users retrieved",
+    "total": 1,
+    "data": [
+      {
+        "id": "usr_demo_1",
+        "name": "Sarah Jenkins",
+        "email": "sarah.jenkins@example.com",
+        "role": "requester",
+        "bloodGroup": "B+",
+        "isBanned": false
+      }
+    ]
+  }
+  ```
+
+#### `PUT /api/admin/users/:id/ban`
+Ban or unban a user account. Banned users are rejected with `403 Forbidden` on authenticated requests and login sync.
+* **Auth:** Required (`Bearer <token>`) — `admin` role only
+* **Request Body:**
+  ```json
+  { "isBanned": true }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "User banned",
+    "data": {
+      "id": "usr_demo_1",
+      "isBanned": true
+    }
+  }
+  ```
+
+#### `GET /api/admin/hospitals/pending`
+List hospitals awaiting verification (supports optional `?status=pending|approved|rejected|all`, defaults to `pending`).
+* **Auth:** Required (`Bearer <token>`) — `admin` role only
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Pending hospitals retrieved",
+    "total": 1,
+    "data": [
+      {
+        "id": "hosp_pending_1",
+        "name": "Riverside Community Hospital",
+        "licenseNumber": "HOSP-2026-014",
+        "address": "42 River Road, North District",
+        "contactPhone": "+1-555-0142",
+        "verificationStatus": "pending",
+        "isVerified": false,
+        "verifiedAt": null,
+        "submittedAt": "2026-11-02T09:15:00.000Z"
+      }
+    ]
+  }
+  ```
+
+#### `PUT /api/admin/hospitals/:id/verify`
+Approve or reject a hospital's verification (keeps `verificationStatus`, `isVerified`, and `verifiedAt` in sync).
+* **Auth:** Required (`Bearer <token>`) — `admin` role only
+* **Request Body:**
+  ```json
+  { "status": "approved" }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Hospital verification status updated",
+    "data": {
+      "id": "hosp_pending_1",
+      "verificationStatus": "approved",
+      "isVerified": true,
+      "verifiedAt": "2026-12-04T13:00:00.000Z"
+    }
+  }
+  ```
+
+#### `GET /api/admin/fraud-flags`
+List active (undismissed) fraud flags (supports `?includeDismissed=true`).
+* **Auth:** Required (`Bearer <token>`) — `admin` role only
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Fraud flags retrieved",
+    "total": 1,
+    "data": [
+      {
+        "id": "ff_001",
+        "rule": "multiple_accounts_same_phone",
+        "severity": "high",
+        "subject": "usr_demo_4",
+        "detail": "Two accounts registered with the same phone number",
+        "flaggedAt": "2026-12-03T09:00:00.000Z",
+        "dismissed": false
+      }
+    ]
+  }
+  ```
+
+#### `PUT /api/admin/fraud-flags/:id/dismiss`
+Dismiss a fraud flag.
+* **Auth:** Required (`Bearer <token>`) — `admin` role only
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Fraud flag dismissed",
+    "data": {
+      "id": "ff_001",
+      "dismissed": true
+    }
   }
   ```
 

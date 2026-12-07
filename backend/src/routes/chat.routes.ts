@@ -24,8 +24,21 @@ const isUuid = (val?: string): boolean =>
 const memoryMessages: Record<string, any[]> = {};
 
 // GET /api/chat/:requestId — Fetch chat history for a blood request
-chatRouter.get('/:requestId', async (req: Request, res: Response) => {
+// [M1 FIX] — Requires authentication; only users with chat permission can read history
+chatRouter.get('/:requestId', requireAuth, async (req: AuthRequest, res: Response) => {
   const requestId = String(req.params.requestId);
+  const callerId = req.user!.id;
+
+  // Apply the same permission check as POST
+  const permission = await canUserChatOnRequest(requestId, callerId);
+  if (!permission.allowed) {
+    res.status(403).json({
+      success: false,
+      message: permission.reason || 'Chat restricted: You must accept this blood request to view messages.',
+      code: 'CHAT_PERMISSION_DENIED',
+    });
+    return;
+  }
 
   if (pool && isUuid(requestId)) {
     try {

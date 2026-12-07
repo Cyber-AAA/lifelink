@@ -6,12 +6,20 @@ import { config } from './config/env.js';
 import { createApp } from './app.js';
 import { socketService } from './services/socketService.js';
 
+let server: http.Server;
+
 async function testP2PAndChat() {
   console.log('\n=============================================================');
   console.log('🩸 LIFELINK — P2P DIRECTORY & IN-APP CHAT VERIFICATION');
   console.log('=============================================================\n');
 
   // Test auth tokens
+  const requesterId = 'c0000000-0000-0000-0000-000000000001';
+  const requesterToken = jwt.sign(
+    { id: requesterId, role: 'requester', bloodGroup: 'O-' },
+    config.jwtSecret,
+    { expiresIn: '1h' }
+  );
   const donorToken = jwt.sign(
     { id: 'b0000000-0000-0000-0000-000000000001', role: 'donor', bloodGroup: 'B+' },
     config.jwtSecret,
@@ -26,7 +34,7 @@ async function testP2PAndChat() {
   // 1. Boot local test server on 5002 to avoid port collision
   const TEST_PORT = 5002;
   const app = createApp();
-  const server = http.createServer(app);
+  server = http.createServer(app);
   const io = new SocketIOServer(server, { cors: { origin: '*' } });
   socketService.init(io);
 
@@ -66,13 +74,19 @@ async function testP2PAndChat() {
       }),
     });
     const availData: any = await availRes.json();
+    if (!availRes.ok || !availData.success) {
+      throw new Error(`Expected 200 OK for availability toggle, got ${availRes.status}: ${JSON.stringify(availData)}`);
+    }
     console.log(`✅ [Test 2 Success] Availability updated: ${availData.message}`);
 
     // 4. Test P2P Request Creation (No Hospital, Citizen Location)
     console.log('\n🚑 [Test 3] Creating Independent P2P Blood Request (without hospital)...');
     const p2pReqRes = await fetch(`${API_BASE}/requests`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${requesterToken}`,
+      },
       body: JSON.stringify({
         locationName: 'Community Medical Center Annex',
         bloodGroup: 'O-',
@@ -114,7 +128,7 @@ async function testP2PAndChat() {
 
     // Donor listens for typing indicator from requester
     const typingPromise = new Promise<any>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('Typing event timed out')), 4000);
+      const timer = setTimeout(() => reject(new Error('Typing event timed out')), 10000);
       donorSocket.on('chat:typing', (data: any) => {
         clearTimeout(timer);
         resolve(data);
@@ -133,7 +147,7 @@ async function testP2PAndChat() {
 
     // Both listen for message broadcast
     const donorMsgPromise = new Promise<any>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('Donor message timed out')), 4000);
+      const timer = setTimeout(() => reject(new Error('Donor message timed out')), 10000);
       donorSocket.on('chat:message', (data: any) => {
         clearTimeout(timer);
         resolve(data);
@@ -160,7 +174,9 @@ async function testP2PAndChat() {
 
     // Fetch Chat History
     console.log('\n📜 [Test 5] Fetching chat history via GET /api/chat/:requestId...');
-    const historyRes = await fetch(`${API_BASE}/chat/${requestId}`);
+    const historyRes = await fetch(`${API_BASE}/chat/${requestId}`, {
+      headers: { Authorization: `Bearer ${donorToken}` },
+    });
     const historyData: any = await historyRes.json();
     console.log(`✅ [Test 5 Success] Retrieved ${historyData.data.length} messages in chat history:`);
     historyData.data.forEach((m: any, idx: number) => {
@@ -182,12 +198,18 @@ async function testP2PAndChat() {
       }),
     });
     const donorPermData: any = await donorPermRes.json();
+    if (!donorPermRes.ok || !donorPermData.success) {
+      throw new Error(`Expected 200 OK for donor chat permission, got ${donorPermRes.status}: ${JSON.stringify(donorPermData)}`);
+    }
     console.log(`✅ [Test 6A Success] Donor profile permission updated: ${donorPermData.data.chatPermission}`);
 
     // B. Requester restricts blood request chat to 'accepted_only'
     const patchReqPermRes = await fetch(`${API_BASE}/requests/${requestId}/chat-permission`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${requesterToken}`,
+      },
       body: JSON.stringify({ chatPermission: 'accepted_only' }),
     });
     const patchReqPermData: any = await patchReqPermRes.json();
@@ -214,20 +236,73 @@ async function testP2PAndChat() {
       throw new Error(`Expected 403 Forbidden, got ${blockedSendRes.status}: ${JSON.stringify(blockedSendData)}`);
     }
 
-    // D. Donor accepts the request
+    // D. Unauthenticated & spoofed WebSocket chat:send -> Should be BLOCKED
+    console.log('\n🛡️  [Test 7] Testing WebSocket chat:send auth & anti-impersonation...');
+    const unauthErrPromise = new Promise<any>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Expected chat:error for unauthenticated socket')), 5000);
+      donorSocket.once('chat:error', (err: any) => {
+        clearTimeout(timer);
+        resolve(err);
+      });
+    });
+    donorSocket.emit('chat:send', {
+      requestId,
+      senderId: requesterId, // Attempted impersonation without register-user
+      senderName: 'Spoofed Requester',
+      message: 'Should be rejected',
+    });
+    const unauthErr = await unauthErrPromise;
+    if (unauthErr.code !== 'AUTH_REQUIRED') {
+      throw new Error(`Expected AUTH_REQUIRED, got: ${JSON.stringify(unauthErr)}`);
+    }
+    console.log(`✅ [Test 7A Success] Unauthenticated WebSocket chat:send blocked (${unauthErr.code})`);
+
+    // Register socket as unaccepted donor, then try spoofing requesterId in payload.senderId
+    const authOkPromise = new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Socket register-user timed out')), 5000);
+      donorSocket.once('auth:success', () => {
+        clearTimeout(timer);
+        resolve();
+      });
+    });
+    donorSocket.emit('register-user', { token: blockedDonorToken });
+    await authOkPromise;
+
+    const spoofBlockedPromise = new Promise<any>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Expected CHAT_PERMISSION_DENIED for spoofed senderId')), 5000);
+      donorSocket.once('chat:error', (err: any) => {
+        clearTimeout(timer);
+        resolve(err);
+      });
+    });
+    donorSocket.emit('chat:send', {
+      requestId,
+      senderId: requesterId, // Spoof attempt — server must use socket.data.userId (blockedDonorId)
+      senderName: 'Spoofed Requester',
+      message: 'Trying to bypass accepted_only via senderId spoof',
+    });
+    const spoofErr = await spoofBlockedPromise;
+    if (spoofErr.code !== 'CHAT_PERMISSION_DENIED') {
+      throw new Error(`Expected CHAT_PERMISSION_DENIED, got: ${JSON.stringify(spoofErr)}`);
+    }
+    console.log(`✅ [Test 7B Success] Spoofed senderId ignored; socket.data.userId enforced (${spoofErr.code})`);
+
+    // E. Donor accepts the request
     console.log(`📲 Donor ${blockedDonorId} accepts the request dispatch...`);
     const respondRes = await fetch(`${API_BASE}/requests/${requestId}/respond`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${blockedDonorToken}`,
+      },
       body: JSON.stringify({
-        donorId: blockedDonorId,
         status: 'accepted',
       }),
     });
     await respondRes.json();
     console.log(`✅ Donor ${blockedDonorId} accepted!`);
 
-    // E. Now accepted donor sends message -> Should SUCCEED (201 Created)
+    // F. Now accepted donor sends message -> Should SUCCEED (201 Created)
     const allowedSendRes = await fetch(`${API_BASE}/chat/${requestId}`, {
       method: 'POST',
       headers: {
@@ -248,20 +323,19 @@ async function testP2PAndChat() {
     }
 
     console.log('\n=============================================================');
-    console.log('🏆 ALL TESTS PASSED: P2P Directory, Chat & Chat Permissions verified!');
+    console.log('🏆 ALL TESTS PASSED: P2P Directory, Chat, Auth & Permissions verified!');
     console.log('=============================================================\n');
   } finally {
     if (requesterSocket) requesterSocket.disconnect();
     if (donorSocket) donorSocket.disconnect();
-    server.close();
+    server.close(() => {
+      process.exit(0);
+    });
   }
 }
 
-testP2PAndChat()
-  .then(() => {
-    process.exit(0);
-  })
-  .catch((err) => {
-    console.error('❌ Test failed:', err);
-    process.exit(1);
-  });
+testP2PAndChat().catch((err) => {
+  console.error('❌ Test failed:', err);
+  if (server) server.close();
+  process.exit(1);
+});

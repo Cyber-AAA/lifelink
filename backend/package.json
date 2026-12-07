@@ -10,10 +10,13 @@
     "start": "node dist/server.js",
     "lint": "tsc --noEmit",
     "db:migrate": "tsx src/db/migrate.ts",
+    "db:migrate:admin": "tsx src/db/migrateAdminFeatures.ts",
     "db:seed": "tsx src/db/migrate.ts --seed",
     "test:demo": "tsx src/testDemoMoment.ts",
     "test:p2p": "tsx src/testP2PAndChat.ts",
-    "test:auth": "tsx src/testAuthAndSms.ts"
+    "test:auth": "tsx src/testAuthAndSms.ts",
+    "test:advanced": "tsx src/testAdvancedFeatures.ts",
+    "test:issues": "tsx src/testIssuesFix.ts"
   },
   "keywords": [
     "blood-donation",

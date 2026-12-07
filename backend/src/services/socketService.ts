@@ -1,4 +1,6 @@
 import { Server as SocketIOServer } from 'socket.io';
+import jwt from 'jsonwebtoken';
+import { config } from '../config/env.js';
 
 class SocketService {
   private io: SocketIOServer | null = null;
@@ -13,12 +15,24 @@ class SocketService {
     this.io.on('connection', (socket) => {
       console.log(`⚡ Client connected via WebSocket: ${socket.id}`);
 
-      // User authenticates/registers their socket
-      socket.on('register-user', ({ userId }: { userId: string }) => {
-        if (userId) {
+      // [C3 FIX] — User MUST supply a valid JWT; client-provided userId is no longer trusted.
+      // The verified identity is bound to this socket and used as the authoritative sender
+      // for chat:send, so a client cannot impersonate another user.
+      socket.on('register-user', ({ token }: { token: string }) => {
+        if (!token) {
+          socket.emit('auth:error', { message: 'Authentication token required to register socket.' });
+          return;
+        }
+        try {
+          const decoded = jwt.verify(token, config.jwtSecret) as { id: string };
+          const userId = decoded.id;
           this.connectedUsers.set(userId, socket.id);
+          socket.data.userId = userId;
           socket.join(`user:${userId}`);
-          console.log(`👤 User registered on socket: ${userId} (${socket.id})`);
+          socket.emit('auth:success', { userId });
+          console.log(`👤 User verified and registered on socket: ${userId} (${socket.id})`);
+        } catch (_err) {
+          socket.emit('auth:error', { message: 'Invalid or expired authentication token.' });
         }
       });
 
@@ -39,15 +53,34 @@ class SocketService {
       });
 
       // Donor updates status (e.g. en_route, arrived, donating)
-      socket.on('update-donor-status', (payload: { requestId: string; donorId: string; status: string }) => {
-        if (payload.requestId) {
-          this.notifyRequestRoom(payload.requestId, 'donor-status-changed', payload);
+      socket.on('update-donor-status', (payload: { requestId: string; donorId?: string; status: string }) => {
+        const verifiedUserId = socket.data.userId as string | undefined;
+        if (!verifiedUserId) {
+          socket.emit('auth:error', { message: 'Authentication required to update donor status.' });
+          return;
+        }
+        if (payload?.requestId) {
+          this.notifyRequestRoom(payload.requestId, 'donor-status-changed', {
+            requestId: payload.requestId,
+            donorId: verifiedUserId,
+            status: payload.status,
+          });
         }
       });
 
       // Real-time In-App Chat: Send message in request room
-      socket.on('chat:send', async (payload: { requestId: string; senderId: string; senderName: string; message: string }) => {
-        if (!payload.requestId || !payload.message) return;
+      socket.on('chat:send', async (payload: { requestId: string; senderId?: string; senderName?: string; message: string }) => {
+        const verifiedUserId = socket.data.userId as string | undefined;
+        if (!verifiedUserId) {
+          socket.emit('chat:error', {
+            requestId: payload?.requestId,
+            code: 'AUTH_REQUIRED',
+            message: 'Authentication required before sending chat messages.',
+          });
+          return;
+        }
+
+        if (!payload?.requestId || !payload?.message) return;
 
         // Input guards — match HTTP validation, strip HTML to prevent XSS
         const rawMessage = String(payload.message).replace(/<[^>]*>/g, '').trim();
@@ -56,8 +89,11 @@ class SocketService {
           return;
         }
 
+        const safeSenderName =
+          String(payload.senderName || verifiedUserId).replace(/<[^>]*>/g, '').trim().slice(0, 80) || verifiedUserId;
+
         const { canUserChatOnRequest } = await import('./chatPermissionService.js');
-        const permission = await canUserChatOnRequest(payload.requestId, payload.senderId);
+        const permission = await canUserChatOnRequest(payload.requestId, verifiedUserId);
         if (!permission.allowed) {
           socket.emit('chat:error', {
             requestId: payload.requestId,
@@ -73,8 +109,8 @@ class SocketService {
         const msgObj: Record<string, any> = {
           id: `msg_${Date.now()}`,
           requestId: payload.requestId,
-          senderId: payload.senderId,
-          senderName: payload.senderName,
+          senderId: verifiedUserId,
+          senderName: safeSenderName,
           message: rawMessage, // use sanitized message
           createdAt: new Date().toISOString(),
         };
@@ -83,12 +119,12 @@ class SocketService {
         const { pool } = await import('../db/pool.js');
         if (pool && isUuid(payload.requestId)) {
           try {
-            const dbSenderId = isUuid(payload.senderId) ? payload.senderId : null;
+            const dbSenderId = isUuid(verifiedUserId) ? verifiedUserId : null;
             const insertRes = await pool.query(
               `INSERT INTO messages (request_id, sender_id, sender_name, message)
                VALUES ($1, $2, $3, $4)
                RETURNING id, created_at;`,
-              [payload.requestId, dbSenderId, payload.senderName, rawMessage]
+              [payload.requestId, dbSenderId, safeSenderName, rawMessage]
             );
             if (insertRes.rows.length > 0) {
               msgObj.id = insertRes.rows[0].id;
@@ -177,6 +213,23 @@ class SocketService {
         unitsNeeded: request.unitsNeeded,
         createdAt: request.createdAt,
       });
+    }
+  }
+
+  /**
+   * Broadcast high-priority 1-Tap SOS siren to all connected mobile clients
+   */
+  broadcastEmergencySOS(payload: any): void {
+    if (this.io) {
+      this.io.emit('emergency:sos', payload);
+      this.io.emit('emergency:new', {
+        id: payload.sosId,
+        bloodGroup: payload.bloodGroup,
+        urgency: 'critical',
+        unitsNeeded: payload.unitsNeeded,
+        createdAt: payload.timestamp,
+      });
+      console.log(`🚨 [Socket] GLOBAL EMERGENCY SOS SIREN BROADCAST: ${payload.bloodGroup} needed immediately!`);
     }
   }
 }
