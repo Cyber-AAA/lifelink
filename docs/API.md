@@ -3,7 +3,8 @@
 > **Base URL:** `http://localhost:5001/api` (Development)  
 > **Production Base URL:** `https://your-service.onrender.com/api`  
 > **Content-Type:** `application/json`  
-> **Auth Header:** `Authorization: Bearer <SUPABASE_JWT_OR_DEV_TOKEN>`
+> **Auth Header:** `Authorization: Bearer <LIFELINK_JWT>`
+> Only `POST /api/auth/supabase-sync` takes a Supabase access token; every other authenticated endpoint uses the LifeLink JWT.
 
 ---
 
@@ -159,15 +160,22 @@ Verify phone OTP code and issue a 30-day LifeLink session token.
 
 #### `POST /api/auth/supabase-sync`
 Synchronize a Supabase-authenticated user (email, Google, or any provider) into LifeLink PostgreSQL and issue a LifeLink JWT.
-* **Auth:** Required (`Authorization: Bearer <SUPABASE_ACCESS_TOKEN>`) — verified server-side via Supabase Auth (`/auth/v1/user`). `id` and `email` are extracted strictly from the verified Supabase identity, and any client-supplied `role` is ignored (new users always default to `'donor'`). Fails closed (HTTP 500) if database persistence fails.
-* **Request Body:**
+* **Auth:** Required (`Authorization: Bearer <SUPABASE_ACCESS_TOKEN>`) — verified server-side via Supabase Auth (`/auth/v1/user`). `id` and `email` are extracted strictly from the verified Supabase identity; any client-supplied `id`, `email`, or `role` is ignored. New users are always created with role `'donor'`. Existing users keep their database role (the upsert does not overwrite `role`). Banned users receive `403 Forbidden` with no token. A failed database upsert returns `500 Internal Server Error` and no token.
+* **Request Body:** (All fields optional; `id` and `email` from body are not used — they come from Supabase)
   ```json
   {
+    "id": "optional-uuid-ignored",
+    "email": "optional-email-ignored",
     "name": "Sarah Jenkins",
     "bloodGroup": "O-",
     "phone": "+923001234567"
   }
   ```
+  * `id` (UUID, optional) — ignored; Supabase `id` used
+  * `email` (string, optional) — ignored; Supabase `email` used
+  * `name` (string, optional, 1–100 chars) — falls back to Supabase `user_metadata.full_name` or `name`, then `'LifeLink Member'`
+  * `bloodGroup` (enum, optional) — one of `A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+`, `O-`; defaults to `O+`
+  * `phone` (string, optional, E.164 format) — e.g. `+923001234567`
 * **Response (200 OK):**
   ```json
   {
@@ -181,12 +189,18 @@ Synchronize a Supabase-authenticated user (email, Google, or any provider) into 
         "phone": "+923001234567",
         "role": "donor",
         "bloodGroup": "O-",
-        "isVerified": true
+        "isVerified": true,
+        "isBanned": false,
+        "createdAt": "2026-10-15T06:05:00.000Z"
       },
       "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
     }
   }
   ```
+* **Error Responses:**
+  * `401 Unauthorized` — Missing or invalid Supabase access token
+  * `403 Forbidden` — User is banned
+  * `500 Internal Server Error` — Database upsert failed or `DATABASE_URL`/`SUPABASE_URL` not configured in production
 
 ---
 
@@ -702,9 +716,12 @@ List users for admin moderation (Users page).
         "id": "usr_demo_1",
         "name": "Sarah Jenkins",
         "email": "sarah.jenkins@example.com",
+        "phone": "+1-555-0101",
         "role": "requester",
         "bloodGroup": "B+",
-        "isBanned": false
+        "isBanned": false,
+        "isVerified": true,
+        "createdAt": "2026-10-01T12:00:00.000Z"
       }
     ]
   }
@@ -748,7 +765,8 @@ List hospitals awaiting verification (supports optional `?status=pending|approve
         "verificationStatus": "pending",
         "isVerified": false,
         "verifiedAt": null,
-        "submittedAt": "2026-11-02T09:15:00.000Z"
+        "submittedAt": "2026-11-02T09:15:00.000Z",
+        "createdAt": "2026-11-02T09:15:00.000Z"
       }
     ]
   }
@@ -895,3 +913,13 @@ Dismiss a fraud flag.
     "code": "CHAT_PERMISSION_DENIED"
   }
   ```
+
+---
+
+## 📝 Not yet documented
+
+The following route files exist in `backend/src/routes/` but their endpoints are not yet described in this document:
+* `certificates.routes.ts`
+* `compatibility.routes.ts`
+* `notifications.routes.ts`
+
