@@ -1,5 +1,7 @@
 # Software Requirements Specification
 
+Last synced with the code: 8 Dec 2026 (by reading code, not runtime tested).
+
 ## LifeLink — Blood Donation App
 **Course:** CMPE-311 Software Engineering (UET Lahore)  
 **Team:** 3 members — Admin Dashboard and Integrator, Backend and ML, Mobile  
@@ -86,9 +88,9 @@ Three students share the work:
 | FR-11 | Admin dashboard: counts, requests, hospitals, stock, camps, donors, reports charts | Implemented |
 | FR-12 | Mobile app screens: onboarding, phone OTP, emergency feed, create request, tracker, donors, hospitals, profile, chat | Partial |
 | FR-13 | Mobile QR scan screen (uses a hardcoded request id) | Partial |
-| FR-14 | Admin pages: Hospital Verification, User Ban, Fraud Flags (UI only, mock "Demo data", no backend endpoints) | Partial |
-| FR-15 | Email login/register on mobile (mock, no backend) | Partial |
-| FR-16 | supabase-sync endpoint exists with a known security issue (GitHub Issue #7) | Partial |
+| FR-14 | Admin pages: Hospital Verification, User Ban, Fraud Flags — backend endpoints implemented (/api/admin/users, /users/:id/ban, /hospitals/pending, /hospitals/:id/verify, /fraud-flags, /fraud-flags/:id/dismiss); admin UI still uses mock data (Demo data banner) | Partial |
+| FR-15 | Email login/register on mobile via Supabase (signUp/signInWithPassword → POST /api/auth/supabase-sync); real client code confirmed, not mock (config alert if Supabase env missing) | Partial |
+| FR-16 | POST /api/auth/supabase-sync: requires Supabase access token verified server-side, ignores client-supplied role/id/email, returns 500 without a token if the DB upsert fails (verified by reading code only, not runtime tested; the endpoint does not check email confirmation itself) | Partial |
 | FR-17 | Admin login and role guard | Planned |
 | FR-18 | Push and SMS notification to matched donors | Planned |
 | FR-19 | Donor eligibility questionnaire and 90-day cooldown timer | Planned |
@@ -164,11 +166,11 @@ Three students share the work:
 **Main flow:**
 1. Admin opens the Hospital Verification page (UI only, mock "Demo data").
 2. Admin reviews the listed hospitals and toggles verification status.
-3. Changes are shown in the UI only; no backend endpoint exists yet.  
+3. Changes are shown in the UI only (mock data); the backend endpoint PUT /api/admin/hospitals/:id/verify exists, but this page is not connected to it yet.  
 **Acceptance criteria:**
 - Hospital Verification page renders with demo hospital data.
 - Verification toggle interaction works in the UI.
-- No backend call is made (endpoint missing; see docs/ADMIN_API_REQUEST.md).
+- No backend call is made from the UI yet (the endpoint exists; see docs/ADMIN_API_REQUEST.md).
 
 ---
 
@@ -180,7 +182,7 @@ Three students share the work:
 | Security | JWT authentication for protected routes | Implemented |
 | Security | Input validation with zod | Implemented |
 | Security | Rate limiting on OTP send/verify | Implemented |
-| Security | supabase-sync endpoint has a known security issue (GitHub Issue #7) | Open issue |
+| Security | supabase-sync endpoint: server-side-verified Supabase access token required, client-supplied role ignored, 500 on DB upsert failure (verified by reading code only, not runtime tested; the endpoint does not check email confirmation itself) | Partial |
 | Privacy | Donor names masked in the public directory (e.g. "Alex R.") | Implemented |
 | Privacy | Location fuzzing 500 m to 2 km | Planned |
 | Usability | Admin dashboard uses responsive tables | Implemented |
@@ -197,8 +199,8 @@ Three students share the work:
 - Mock backend mode runs when no `DATABASE_URL` is provided (memory fallback for PostgreSQL/PostGIS schema).
 - Development backend runs at `http://localhost:5001/api`.
 - Project deadline: 20 Dec 2026.
-- Mobile email login/register is mocked; real auth goes through Supabase on the client.
-- Admin verification/ban/fraud pages have no backend endpoints yet (see docs/ADMIN_API_REQUEST.md).
+- Mobile email login/register uses the Supabase client (signUp/signInWithPassword in mobile/app/login.tsx); the mobile API service also calls POST /api/auth/supabase-sync (read from code, not runtime tested).
+- Admin verification/ban/fraud pages: backend endpoints exist (see docs/ADMIN_API_REQUEST.md), but the admin UI still uses mock data.
 
 ---
 
