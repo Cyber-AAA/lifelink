@@ -2,8 +2,8 @@
 -- LifeLink Demo Seed Data
 -- ============================================================================
 
--- 1. Insert Verified Hospitals
-INSERT INTO hospitals (id, name, license_number, address, contact_phone, is_verified, location) VALUES
+-- 1. Insert Verified Hospitals & 1 Pending Hospital
+INSERT INTO hospitals (id, name, license_number, address, contact_phone, is_verified, verification_status, verified_at, location) VALUES
 (
     'a0000000-0000-0000-0000-000000000001',
     'City General Hospital',
@@ -11,6 +11,8 @@ INSERT INTO hospitals (id, name, license_number, address, contact_phone, is_veri
     '100 Healthcare Blvd, Downtown',
     '+1-555-0199',
     true,
+    'approved',
+    NOW() - INTERVAL '30 days',
     ST_SetSRID(ST_MakePoint(74.3587, 31.5204), 4326) -- Central Hospital
 ),
 (
@@ -20,6 +22,8 @@ INSERT INTO hospitals (id, name, license_number, address, contact_phone, is_veri
     '45 Emergency Way, North District',
     '+1-555-0142',
     true,
+    'approved',
+    NOW() - INTERVAL '15 days',
     ST_SetSRID(ST_MakePoint(74.3750, 31.5450), 4326) -- ~3.5 km North-East
 ),
 (
@@ -29,7 +33,20 @@ INSERT INTO hospitals (id, name, license_number, address, contact_phone, is_veri
     '12 South Expressway, Westside',
     '+1-555-0188',
     true,
+    'approved',
+    NOW() - INTERVAL '7 days',
     ST_SetSRID(ST_MakePoint(74.3200, 31.4900), 4326) -- ~5.2 km South-West
+),
+(
+    'a0000000-0000-0000-0000-000000000004',
+    'Riverside Community Hospital',
+    'HOSP-2026-014',
+    '42 River Road, North District',
+    '+1-555-0149',
+    false,
+    'pending',
+    NULL,
+    ST_SetSRID(ST_MakePoint(74.3690, 31.5390), 4326) -- Pending admin verification
 );
 
 -- 2. Insert Blood Stock for Hospitals
@@ -204,4 +221,25 @@ INSERT INTO donation_camps (id, title, organizer, address, start_time, end_time,
     150,
     89,
     ST_SetSRID(ST_MakePoint(74.3800, 31.5500), 4326)
+);
+
+-- 6. Insert Sample Fraud Flags for Admin Review
+INSERT INTO fraud_flags (id, rule, severity, subject, detail, flagged_at, dismissed) VALUES
+(
+    'f0000000-0000-0000-0000-000000000001',
+    'multiple_requests_same_phone',
+    'high',
+    'b0000000-0000-0000-0000-000000000005',
+    'Phone +1-555-1005 created 5 requests within 24 hours.',
+    NOW() - INTERVAL '2 days',
+    false
+),
+(
+    'f0000000-0000-0000-0000-000000000002',
+    'unverified_hospital_request',
+    'medium',
+    'a0000000-0000-0000-0000-000000000004',
+    'Riverside Community Hospital attempted a broadcast before verification.',
+    NOW() - INTERVAL '1 day',
+    false
 );

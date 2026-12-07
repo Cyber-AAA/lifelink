@@ -16,6 +16,7 @@ const sampleHospitals = [
     address: '100 Healthcare Blvd, Downtown',
     contactPhone: '+1-555-0199',
     isVerified: true,
+    verificationStatus: 'approved',
     latitude: 31.5204,
     longitude: 74.3587,
     distanceKm: 1.2,
@@ -38,6 +39,7 @@ const sampleHospitals = [
     address: '45 Emergency Way, North District',
     contactPhone: '+1-555-0142',
     isVerified: true,
+    verificationStatus: 'approved',
     latitude: 31.5300,
     longitude: 74.3700,
     distanceKm: 2.8,
@@ -55,7 +57,7 @@ const sampleHospitals = [
   },
 ];
 
-// GET /api/hospitals — List hospitals with aggregated blood stock & proximity distance
+// GET /api/hospitals — List verified hospitals with aggregated blood stock & proximity distance
 hospitalsRouter.get('/', async (req: Request, res: Response) => {
   const lon = req.query.lon || req.query.lng ? parseFloat((req.query.lon || req.query.lng) as string) : 74.3587;
   const lat = req.query.lat ? parseFloat(req.query.lat as string) : 31.5204;
@@ -72,6 +74,8 @@ hospitalsRouter.get('/', async (req: Request, res: Response) => {
           h.address,
           h.contact_phone AS "contactPhone",
           h.is_verified AS "isVerified",
+          COALESCE(h.verification_status, CASE WHEN h.is_verified THEN 'approved' ELSE 'pending' END) AS "verificationStatus",
+          h.verified_at AS "verifiedAt",
           ST_Y(h.location::geometry) AS "latitude",
           ST_X(h.location::geometry) AS "longitude",
           ROUND((ST_Distance(h.location, ST_SetSRID(ST_MakePoint($1, $2), 4326)) / 1000.0)::numeric, 1)::float AS "distanceKm",
@@ -82,7 +86,8 @@ hospitalsRouter.get('/', async (req: Request, res: Response) => {
           ) AS stock
         FROM hospitals h
         LEFT JOIN blood_stock s ON h.id = s.hospital_id
-        GROUP BY h.id, h.name, h.license_number, h.address, h.contact_phone, h.is_verified, h.location, h.created_at
+        WHERE h.is_verified = true
+        GROUP BY h.id, h.name, h.license_number, h.address, h.contact_phone, h.is_verified, h.verification_status, h.verified_at, h.location, h.created_at
         ORDER BY "distanceKm" ASC NULLS LAST;
       `,
         [lon, lat]
@@ -134,6 +139,8 @@ hospitalsRouter.get('/:id', async (req: Request, res: Response) => {
           h.address,
           h.contact_phone AS "contactPhone",
           h.is_verified AS "isVerified",
+          COALESCE(h.verification_status, CASE WHEN h.is_verified THEN 'approved' ELSE 'pending' END) AS "verificationStatus",
+          h.verified_at AS "verifiedAt",
           ST_Y(h.location::geometry) AS "latitude",
           ST_X(h.location::geometry) AS "longitude",
           h.created_at AS "createdAt",
@@ -144,7 +151,7 @@ hospitalsRouter.get('/:id', async (req: Request, res: Response) => {
         FROM hospitals h
         LEFT JOIN blood_stock s ON h.id = s.hospital_id
         WHERE h.id = $1
-        GROUP BY h.id, h.name, h.license_number, h.address, h.contact_phone, h.is_verified, h.location, h.created_at;
+        GROUP BY h.id, h.name, h.license_number, h.address, h.contact_phone, h.is_verified, h.verification_status, h.verified_at, h.location, h.created_at;
       `,
         [hospitalId]
       );
@@ -251,7 +258,7 @@ const RegisterHospitalSchema = z.object({
   longitude: z.number().min(-180).max(180).optional(),
 });
 
-// POST /api/hospitals — Register a new hospital or verified blood bank
+// POST /api/hospitals — Register a new hospital or blood bank (defaults to pending admin verification)
 // [M2 FIX] — Admin-only endpoint; requires hospital_admin or admin role
 hospitalsRouter.post('/', requireAuth, requireRole('admin', 'hospital_admin'), async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
@@ -264,8 +271,8 @@ hospitalsRouter.post('/', requireAuth, requireRole('admin', 'hospital_admin'), a
     if (pool) {
       const insertRes = await pool.query(
         `
-        INSERT INTO hospitals (name, license_number, address, contact_phone, is_verified, location)
-        VALUES ($1, $2, $3, $4, true, ST_SetSRID(ST_MakePoint($5, $6), 4326))
+        INSERT INTO hospitals (name, license_number, address, contact_phone, is_verified, verification_status, verified_at, location)
+        VALUES ($1, $2, $3, $4, false, 'pending', NULL, ST_SetSRID(ST_MakePoint($5, $6), 4326))
         RETURNING id, created_at;
       `,
         [data.name, data.licenseNumber, data.address, data.contactPhone, lon, lat]
@@ -278,7 +285,7 @@ hospitalsRouter.post('/', requireAuth, requireRole('admin', 'hospital_admin'), a
 
     res.status(201).json({
       success: true,
-      message: 'Hospital registered successfully and ready to manage blood stock',
+      message: 'Hospital registered and pending admin verification',
       data: {
         id: hospitalId,
         name: data.name,
@@ -287,7 +294,9 @@ hospitalsRouter.post('/', requireAuth, requireRole('admin', 'hospital_admin'), a
         contactPhone: data.contactPhone,
         latitude: lat,
         longitude: lon,
-        isVerified: true,
+        isVerified: false,
+        verificationStatus: 'pending',
+        verifiedAt: null,
       },
     });
   } catch (error) {

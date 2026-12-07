@@ -8,6 +8,7 @@ import { chatRouter } from './chat.routes.js';
 import { certificatesRouter } from './certificates.routes.js';
 import { compatibilityRouter } from './compatibility.routes.js';
 import { notificationsRouter } from './notifications.routes.js';
+import { adminRouter } from './admin.routes.js';
 import { checkDatabaseConnection } from '../db/pool.js';
 
 export const apiRouter = Router();
@@ -35,6 +36,7 @@ apiRouter.get('/health', async (_req, res) => {
       'Smart Blood Compatibility Triage',
       'Expo Push Notifications Gateway',
       'Real-time WebSocket Chat & GPS Tracking',
+      'Admin Moderation & Hospital Verification',
     ],
   });
 });
@@ -49,3 +51,4 @@ apiRouter.use('/chat', chatRouter);
 apiRouter.use('/certificates', certificatesRouter);
 apiRouter.use('/compatibility', compatibilityRouter);
 apiRouter.use('/notifications', notificationsRouter);
+apiRouter.use('/admin', adminRouter);

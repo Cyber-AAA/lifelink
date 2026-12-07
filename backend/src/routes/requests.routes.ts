@@ -87,49 +87,99 @@ const sampleRequests = [
 export const memoryResponses: Record<string, any> = {};
 export const memoryRequestPermissions: Record<string, { requesterId: string; chatPermission: 'all' | 'accepted_only' }> = {};
 
-// GET /api/requests — List active blood requests
-requestsRouter.get('/', async (_req: Request, res: Response) => {
-  if (pool) {
-    try {
-      const result = await pool.query(`
-        SELECT 
-          r.id,
-          r.requester_id AS "requesterId",
-          r.hospital_id AS "hospitalId",
-          h.name AS "hospitalName",
-          r.location_name AS "locationName",
-          r.blood_group AS "bloodGroup",
-          r.units_needed AS "unitsNeeded",
-          r.urgency,
-          r.status,
-          r.patient_name AS "patientName",
-          r.notes,
-          r.chat_permission AS "chatPermission",
-          r.created_at AS "createdAt"
-        FROM blood_requests r
-        LEFT JOIN hospitals h ON r.hospital_id = h.id
-        ORDER BY r.created_at DESC
-        LIMIT 20;
-      `);
+const RequestFilterSchema = z.object({
+  status: z.enum(['open', 'matching', 'partially_fulfilled', 'fulfilled', 'expired', 'cancelled']).optional(),
+  bloodGroup: z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']).optional(),
+});
 
-      if (result.rows.length > 0) {
-        res.json({
-          success: true,
-          data: result.rows,
-          total: result.rows.length,
-        });
-        return;
-      }
-    } catch (err: any) {
-      console.warn('⚠️ Error fetching requests from DB, using fallback:', err.message);
-    }
+// Normalize '+' decoded as space in unencoded URL query strings (e.g. ?bloodGroup=O+ -> "O ")
+function normalizeBloodGroupQuery(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (/^(A|B|AB|O)$/.test(trimmed) && raw.endsWith(' ')) {
+    return `${trimmed}+`;
   }
+  return trimmed;
+}
 
-  res.json({
-    success: true,
-    data: sampleRequests,
-    total: sampleRequests.length,
-  });
+// GET /api/requests — List active blood requests (supports optional ?status= and ?bloodGroup= filters)
+requestsRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const rawStatus = typeof req.query.status === 'string' && req.query.status.trim() !== '' ? req.query.status.trim() : undefined;
+    const rawBloodGroup = normalizeBloodGroupQuery(req.query.bloodGroup);
+    const { status: statusFilter, bloodGroup: bloodGroupFilter } = RequestFilterSchema.parse({
+      status: rawStatus,
+      bloodGroup: rawBloodGroup,
+    });
+
+    if (pool) {
+      try {
+        const conditions: string[] = [];
+        const params: any[] = [];
+
+        if (statusFilter) {
+          params.push(statusFilter);
+          conditions.push(`r.status = $${params.length}`);
+        }
+        if (bloodGroupFilter) {
+          params.push(bloodGroupFilter);
+          conditions.push(`r.blood_group = $${params.length}`);
+        }
+
+        const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+        const result = await pool.query(
+          `
+          SELECT 
+            r.id,
+            r.requester_id AS "requesterId",
+            r.hospital_id AS "hospitalId",
+            h.name AS "hospitalName",
+            r.location_name AS "locationName",
+            r.blood_group AS "bloodGroup",
+            r.units_needed AS "unitsNeeded",
+            r.urgency,
+            r.status,
+            r.patient_name AS "patientName",
+            r.notes,
+            r.chat_permission AS "chatPermission",
+            r.created_at AS "createdAt"
+          FROM blood_requests r
+          LEFT JOIN hospitals h ON r.hospital_id = h.id
+          ${whereClause}
+          ORDER BY r.created_at DESC
+          LIMIT 100;
+        `,
+          params
+        );
+
+        if (result.rows.length > 0 || statusFilter || bloodGroupFilter) {
+          res.json({
+            success: true,
+            data: result.rows,
+            total: result.rows.length,
+          });
+          return;
+        }
+      } catch (err: any) {
+        console.warn('⚠️ Error fetching requests from DB, using fallback:', err.message);
+      }
+    }
+
+    const filtered = sampleRequests.filter((r) => {
+      if (statusFilter && r.status !== statusFilter) return false;
+      if (bloodGroupFilter && r.bloodGroup !== bloodGroupFilter) return false;
+      return true;
+    });
+
+    res.json({
+      success: true,
+      data: filtered,
+      total: filtered.length,
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 // GET /api/requests/:id — Get details + real-time status

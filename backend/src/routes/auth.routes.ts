@@ -195,11 +195,15 @@ authRouter.post('/otp/verify', otpVerifyLimiter, async (req: Request, res: Respo
           DO UPDATE SET
             is_verified = true,
             updated_at = NOW()
-          RETURNING id, name, email, phone, role, blood_group AS "bloodGroup", is_verified AS "isVerified", created_at AS "createdAt";
+          RETURNING id, name, email, phone, role, blood_group AS "bloodGroup", is_verified AS "isVerified", COALESCE(is_banned, false) AS "isBanned", created_at AS "createdAt";
         `,
           [phone]
         );
         if (upsertRes.rows.length > 0) {
+          if (upsertRes.rows[0].isBanned) {
+            res.status(403).json({ success: false, message: 'Account is banned. Please contact support.' });
+            return;
+          }
           userRecord = upsertRes.rows[0];
         }
       } catch (err: any) {
@@ -245,7 +249,7 @@ authRouter.post('/otp/verify', otpVerifyLimiter, async (req: Request, res: Respo
 const SupabaseSyncSchema = z.object({
   id: z.string().uuid().optional(),
   email: z.string().email().optional(),
-  name: z.string().min(1).max(100),
+  name: z.string().min(1).max(100).optional(),
   bloodGroup: z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']).optional(),
   phone: z.string().regex(/^\+[1-9]\d{7,14}$/, 'Phone must be in E.164 format').optional(),
 });
@@ -257,6 +261,7 @@ const SupabaseSyncSchema = z.object({
 // 3. Client-supplied 'role' is rejected/ignored — new users are always 'donor'
 // 4. isVerified is set strictly from Supabase confirmed_at timestamp
 // 5. DB failures return 500 — never issue a token on unpersisted/failed state
+// 6. Banned users receive 403 and no JWT
 authRouter.post('/supabase-sync', async (req: Request, res: Response, next: NextFunction) => {
   try {
     // 1. Extract Supabase access token from Authorization header
@@ -265,7 +270,13 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
       res.status(401).json({ success: false, message: 'Supabase access token required in Authorization header.' });
       return;
     }
-    const supabaseAccessToken = authHeader.split(' ')[1];
+    const supabaseAccessToken = authHeader.slice('Bearer '.length).trim();
+    if (!supabaseAccessToken) {
+      res.status(401).json({ success: false, message: 'Supabase access token required in Authorization header.' });
+      return;
+    }
+
+    const { memoryBannedUserIds } = await import('../middleware/auth.js');
 
     // 2. Verify token against Supabase Auth API — fetches the real user identity
     const supabaseUrl = process.env.SUPABASE_URL;
@@ -283,6 +294,11 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
       const data = SupabaseSyncSchema.parse(req.body);
       const devEmail = data.email || 'developer@example.com';
       const devUserId = data.id || `dev:${devEmail}`;
+      if (memoryBannedUserIds.has(devUserId)) {
+        res.status(403).json({ success: false, message: 'Account is banned. Please contact support.' });
+        return;
+      }
+      const devName = data.name || 'LifeLink Member';
       const devToken = jwt.sign(
         { id: devUserId, role: 'donor', bloodGroup: data.bloodGroup || 'O+' },
         config.jwtSecret,
@@ -294,7 +310,7 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
         data: {
           user: {
             id: devUserId,
-            name: data.name,
+            name: devName,
             email: devEmail,
             phone: data.phone || null,
             role: 'donor',
@@ -321,17 +337,28 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
     }
 
     const supabaseUser = await supabaseVerifyRes.json() as {
-      id: string;
-      email: string;
+      id?: string;
+      email?: string;
+      user_metadata?: { full_name?: string; name?: string };
       email_confirmed_at?: string;
       phone_confirmed_at?: string;
       confirmed_at?: string;
     };
 
+    if (!supabaseUser?.id || !supabaseUser?.email) {
+      res.status(401).json({ success: false, message: 'Supabase user identity is missing required id or email.' });
+      return;
+    }
+
     // 3. Safe parameters: verified id and email come exclusively from Supabase token
     const data = SupabaseSyncSchema.parse(req.body);
-    const pool = (await import('../db/pool.js')).pool;
+    const { pool } = await import('../db/pool.js');
 
+    const resolvedName =
+      data.name?.trim() ||
+      supabaseUser.user_metadata?.full_name ||
+      supabaseUser.user_metadata?.name ||
+      'LifeLink Member';
     const bloodGroup = data.bloodGroup || 'O+';
     const phone = data.phone || null;
     const verifiedId = supabaseUser.id;
@@ -345,12 +372,13 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
 
     let userRecord: Record<string, any> = {
       id: verifiedId,
-      name: data.name,
+      name: resolvedName,
       email: verifiedEmail,
       phone,
       role: 'donor', // Default: new sync users are always donors
       bloodGroup,
       isVerified,
+      isBanned: false,
       createdAt: new Date().toISOString(),
     };
 
@@ -368,11 +396,15 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
             phone = COALESCE(users.phone, EXCLUDED.phone),
             is_verified = (users.is_verified OR EXCLUDED.is_verified),
             updated_at = NOW()
-          RETURNING id, name, email, phone, role, blood_group AS "bloodGroup", is_verified AS "isVerified", created_at AS "createdAt";
+          RETURNING id, name, email, phone, role, blood_group AS "bloodGroup", is_verified AS "isVerified", COALESCE(is_banned, false) AS "isBanned", created_at AS "createdAt";
         `;
-        const result = await pool.query(query, [verifiedId, data.name, verifiedEmail, phone, bloodGroup, isVerified]);
+        const result = await pool.query(query, [verifiedId, resolvedName, verifiedEmail, phone, bloodGroup, isVerified]);
         if (result.rows.length > 0) {
           userRecord = result.rows[0];
+          if (userRecord.isBanned) {
+            res.status(403).json({ success: false, message: 'Account is banned. Please contact support.' });
+            return;
+          }
         } else {
           res.status(500).json({ success: false, message: 'Database synchronization failed to return user record.' });
           return;
@@ -385,6 +417,15 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
         });
         return;
       }
+    } else if (process.env.NODE_ENV === 'production') {
+      res.status(500).json({
+        success: false,
+        message: 'Server configuration error: DATABASE_URL is required in production.',
+      });
+      return;
+    } else if (memoryBannedUserIds.has(verifiedId)) {
+      res.status(403).json({ success: false, message: 'Account is banned. Please contact support.' });
+      return;
     }
 
     const token = jwt.sign(

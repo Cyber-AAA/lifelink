@@ -159,14 +159,11 @@ Verify phone OTP code and issue a 30-day LifeLink session token.
 
 #### `POST /api/auth/supabase-sync`
 Synchronize a Supabase-authenticated user (email, Google, or any provider) into LifeLink PostgreSQL and issue a LifeLink JWT.
-* **Auth:** Public / Authenticated
+* **Auth:** Required (`Authorization: Bearer <SUPABASE_ACCESS_TOKEN>`) — verified server-side via Supabase Auth (`/auth/v1/user`). `id` and `email` are extracted strictly from the verified Supabase identity, and any client-supplied `role` is ignored (new users always default to `'donor'`). Fails closed (HTTP 500) if database persistence fails.
 * **Request Body:**
   ```json
   {
-    "id": "e0000000-0000-0000-0000-000000000099",
-    "email": "sarah.jenkins@gmail.com",
     "name": "Sarah Jenkins",
-    "role": "donor",
     "bloodGroup": "O-",
     "phone": "+923001234567"
   }
@@ -416,6 +413,8 @@ List verified hospitals and registered blood banks with live aggregated inventor
         "address": "100 Healthcare Blvd, Downtown",
         "contactPhone": "+1-555-0199",
         "isVerified": true,
+        "verificationStatus": "approved",
+        "verifiedAt": "2026-01-15T00:00:00.000Z",
         "latitude": 31.5204,
         "longitude": 74.3587,
         "distanceKm": 1.2,
@@ -443,6 +442,8 @@ Fetch single hospital profile, contact info, coordinates, and live blood invento
       "address": "100 Healthcare Blvd, Downtown",
       "contactPhone": "+1-555-0199",
       "isVerified": true,
+      "verificationStatus": "approved",
+      "verifiedAt": "2026-01-15T00:00:00.000Z",
       "latitude": 31.5204,
       "longitude": 74.3587,
       "stock": { "A+": 14, "B+": 9, "O+": 18, "O-": 2 }
@@ -494,8 +495,8 @@ Update the unit inventory of a specific blood group for this hospital.
   ```
 
 #### `POST /api/hospitals`
-Register/onboard a new hospital or authorized blood bank into LifeLink.
-* **Auth:** Public / Onboarding
+Register/onboard a new hospital or blood bank into LifeLink (defaults to `verificationStatus: "pending"` until approved by an admin).
+* **Auth:** Required (`Bearer <token>`) — `admin` or `hospital_admin`
 * **Request Body:**
   ```json
   {
@@ -511,7 +512,7 @@ Register/onboard a new hospital or authorized blood bank into LifeLink.
   ```json
   {
     "success": true,
-    "message": "Hospital registered successfully and ready to manage blood stock",
+    "message": "Hospital registered and pending admin verification",
     "data": {
       "id": "uuid",
       "name": "Al-Razi Memorial Hospital",
@@ -520,7 +521,9 @@ Register/onboard a new hospital or authorized blood bank into LifeLink.
       "contactPhone": "+923001234567",
       "latitude": 31.5204,
       "longitude": 74.3587,
-      "isVerified": true
+      "isVerified": false,
+      "verificationStatus": "pending",
+      "verifiedAt": null
     }
   }
   ```
@@ -577,12 +580,15 @@ Retrieve peer-to-peer available donors directory with privacy-preserving masked 
         "isEligible": true,
         "totalDonations": 5,
         "responseScore": 96,
+        "isAvailableP2P": true,
         "lastDonationDate": "2026-05-10",
-        "distanceKm": 3.4
+        "distanceKm": 3.4,
+        "area": "Downtown"
       }
     ]
   }
   ```
+  > Note: `area` is returned when neighborhood metadata is available (including mock fallback mode).
 
 #### `PUT /api/donors/availability`
 Toggle whether the authenticated donor appears in the public P2P donor listing directory.
@@ -685,6 +691,137 @@ Send a new message in the blood request chat room. Broadcasts to WebSocket subsc
     "success": false,
     "message": "Chat restricted: You can only message after accepting this blood request.",
     "code": "CHAT_PERMISSION_DENIED"
+  }
+  ```
+
+---
+
+### 8. Admin Moderation (`/api/admin`)
+
+All `/api/admin/*` endpoints strictly require a valid `Bearer <token>` whose database-verified user has `role: 'admin'`.
+
+#### `GET /api/admin/users`
+List users for admin moderation (Users page).
+* **Auth:** Required (`Bearer <token>`) — `admin` role only
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Users retrieved",
+    "total": 1,
+    "data": [
+      {
+        "id": "usr_demo_1",
+        "name": "Sarah Jenkins",
+        "email": "sarah.jenkins@example.com",
+        "role": "requester",
+        "bloodGroup": "B+",
+        "isBanned": false
+      }
+    ]
+  }
+  ```
+
+#### `PUT /api/admin/users/:id/ban`
+Ban or unban a user account. Banned users are rejected with `403 Forbidden` on authenticated requests and login sync.
+* **Auth:** Required (`Bearer <token>`) — `admin` role only
+* **Request Body:**
+  ```json
+  { "isBanned": true }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "User banned",
+    "data": {
+      "id": "usr_demo_1",
+      "isBanned": true
+    }
+  }
+  ```
+
+#### `GET /api/admin/hospitals/pending`
+List hospitals awaiting verification (supports optional `?status=pending|approved|rejected|all`, defaults to `pending`).
+* **Auth:** Required (`Bearer <token>`) — `admin` role only
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Pending hospitals retrieved",
+    "total": 1,
+    "data": [
+      {
+        "id": "hosp_pending_1",
+        "name": "Riverside Community Hospital",
+        "licenseNumber": "HOSP-2026-014",
+        "address": "42 River Road, North District",
+        "contactPhone": "+1-555-0142",
+        "verificationStatus": "pending",
+        "isVerified": false,
+        "verifiedAt": null,
+        "submittedAt": "2026-11-02T09:15:00.000Z"
+      }
+    ]
+  }
+  ```
+
+#### `PUT /api/admin/hospitals/:id/verify`
+Approve or reject a hospital's verification (keeps `verificationStatus`, `isVerified`, and `verifiedAt` in sync).
+* **Auth:** Required (`Bearer <token>`) — `admin` role only
+* **Request Body:**
+  ```json
+  { "status": "approved" }
+  ```
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Hospital verification status updated",
+    "data": {
+      "id": "hosp_pending_1",
+      "verificationStatus": "approved",
+      "isVerified": true,
+      "verifiedAt": "2026-12-04T13:00:00.000Z"
+    }
+  }
+  ```
+
+#### `GET /api/admin/fraud-flags`
+List active (undismissed) fraud flags (supports `?includeDismissed=true`).
+* **Auth:** Required (`Bearer <token>`) — `admin` role only
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Fraud flags retrieved",
+    "total": 1,
+    "data": [
+      {
+        "id": "ff_001",
+        "rule": "multiple_accounts_same_phone",
+        "severity": "high",
+        "subject": "usr_demo_4",
+        "detail": "Two accounts registered with the same phone number",
+        "flaggedAt": "2026-12-03T09:00:00.000Z",
+        "dismissed": false
+      }
+    ]
+  }
+  ```
+
+#### `PUT /api/admin/fraud-flags/:id/dismiss`
+Dismiss a fraud flag.
+* **Auth:** Required (`Bearer <token>`) — `admin` role only
+* **Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Fraud flag dismissed",
+    "data": {
+      "id": "ff_001",
+      "dismissed": true
+    }
   }
   ```
 
