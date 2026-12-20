@@ -1,706 +1,736 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  SafeAreaView,
-  Platform,
   Alert,
-  ActivityIndicator,
-  TextInput,
+  Animated,
+  Platform,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
-import Colors from '../../constants/Colors';
-import { requestService } from '../../services/api';
+import Svg, { Circle, Path } from 'react-native-svg';
+import { MOCK_REQUESTS, requestService } from '../../services/api';
+import { socketService } from '../../services/socket';
 
-export default function RequestDetailScreen() {
+function ChatBubbleIcon({ size = 18, color = '#FFFFFF' }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+function LocationPinIcon({ size = 13, color = '#B91C1C' }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"
+        fill={color}
+        fillOpacity={0.16}
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Circle cx="12" cy="9" r="2.5" fill={color} />
+    </Svg>
+  );
+}
+
+function LifeLinkLogoMark({ size = 20 }: { size?: number }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: '#B91C1C',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none">
+        <Path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="#FFFFFF" />
+        <Path d="M10 8.5a2.5 2.5 0 0 0-2 2.4" stroke="#B91C1C" strokeWidth="2" strokeLinecap="round" />
+      </Svg>
+    </View>
+  );
+}
+
+function HeartHandIcon({ size = 18, color = '#FFFFFF' }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+        fill={color}
+      />
+    </Svg>
+  );
+}
+
+export default function RequestTrackerScreen() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id } = useLocalSearchParams();
+  const requestId = (id as string) || 'REQ-101';
 
-  const [loading, setLoading] = useState(true);
-  const [request, setRequest] = useState<any>(null);
-  const [hasResponded, setHasResponded] = useState(false);
+  const [reqData, setReqData] = useState<any>(
+    MOCK_REQUESTS.find((r) => r.id === requestId) || MOCK_REQUESTS[0]
+  );
+  const [responders, setResponders] = useState<any[]>([
+    { id: '1', name: 'Zainab K.', blood: 'O-', status: 'accepted', time: '5m ago' },
+    { id: '2', name: 'Hamza T.', blood: 'O-', status: 'notified', time: '12m ago' },
+  ]);
+  const [hasAccepted, setHasAccepted] = useState(false);
   const [qrCodeGenerated, setQrCodeGenerated] = useState<string | null>(null);
-  const [responding, setResponding] = useState(false);
-  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
-  const [qrCodeInput, setQrCodeInput] = useState('');
-  const [confirming, setConfirming] = useState(false);
-
-  const fetchDetail = useCallback(async () => {
-    try {
-      if (id) {
-        const res = await requestService.getRequestById(id);
-        if (res && res.data) {
-          setRequest(res.data);
-          setLoading(false);
-          return;
-        }
-      }
-    } catch {
-      // Fallback
-    }
-
-    // Default Fallback
-    setRequest({
-      id: id || 'req_001',
-      patientName: 'Sarah Jenkins',
-      bloodGroup: 'B+',
-      unitsNeeded: 2,
-      urgency: 'critical',
-      hospitalName: 'Mayo Hospital Emergency Department',
-      locationName: 'Hospital Rd, Anarkali, Lahore',
-      status: 'open',
-      notes: 'Emergency trauma transfusion required. Patient stabilized in ICU Bed 4.',
-      chatPermission: 'all',
-      createdAt: new Date().toISOString(),
-      distanceKm: 1.4,
-    });
-    setLoading(false);
-  }, [id]);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    fetchDetail();
-  }, [fetchDetail]);
+    // Fetch request details via live API
+    requestService
+      .getRequestById(requestId)
+      .then((res) => {
+        if (res?.data) {
+          const d = res.data;
+          setReqData((prev: any) => ({
+            ...prev,
+            ...d,
+            unitsCollected:
+              typeof d.unitsCollected === 'number'
+                ? d.unitsCollected
+                : typeof d.unitsFulfilled === 'number'
+                ? d.unitsFulfilled
+                : d.status === 'fulfilled'
+                ? d.unitsNeeded || 1
+                : d.status === 'partially_fulfilled'
+                ? Math.min(1, d.unitsNeeded || 1)
+                : prev.unitsCollected || 0,
+          }));
+        }
+      })
+      .catch(() => {});
 
-  const handleRespond = async (status: 'accepted' | 'declined') => {
-    setResponding(true);
-    try {
-      const res = await requestService.respondToRequest(request.id, status);
-      setHasResponded(status === 'accepted');
-      if (status === 'accepted') {
-        const code = res?.data?.qrConfirmationCode || null;
-        setQrCodeGenerated(code);
-        Alert.alert(
-          'Donation Accepted! 🩸',
-          code
-            ? `Your verification QR code is ready (${code}). Present it at the hospital desk.`
-            : 'Thank you for stepping up to save a life! You can now communicate directly with the requester.',
-          [
-            {
-              text: 'Open Chat',
-              onPress: () => router.push(`/chat/${request.id}`),
-            },
-            { text: 'OK', style: 'cancel' },
-          ]
-        );
-      } else {
-        Alert.alert('Response Recorded', 'You have declined this request.');
-      }
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Unable to record your response. Please sign in and try again.';
-      Alert.alert('Response Failed', msg);
-    } finally {
-      setResponding(false);
+    // Real-time socket room
+    const socket = socketService.getSocket();
+    if (socket) {
+      socketService.joinRoom(requestId);
+
+      socket.on('donor:accepted', (data: any) => {
+        setResponders((prev) => [
+          {
+            id: Date.now().toString(),
+            name: data.donorName || 'Verified Donor',
+            blood: data.bloodGroup || reqData.bloodGroup,
+            status: 'accepted',
+            time: 'Just now',
+          },
+          ...prev,
+        ]);
+        setReqData((prev: any) => ({
+          ...prev,
+          unitsCollected: (prev.unitsCollected || 0) + 1,
+        }));
+      });
+
+      socket.on('donation:confirmed', () => {
+        Alert.alert('🎉 Donation Fulfilled!', 'Blood unit safely received and verified by hospital staff.');
+        setReqData((prev: any) => ({ ...prev, status: 'Fulfilled' }));
+      });
     }
-  };
 
-  const handleConfirmDonation = async () => {
-    if (!qrCodeInput.trim()) {
-      Alert.alert('Enter Code', 'Please enter or scan the donor verification QR code.');
-      return;
-    }
+    return () => {
+      socket?.off('donor:accepted');
+      socket?.off('donation:confirmed');
+    };
+  }, [requestId]);
 
-    setConfirming(true);
+  const handleAcceptToDonate = async () => {
+    setLoading(true);
     try {
-      const res = await requestService.confirmDonation(request.id, qrCodeInput.trim());
-      const certHash = res?.data?.certificate?.hash;
+      const res = await requestService.respondToRequest(requestId, 'accepted');
+      const code = res?.data?.qrConfirmationCode || null;
+      setQrCodeGenerated(code);
+      setHasAccepted(true);
       Alert.alert(
-        'Donation Verified! 🎉',
-        certHash
-          ? `Blood request fulfilled and LifeSaver Certificate issued (Hash: ${certHash}).`
-          : 'Donation successfully verified and logged into LifeLink registry!'
+        'Life Commitment Confirmed!',
+        code
+          ? `Your verification QR code is ready (${code}). Present it at the hospital desk.`
+          : 'Thank you! The medical dispatch team has been notified. Please show your QR confirmation upon arrival at the hospital.',
+        [
+          {
+            text: 'View My Donor QR',
+            onPress: () =>
+              router.push({
+                pathname: '/qr/display',
+                params: {
+                  requestId,
+                  patient: reqData.patientName,
+                  blood: reqData.bloodGroup,
+                  ...(code ? { code } : {}),
+                },
+              }),
+          },
+        ]
       );
-      setConfirmModalOpen(false);
-      setQrCodeInput('');
-      fetchDetail();
     } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Invalid or expired QR confirmation code.';
-      Alert.alert('Verification Failed', msg);
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Please sign in to accept this blood request and generate your verification QR.';
+      Alert.alert('Unable to Respond', msg);
     } finally {
-      setConfirming(false);
+      setLoading(false);
     }
   };
 
-  if (loading || !request) {
-    return (
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.centerLoading}>
-          <ActivityIndicator size="large" color={Colors.primary} />
-          <Text style={styles.loadingText}>Fetching Requisition Data...</Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
+  const currentStep =
+    reqData.status === 'Fulfilled'
+      ? 4
+      : (reqData.unitsCollected || 0) > 0
+      ? 3
+      : 2;
 
-  const isCritical = request.urgency === 'critical';
+  // Stepper bead animation - glowing pulse traveling through the steps
+  const beadAnim = useRef(new Animated.Value(0)).current;
+  // Liquid meter fill animation
+  const meterFillAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(beadAnim, { toValue: 1, duration: 2000, useNativeDriver: true }),
+        Animated.delay(600),
+        Animated.timing(beadAnim, { toValue: 0, duration: 0, useNativeDriver: true }),
+      ])
+    ).start();
+  }, []);
+
+  useEffect(() => {
+    const pct = Math.min(100, ((reqData.unitsCollected || 0) / (reqData.unitsNeeded || 2)) * 100);
+    Animated.timing(meterFillAnim, {
+      toValue: pct,
+      duration: 1200,
+      useNativeDriver: false,
+    }).start();
+  }, [reqData.unitsCollected]);
 
   return (
-    <SafeAreaView style={styles.safe}>
-      {/* Top Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backBtnText}>← Back</Text>
+    <SafeAreaView style={s.safe}>
+      <View style={s.topBar}>
+        <TouchableOpacity onPress={() => router.back()} style={s.backBtn}>
+          <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+            <Path
+              d="M19 12H5M12 19l-7-7 7-7"
+              stroke="#111827"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </Svg>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Emergency Requisition</Text>
-        <TouchableOpacity onPress={() => router.push(`/chat/${request.id}`)}>
-          <Text style={styles.chatHeaderBtn}>💬 Chat</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <LifeLinkLogoMark size={20} />
+          <Text style={s.topBarTitle}>
+            Life<Text style={{ color: '#B91C1C' }}>Link</Text> • #{requestId}
+          </Text>
+        </View>
+        <TouchableOpacity
+          onPress={() => router.push(`/chat/${requestId}`)}
+          style={s.chatHeaderBtn}
+        >
+          <ChatBubbleIcon size={16} color="#B91C1C" />
         </TouchableOpacity>
       </View>
 
       <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
+        style={{ flex: 1 }}
+        contentContainerStyle={s.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Urgency Badge */}
-        <View style={[styles.urgencyBanner, isCritical ? styles.bannerCritical : styles.bannerUrgent]}>
-          <Text style={styles.bannerEmoji}>{isCritical ? '🚨' : '⚡'}</Text>
-          <View style={styles.bannerTextWrap}>
-            <Text style={[styles.bannerTitle, isCritical ? styles.textCrit : styles.textUrg]}>
-              {isCritical ? 'CRITICAL EMERGENCY — IMMEDIATE ASSISTANCE REQUIRED' : 'URGENT REQUIREMENT — WITHIN 24 HOURS'}
-            </Text>
-            <Text style={styles.bannerSub}>
-              Active dispatch protocol • Status: {String(request.status || 'open').toUpperCase()}
-            </Text>
-          </View>
-        </View>
-
-        {/* Main Card */}
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <View style={styles.bloodCircle}>
-              <Text style={styles.bloodText}>{request.bloodGroup}</Text>
+        {/* Header Card */}
+        <View style={s.headerCard}>
+          <View style={s.cardTopRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.patientName}>{reqData.patientName}</Text>
+              <Text style={s.hospitalName}>🏥 {reqData.hospitalName || reqData.hospital}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                <LocationPinIcon size={12} color="#B91C1C" />
+                <Text style={s.locationDetail}>
+                  {reqData.locationName || 'Emergency Ward'}
+                  {typeof reqData.distanceKm === 'number'
+                    ? ` (${reqData.distanceKm.toFixed(1)} km away)`
+                    : reqData.distanceKm
+                    ? ` (${reqData.distanceKm})`
+                    : ''}
+                </Text>
+              </View>
             </View>
-            <View style={styles.headerMeta}>
-              <Text style={styles.patientName}>{request.patientName}</Text>
-              <Text style={styles.caseId}>Case #{request.id.slice(0, 8).toUpperCase()}</Text>
-              <Text style={styles.unitsBadge}>
-                {request.unitsNeeded || 1} Pint(s) Needed
-              </Text>
+            <View style={s.bloodBadge}>
+              <Text style={s.bloodBadgeText}>{reqData.bloodGroup}</Text>
             </View>
           </View>
 
-          <View style={styles.divider} />
-
-          {/* Location & Facility */}
-          <View style={styles.detailRow}>
-            <Text style={styles.detailIcon}>🏥</Text>
-            <View style={styles.detailTextWrap}>
-              <Text style={styles.detailLabel}>Medical Facility</Text>
-              <Text style={styles.detailValue}>
-                {request.hospitalName || request.locationName || 'Medical Center'}
-              </Text>
-              <Text style={styles.detailSub}>
-                📍 {request.locationName || request.hospitalName || 'Verified Coordinates'}
-                {typeof request.distanceKm === 'number' ? ` (${request.distanceKm} km away)` : ''}
-              </Text>
-            </View>
-          </View>
-
-          {/* Chat Privacy Setting */}
-          <View style={styles.detailRow}>
-            <Text style={styles.detailIcon}>💬</Text>
-            <View style={styles.detailTextWrap}>
-              <Text style={styles.detailLabel}>In-App Chat Messaging Policy</Text>
-              <Text style={styles.detailValue}>
-                {request.chatPermission === 'all'
-                  ? 'Open to all verified community donors'
-                  : 'Restricted to accepted donors only'}
-              </Text>
-            </View>
-          </View>
-
-          {/* Notes */}
-          {request.notes && (
-            <View style={styles.notesBox}>
-              <Text style={styles.notesLabel}>Attendant / Clinical Notes:</Text>
-              <Text style={styles.notesText}>{request.notes}</Text>
-            </View>
-          )}
-        </View>
-
-        {/* Donor Actions */}
-        <View style={styles.actionSection}>
-          <Text style={styles.sectionTitle}>Donor Response Protocol</Text>
-
-          {hasResponded ? (
-            <View style={styles.acceptedBox}>
-              <Text style={styles.acceptedIcon}>✅</Text>
-              <Text style={styles.acceptedTitle}>You have accepted this request!</Text>
-              <Text style={styles.acceptedSub}>
-                Show this one-time QR code at the hospital blood bank desk to verify your donation.
-              </Text>
-              {qrCodeGenerated && (
-                <View style={styles.qrPreviewBox}>
-                  <View style={styles.qrWhiteWrap}>
-                    <QRCode value={qrCodeGenerated} size={120} color="#0F172A" backgroundColor="#FFFFFF" />
+          {/* Stepper Status Bar with animated lifeline bead */}
+          <Text style={s.progressLabel}>DISPATCH STATUS LIFELINE</Text>
+          <View style={s.stepperRow}>
+            {['Broadcast', 'Matching', 'Pledged', 'Fulfilled'].map((step, idx) => {
+              const stepNum = idx + 1;
+              const isActive = stepNum <= currentStep;
+              const isCurrentStep = stepNum === currentStep;
+              return (
+                <View key={step} style={s.stepCol}>
+                  <View style={[s.stepCircle, isActive && s.stepCircleActive]}>
+                    {isCurrentStep ? (
+                      <Animated.View
+                        style={{
+                          position: 'absolute',
+                          width: 30,
+                          height: 30,
+                          borderRadius: 15,
+                          backgroundColor: 'rgba(185, 28, 28, 0.25)',
+                          transform: [
+                            {
+                              scale: beadAnim.interpolate({
+                                inputRange: [0, 1],
+                                outputRange: [1, 1.8],
+                              }),
+                            },
+                          ],
+                          opacity: beadAnim.interpolate({
+                            inputRange: [0, 1],
+                            outputRange: [0.8, 0],
+                          }),
+                        }}
+                      />
+                    ) : null}
+                    <Text style={[s.stepNum, isActive && s.stepNumActive]}>{stepNum}</Text>
                   </View>
-                  <Text selectable style={styles.qrCodeLabel}>{qrCodeGenerated}</Text>
+                  <Text style={[s.stepText, isActive && s.stepTextActive]}>{step}</Text>
                 </View>
-              )}
-              <TouchableOpacity
-                style={styles.chatActionBtn}
-                onPress={() => router.push(`/chat/${request.id}`)}
-              >
-                <Text style={styles.chatActionText}>Open Direct Chat Room</Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <View style={styles.buttonRow}>
-              <TouchableOpacity
-                style={styles.declineBtn}
-                disabled={responding}
-                onPress={() => handleRespond('declined')}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.declineBtnText}>Decline</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.acceptBtn, responding && styles.actionDisabled]}
-                disabled={responding}
-                onPress={() => handleRespond('accepted')}
-                activeOpacity={0.85}
-              >
-                {responding ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
-                ) : (
-                  <Text style={styles.acceptBtnText}>🩸 Accept & Save Life</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          )}
+              );
+            })}
+          </View>
         </View>
 
-        {/* QR Verification Confirmation for Coordinator / Requester */}
-        <View style={styles.confirmSection}>
-          <Text style={styles.sectionTitle}>Hospital Transfusion Verification</Text>
+        {/* Units Needed Meter */}
+        <View style={s.meterCard}>
+          <View style={s.meterTextRow}>
+            <Text style={s.meterTitle}>Units Collected</Text>
+            <Text style={s.meterCount}>
+              <Text style={{ fontWeight: '700', color: '#B91C1C' }}>
+                {reqData.unitsCollected || 0}
+              </Text>{' '}
+              / {reqData.unitsNeeded || 2} Bags
+            </Text>
+          </View>
+          <View style={s.meterTrack}>
+            <Animated.View
+              style={[
+                s.meterFill,
+                {
+                  width: meterFillAnim.interpolate({
+                    inputRange: [0, 100],
+                    outputRange: ['0%', '100%'],
+                  }),
+                },
+              ]}
+            />
+          </View>
+        </View>
+
+        {/* Responding Donors Stream */}
+        <Text style={s.sectionHeader}>RESPONDING DONORS & ACTIVITY</Text>
+        <View style={s.respondersList}>
+          {responders.map((r) => (
+            <View key={r.id} style={s.responderRow}>
+              <View style={s.donorAvatar}>
+                <Text style={s.donorAvatarText}>{r.name.slice(0, 1)}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.responderName}>{r.name}</Text>
+                <Text style={s.responderSub}>Blood Type: {r.blood} • {r.time}</Text>
+              </View>
+              <View
+                style={[
+                  s.statusPill,
+                  r.status === 'accepted' ? s.statusAccepted : s.statusNotified,
+                ]}
+              >
+                <Text
+                  style={[
+                    s.statusPillText,
+                    r.status === 'accepted' ? { color: '#047857' } : { color: '#B45309' },
+                  ]}
+                >
+                  {r.status === 'accepted' ? '✓ Accepted' : 'Notified'}
+                </Text>
+              </View>
+            </View>
+          ))}
+        </View>
+
+        {/* Action Buttons */}
+        <View style={s.actionsCol}>
+          {hasAccepted && qrCodeGenerated && (
+            <View
+              style={{
+                alignItems: 'center',
+                backgroundColor: '#ECFDF5',
+                borderColor: '#A7F3D0',
+                borderWidth: 1,
+                borderRadius: 16,
+                padding: 16,
+                gap: 8,
+              }}
+            >
+              <Text style={{ fontSize: 13, fontWeight: '700', color: '#065F46' }}>
+                Verified Donation QR Ready
+              </Text>
+              <View
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  padding: 10,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: '#A7F3D0',
+                }}
+              >
+                <QRCode value={qrCodeGenerated} size={120} color="#0F172A" backgroundColor="#FFFFFF" />
+              </View>
+              <Text selectable style={{ fontSize: 11, fontWeight: '700', color: '#065F46' }}>
+                {qrCodeGenerated}
+              </Text>
+            </View>
+          )}
+          {hasAccepted && (
+            <TouchableOpacity
+              style={s.chatBtn}
+              onPress={() =>
+                router.push({
+                  pathname: '/qr/display',
+                  params: {
+                    requestId,
+                    patient: reqData.patientName,
+                    blood: reqData.bloodGroup,
+                    ...(qrCodeGenerated ? { code: qrCodeGenerated } : {}),
+                  },
+                })
+              }
+              activeOpacity={0.85}
+            >
+              <Text style={s.chatBtnText}>Open Full Donor QR Pass</Text>
+            </TouchableOpacity>
+          )}
+          {!hasAccepted && (
+            <TouchableOpacity
+              style={[s.acceptBtn, loading && { opacity: 0.7 }]}
+              onPress={handleAcceptToDonate}
+              disabled={loading}
+              activeOpacity={0.88}
+            >
+              <HeartHandIcon size={18} color="#FFFFFF" />
+              <Text style={s.acceptBtnText}>
+                {loading ? 'Confirming...' : 'I Can Donate & Save Life'}
+              </Text>
+            </TouchableOpacity>
+          )}
+
           <TouchableOpacity
-            style={styles.confirmDonationBtn}
-            onPress={() => setConfirmModalOpen(true)}
+            style={s.chatBtn}
+            onPress={() => router.push(`/chat/${requestId}`)}
             activeOpacity={0.85}
           >
-            <Text style={styles.confirmDonationText}>
-              📱 Verify QR Code & Complete Donation
-            </Text>
+            <ChatBubbleIcon size={18} color="#111827" />
+            <Text style={s.chatBtnText}>Open Live Direct Chat</Text>
           </TouchableOpacity>
         </View>
 
-        {/* QR Verification Input Box if modal opened */}
-        {confirmModalOpen && (
-          <View style={styles.modalBox}>
-            <Text style={styles.modalTitle}>Enter Donor Verification Code</Text>
-            <Text style={styles.modalSub}>
-              Enter the LL-QR verification token generated when the donor accepted this request:
-            </Text>
-            <TextInput
-              style={styles.qrInput}
-              placeholder="e.g. LL-QR-..."
-              placeholderTextColor="#94A3B8"
-              value={qrCodeInput}
-              onChangeText={setQrCodeInput}
-              autoCapitalize="none"
-            />
-            <View style={styles.modalBtnRow}>
-              <TouchableOpacity
-                style={styles.cancelModalBtn}
-                onPress={() => setConfirmModalOpen(false)}
-              >
-                <Text style={styles.cancelModalText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.verifyModalBtn, confirming && styles.actionDisabled]}
-                disabled={confirming}
-                onPress={handleConfirmDonation}
-              >
-                {confirming ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
-                ) : (
-                  <Text style={styles.verifyModalText}>Verify & Confirm</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
+        <View style={{ height: 40 }} />
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F9FAFB',
   },
-  centerLoading: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loadingText: {
-    fontSize: 14,
-    color: '#64748B',
-    marginTop: 12,
-  },
-  header: {
+  topBar: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'android' ? 24 : 12,
-    paddingBottom: 12,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    maxWidth: 420,
+    alignSelf: 'center',
+    width: '100%',
   },
   backBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-  },
-  backBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#64748B',
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  chatHeaderBtn: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: Colors.primary,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    padding: 16,
-    gap: 16,
-  },
-  urgencyBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 14,
-    borderRadius: 10,
-    gap: 12,
-    borderWidth: 1,
-  },
-  bannerCritical: {
-    backgroundColor: '#FEF2F2',
-    borderColor: '#FECACA',
-  },
-  bannerUrgent: {
-    backgroundColor: '#FFF7ED',
-    borderColor: '#FED7AA',
-  },
-  bannerEmoji: {
-    fontSize: 22,
-  },
-  bannerTextWrap: {
-    flex: 1,
-  },
-  bannerTitle: {
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.3,
-  },
-  textCrit: {
-    color: '#DC2626',
-  },
-  textUrg: {
-    color: '#EA580C',
-  },
-  bannerSub: {
-    fontSize: 11,
-    color: '#64748B',
-    marginTop: 2,
-  },
-  card: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 18,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  bloodCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 14,
-    backgroundColor: '#DC2626',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bloodText: {
-    fontSize: 24,
-    fontWeight: '900',
-    color: '#FFFFFF',
+  topBarTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#1F2937',
   },
-  headerMeta: {
-    flex: 1,
+  chatHeaderBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  content: {
+    paddingHorizontal: 18,
+    paddingBottom: 30,
+    maxWidth: 420,
+    alignSelf: 'center',
+    width: '100%',
+  },
+  headerCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    ...Platform.select({
+      web: {
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.04)',
+      },
+    }),
+  },
+  cardTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
   },
   patientName: {
     fontSize: 20,
-    fontWeight: '800',
-    color: '#0F172A',
+    fontWeight: '700',
+    color: '#111827',
   },
-  caseId: {
-    fontSize: 12,
-    color: '#64748B',
+  hospitalName: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#B91C1C',
+    marginTop: 3,
+  },
+  locationDetail: {
+    fontSize: 11.5,
+    color: '#6B7280',
     marginTop: 2,
   },
-  unitsBadge: {
-    marginTop: 6,
-    alignSelf: 'flex-start',
-    backgroundColor: '#FEE2E2',
-    color: '#DC2626',
-    fontWeight: '800',
-    fontSize: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    overflow: 'hidden',
+  bloodBadge: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#B91C1C',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  divider: {
-    height: 1,
-    backgroundColor: '#F1F5F9',
-    marginVertical: 16,
-  },
-  detailRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 14,
-  },
-  detailIcon: {
+  bloodBadgeText: {
+    color: '#FFFFFF',
     fontSize: 18,
-    marginTop: 2,
+    fontWeight: '700',
   },
-  detailTextWrap: {
+  progressLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#888888',
+    letterSpacing: 0.6,
+    marginTop: 20,
+    marginBottom: 10,
+  },
+  stepperRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  stepCol: {
+    alignItems: 'center',
     flex: 1,
   },
-  detailLabel: {
-    fontSize: 11,
-    color: '#64748B',
-    fontWeight: '700',
-    textTransform: 'uppercase',
-  },
-  detailValue: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginTop: 2,
-  },
-  detailSub: {
-    fontSize: 12,
-    color: '#0284C7',
-    marginTop: 2,
-  },
-  notesBox: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 8,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    marginTop: 6,
-  },
-  notesLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#475569',
+  stepCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 4,
   },
-  notesText: {
-    fontSize: 13,
-    color: '#334155',
-    lineHeight: 18,
+  stepCircleActive: {
+    backgroundColor: '#B91C1C',
   },
-  actionSection: {
-    gap: 10,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#475569',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-    marginLeft: 2,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  declineBtn: {
-    flex: 1,
-    backgroundColor: '#F1F5F9',
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-  },
-  declineBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#475569',
-  },
-  acceptBtn: {
-    flex: 2,
-    backgroundColor: '#DC2626',
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-    shadowColor: '#DC2626',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  acceptBtnText: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-  acceptedBox: {
-    backgroundColor: '#ECFDF5',
-    borderRadius: 12,
-    padding: 16,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-  },
-  acceptedIcon: {
-    fontSize: 32,
-    marginBottom: 8,
-  },
-  acceptedTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#065F46',
-  },
-  acceptedSub: {
-    fontSize: 12,
-    color: '#047857',
-    textAlign: 'center',
-    marginTop: 4,
-    marginBottom: 12,
-    lineHeight: 16,
-  },
-  qrPreviewBox: {
-    alignItems: 'center',
-    marginBottom: 14,
-    gap: 8,
-  },
-  qrWhiteWrap: {
-    backgroundColor: '#FFFFFF',
-    padding: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-  },
-  qrCodeLabel: {
+  stepNum: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#065F46',
-    textAlign: 'center',
+    color: '#888888',
   },
-  chatActionBtn: {
-    backgroundColor: '#059669',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8,
-  },
-  chatActionText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 13,
-  },
-  confirmSection: {
-    gap: 10,
-  },
-  confirmDonationBtn: {
-    backgroundColor: '#0F172A',
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  confirmDonationText: {
-    fontSize: 14,
-    fontWeight: '700',
+  stepNumActive: {
     color: '#FFFFFF',
   },
-  modalBox: {
+  stepText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#888888',
+  },
+  stepTextActive: {
+    color: '#B91C1C',
+    fontWeight: '700',
+  },
+  meterCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 20,
     padding: 16,
+    marginTop: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    gap: 10,
+    borderColor: '#E5E7EB',
   },
-  modalTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#0F172A',
+  meterTextRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    marginBottom: 8,
   },
-  modalSub: {
-    fontSize: 12,
-    color: '#64748B',
-    lineHeight: 16,
-  },
-  qrInput: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+  meterTitle: {
     fontSize: 13,
-    color: '#0F172A',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
+    fontWeight: '700',
+    color: '#111827',
+  },
+  meterCount: {
+    fontSize: 12,
+    color: '#6B7280',
     fontWeight: '600',
   },
-  modalBtnRow: {
+  meterTrack: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#F3F4F6',
+    overflow: 'hidden',
+  },
+  meterFill: {
+    height: '100%',
+    backgroundColor: '#B91C1C',
+    borderRadius: 4,
+  },
+  sectionHeader: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#888888',
+    letterSpacing: 0.6,
+    marginTop: 20,
+    marginBottom: 10,
+    marginLeft: 4,
+  },
+  respondersList: {
+    gap: 8,
+  },
+  responderRow: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
     gap: 10,
-    marginTop: 4,
   },
-  cancelModalBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 6,
-    backgroundColor: '#F1F5F9',
+  donorAvatar: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#FEF2F2',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  cancelModalText: {
-    fontSize: 13,
+  donorAvatarText: {
+    fontSize: 14,
     fontWeight: '700',
-    color: '#64748B',
+    color: '#B91C1C',
   },
-  verifyModalBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 6,
-    backgroundColor: '#DC2626',
-  },
-  verifyModalText: {
-    fontSize: 13,
+  responderName: {
+    fontSize: 13.5,
     fontWeight: '700',
+    color: '#111827',
+  },
+  responderSub: {
+    fontSize: 11,
+    color: '#6B7280',
+    marginTop: 1,
+  },
+  statusPill: {
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 6,
+  },
+  statusAccepted: {
+    backgroundColor: '#ECFDF5',
+  },
+  statusNotified: {
+    backgroundColor: '#FEF3C7',
+  },
+  statusPillText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  actionsCol: {
+    marginTop: 22,
+    gap: 10,
+  },
+  acceptBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#B91C1C',
+    borderRadius: 999,
+    paddingVertical: 14,
+    ...Platform.select({
+      web: {
+        boxShadow: '0 8px 24px rgba(185, 28, 28, 0.35)',
+      },
+    }),
+  },
+  acceptBtnText: {
     color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
   },
-  actionDisabled: {
-    backgroundColor: '#94A3B8',
+  chatBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.2,
+    borderColor: '#E5E7EB',
+    borderRadius: 999,
+    paddingVertical: 13,
+  },
+  chatBtnText: {
+    color: '#111827',
+    fontSize: 13.5,
+    fontWeight: '700',
   },
 });
