@@ -1,299 +1,259 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  View,
-  Text,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  SafeAreaView,
+  ScrollView,
   StyleSheet,
-  FlatList,
+  Text,
   TextInput,
   TouchableOpacity,
-  SafeAreaView,
-  Platform,
-  KeyboardAvoidingView,
-  ActivityIndicator,
-  Alert,
+  View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { io, Socket } from 'socket.io-client';
-import Colors from '../../constants/Colors';
-import { authService, chatService, getStoredToken, SOCKET_URL } from '../../services/api';
+import Svg, { Path } from 'react-native-svg';
+import { api } from '../../services/api';
+import { socketService } from '../../services/socket';
 
-interface Message {
+interface ChatMessage {
   id: string;
-  requestId: string;
-  senderId?: string;
-  senderName?: string;
+  senderId: string;
+  senderName: string;
   message: string;
-  createdAt: string;
-  isMe?: boolean;
+  time: string;
+  isMe: boolean;
 }
 
-const QUICK_REPLIES = [
-  '🚗 On my way now!',
-  '🏥 Arrived at Blood Bank desk',
-  '📍 What is the exact room / bed #?',
-  '✅ Transfusion completed',
-];
+function LifeLinkLogoMark({ size = 20 }: { size?: number }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: '#B91C1C',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none">
+        <Path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="#FFFFFF" />
+        <Path d="M10 8.5a2.5 2.5 0 0 0-2 2.4" stroke="#B91C1C" strokeWidth="2" strokeLinecap="round" />
+      </Svg>
+    </View>
+  );
+}
 
-export default function ChatScreen() {
+export default function DirectChatScreen() {
   const router = useRouter();
-  const { requestId } = useLocalSearchParams<{ requestId: string }>();
+  const { requestId } = useLocalSearchParams();
+  const rid = (requestId as string) || 'REQ-101';
 
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [inputText, setInputText] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [connected, setConnected] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [mySenderId, setMySenderId] = useState('user_demo_me');
-  const [mySenderName, setMySenderName] = useState('LifeLink Member');
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: 'm1',
+      senderId: 'hosp',
+      senderName: 'NY Rajhansh Emergency Desk',
+      message: 'Patient is being prepared for surgery. Please confirm when you arrive at reception.',
+      time: '12:04 PM',
+      isMe: false,
+    },
+    {
+      id: 'm2',
+      senderId: 'me',
+      senderName: 'You (Ahmad Raza)',
+      message: 'On my way! ETA is 10 minutes, approaching Sector G-8.',
+      time: '12:07 PM',
+      isMe: true,
+    },
+  ]);
 
-  const socketRef = useRef<Socket | null>(null);
-  const flatListRef = useRef<FlatList>(null);
+  const [inputMessage, setInputMessage] = useState('');
+  const [isTypingOther, setIsTypingOther] = useState<string | null>(null);
+  const [chatPermission, setChatPermission] = useState<'all' | 'accepted_only'>('all');
+  const scrollViewRef = useRef<ScrollView>(null);
 
   useEffect(() => {
-    authService
-      .getMe()
+    // Fetch initial chat history
+    api.get(`/chat/${rid}`)
       .then((res) => {
-        if (res?.data?.id) setMySenderId(res.data.id);
-        if (res?.data?.name) setMySenderName(res.data.name);
+        if (res.data?.data && Array.isArray(res.data.data)) {
+          setMessages(res.data.data);
+        }
       })
-      .catch(() => {
-        // Keep fallback identity if offline
-      });
-  }, []);
+      .catch(() => {});
 
-  // 1. Load historical messages
-  const loadHistory = useCallback(async () => {
-    if (!requestId) return;
-    try {
-      const res = await chatService.getChatHistory(requestId);
-      if (res && res.data && Array.isArray(res.data) && res.data.length > 0) {
-        const mapped = res.data.map((m: any) => ({
-          ...m,
-          isMe: m.senderId === mySenderId || m.senderName === mySenderName,
-        }));
-        setMessages(mapped);
-      } else {
-        // Fallback welcoming message
-        setMessages([
-          {
-            id: 'init-1',
-            requestId,
-            senderId: 'hospital-desk',
-            senderName: 'Emergency Coordinator',
-            message: 'Emergency request opened. Please coordinate arrival, donor eligibility, and bedside location here.',
-            createdAt: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
-            isMe: false,
-          },
-        ]);
-      }
-    } catch {
-      setMessages([
-        {
-          id: 'init-fallback',
-          requestId,
-          senderId: 'hospital-desk',
-          senderName: 'Emergency Coordinator',
-          message: 'Direct channel established. Responders please confirm estimated time of arrival.',
-          createdAt: new Date().toISOString(),
-          isMe: false,
-        },
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  }, [requestId]);
+    // Socket connections
+    const socket = socketService.getSocket();
+    if (socket) {
+      socketService.joinRoom(rid);
 
-  // 2. Setup WebSocket connection
-  useEffect(() => {
-    loadHistory();
-
-    const socket = io(SOCKET_URL, {
-      transports: ['websocket'],
-      autoConnect: true,
-      reconnectionAttempts: 3,
-      timeout: 4000,
-    });
-    socketRef.current = socket;
-
-    socket.on('connect', async () => {
-      setConnected(true);
-      const token = await getStoredToken();
-      if (token) {
-        socket.emit('register-user', { token });
-      }
-      socket.emit('join-request-room', { requestId });
-    });
-
-    socket.on('disconnect', () => {
-      setConnected(false);
-    });
-
-    socket.on('chat:message', (newMsg: Message) => {
-      setMessages((prev) => {
-        if (prev.some((m) => m.id === newMsg.id)) return prev;
-        return [
+      socket.on('chat:message', (newMsg: any) => {
+        setMessages((prev) => [
           ...prev,
           {
-            ...newMsg,
-            isMe: newMsg.senderId === mySenderId || newMsg.senderName === mySenderName,
+            id: newMsg.id || Date.now().toString(),
+            senderId: newMsg.senderId,
+            senderName: newMsg.senderName,
+            message: newMsg.message,
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            isMe: newMsg.senderId === 'current_user',
           },
-        ];
+        ]);
+        scrollViewRef.current?.scrollToEnd({ animated: true });
       });
-      setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
-    });
 
-    socket.on('chat:error', (err: { message: string }) => {
-      Alert.alert('Chat Notice', err.message || 'Permission denied.');
-    });
+      socket.on('chat:typing', ({ userName, isTyping }: any) => {
+        setIsTypingOther(isTyping ? userName : null);
+      });
+
+      socket.on('chat:permission-changed', ({ permission }: any) => {
+        setChatPermission(permission);
+      });
+
+      socket.on('chat:error', ({ message }: any) => {
+        Alert.alert('Chat Notice', message);
+      });
+    }
 
     return () => {
-      if (requestId) {
-        socket.emit('leave-request-room', { requestId });
-      }
-      socket.disconnect();
+      socket?.off('chat:message');
+      socket?.off('chat:typing');
+      socket?.off('chat:permission-changed');
+      socket?.off('chat:error');
     };
-  }, [requestId, loadHistory]);
+  }, [rid]);
 
-  const handleSend = async (textToSend?: string) => {
-    const text = (textToSend || inputText).trim();
-    if (!text || !requestId) return;
+  const handleSend = () => {
+    if (!inputMessage.trim()) return;
 
-    setInputText('');
-    setSending(true);
+    const newMsgText = inputMessage.trim();
+    setInputMessage('');
 
-    const tempMsg: Message = {
-      id: `local-${Date.now()}`,
-      requestId,
-      senderId: mySenderId,
-      senderName: mySenderName,
-      message: text,
-      createdAt: new Date().toISOString(),
+    const optimisticMsg: ChatMessage = {
+      id: Date.now().toString(),
+      senderId: 'current_user',
+      senderName: 'You',
+      message: newMsgText,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       isMe: true,
     };
 
-    setMessages((prev) => [...prev, tempMsg]);
-    setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
-
-    try {
-      // REST endpoint persists message and broadcasts via Socket.io to the request room
-      await chatService.sendMessage(requestId, text, mySenderName);
-    } catch {
-      // Fallback to authenticated WebSocket if REST fails
-      if (socketRef.current?.connected) {
-        socketRef.current.emit('chat:send', {
-          requestId,
-          senderName: mySenderName,
-          message: text,
-        });
-      }
-    } finally {
-      setSending(false);
-    }
+    setMessages((prev) => [...prev, optimisticMsg]);
+    socketService.sendMessage(rid, 'current_user', 'Ahmad Raza', newMsgText);
+    scrollViewRef.current?.scrollToEnd({ animated: true });
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={s.safe}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {/* Top Header */}
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-            <Text style={styles.backBtnText}>← Back</Text>
+        {/* Chat Top Bar */}
+        <View style={s.topBar}>
+          <TouchableOpacity onPress={() => router.back()} style={s.backBtn}>
+            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+              <Path
+                d="M19 12H5M12 19l-7-7 7-7"
+                stroke="#111827"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </Svg>
           </TouchableOpacity>
-          <View style={styles.headerCenter}>
-            <Text style={styles.headerTitle}>Emergency Chat Room</Text>
-            <View style={styles.statusRow}>
-              <View style={[styles.statusDot, connected ? styles.dotOnline : styles.dotOffline]} />
-              <Text style={styles.statusText}>{connected ? 'Real-Time WebSocket' : 'Secure REST Sync'}</Text>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+            <LifeLinkLogoMark size={22} />
+            <View style={s.headerTitleCol}>
+              <Text style={s.headerTitleText}>
+                Life<Text style={{ color: '#B91C1C' }}>Link</Text> • Live Dispatch
+              </Text>
+              <Text style={s.headerSubText}>Room #{rid} • Verified Direct Line</Text>
             </View>
           </View>
-          <View style={{ width: 50 }} />
-        </View>
 
-        {/* Case Banner */}
-        <View style={styles.contextBanner}>
-          <Text style={styles.contextIcon}>🚨</Text>
-          <Text style={styles.contextText}>
-            Coordinating for Emergency Requisition #{requestId?.slice(0, 8).toUpperCase()}
-          </Text>
-        </View>
-
-        {/* Chat History List */}
-        {loading ? (
-          <View style={styles.loadingWrap}>
-            <ActivityIndicator size="small" color={Colors.primary} />
-            <Text style={styles.loadingText}>Syncing message thread...</Text>
+          <View style={s.livePulseBadge}>
+            <View style={s.liveDot} />
+            <Text style={s.liveText}>LIVE</Text>
           </View>
-        ) : (
-          <FlatList
-            ref={flatListRef}
-            data={messages}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.messageList}
-            onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
-            renderItem={({ item }) => {
-              const isMe = Boolean(item.isMe || item.senderId === mySenderId || item.senderName === mySenderName);
-              const time = new Date(item.createdAt).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-              });
-
-              return (
-                <View style={[styles.messageRow, isMe ? styles.rowMe : styles.rowThem]}>
-                  <View style={[styles.bubble, isMe ? styles.bubbleMe : styles.bubbleThem]}>
-                    {!isMe && <Text style={styles.senderName}>{item.senderName || 'Coordinator'}</Text>}
-                    <Text style={[styles.messageText, isMe ? styles.textMe : styles.textThem]}>
-                      {item.message}
-                    </Text>
-                    <Text style={[styles.timeText, isMe ? styles.timeMe : styles.timeThem]}>
-                      {time}
-                    </Text>
-                  </View>
-                </View>
-              );
-            }}
-          />
-        )}
-
-        {/* Quick Replies Bar */}
-        <View style={styles.quickReplyContainer}>
-          <FlatList
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            data={QUICK_REPLIES}
-            keyExtractor={(item) => item}
-            contentContainerStyle={styles.quickScroll}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={styles.quickChip}
-                onPress={() => handleSend(item)}
-              >
-                <Text style={styles.quickChipText}>{item}</Text>
-              </TouchableOpacity>
-            )}
-          />
         </View>
+
+        {/* Messages Stream */}
+        <ScrollView
+          ref={scrollViewRef}
+          style={s.chatList}
+          contentContainerStyle={s.chatListContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={s.encryptionNotice}>
+            <Text style={s.encryptionNoticeText}>
+              🔒 Medical privacy protected. Only responding donors and hospital staff have access.
+            </Text>
+          </View>
+
+          {messages.map((m) => (
+            <View
+              key={m.id}
+              style={[s.bubbleRow, m.isMe ? s.bubbleRowMe : s.bubbleRowOther]}
+            >
+              {!m.isMe && (
+                <View style={s.senderAvatar}>
+                  <Text style={s.senderAvatarText}>{m.senderName.slice(0, 1)}</Text>
+                </View>
+              )}
+
+              <View
+                style={[
+                  s.messageBubble,
+                  m.isMe ? s.bubbleMe : s.bubbleOther,
+                ]}
+              >
+                {!m.isMe && <Text style={s.senderNameText}>{m.senderName}</Text>}
+                <Text style={[s.messageText, m.isMe && s.messageTextMe]}>{m.message}</Text>
+                <Text style={[s.timeText, m.isMe && s.timeTextMe]}>{m.time}</Text>
+              </View>
+            </View>
+          ))}
+
+          {isTypingOther && (
+            <View style={s.typingIndicator}>
+              <Text style={s.typingText}>{isTypingOther} is typing...</Text>
+            </View>
+          )}
+        </ScrollView>
 
         {/* Input Bar */}
-        <View style={styles.inputBar}>
+        <View style={s.inputContainer}>
           <TextInput
-            style={styles.input}
-            placeholder="Type your message or ETA..."
-            placeholderTextColor="#94A3B8"
-            value={inputText}
-            onChangeText={setInputText}
-            multiline
-            maxLength={1000}
+            style={s.textInput}
+            placeholder="Type your emergency update..."
+            placeholderTextColor="#9CA3AF"
+            value={inputMessage}
+            onChangeText={(text) => {
+              setInputMessage(text);
+              socketService.sendTyping(rid, 'Ahmad Raza', text.length > 0);
+            }}
+            onSubmitEditing={handleSend}
           />
+
           <TouchableOpacity
-            style={[styles.sendBtn, !inputText.trim() && styles.sendBtnDisabled]}
-            disabled={!inputText.trim() || sending}
-            onPress={() => handleSend()}
-            activeOpacity={0.8}
+            style={[s.sendBtn, !inputMessage.trim() && s.sendBtnDisabled]}
+            onPress={handleSend}
+            disabled={!inputMessage.trim()}
+            activeOpacity={0.85}
           >
-            <Text style={styles.sendBtnText}>Send</Text>
+            <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+              <Path
+                d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"
+                stroke="#FFFFFF"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </Svg>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
@@ -301,210 +261,197 @@ export default function ChatScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F9FAFB',
   },
-  header: {
+  topBar: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'android' ? 24 : 12,
-    paddingBottom: 12,
+    paddingVertical: 12,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    borderBottomColor: '#E5E7EB',
+    maxWidth: 420,
+    alignSelf: 'center',
+    width: '100%',
   },
   backBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-  },
-  backBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#64748B',
-  },
-  headerCenter: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#F9FAFB',
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#0F172A',
+  headerTitleCol: {
+    flex: 1,
+    marginLeft: 12,
   },
-  statusRow: {
+  headerTitleText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#1F2937',
+  },
+  headerSubText: {
+    fontSize: 11,
+    color: '#6B7280',
+    fontWeight: '500',
+  },
+  livePulseBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    marginTop: 2,
+    gap: 4,
+    backgroundColor: '#ECFDF5',
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: 999,
   },
-  statusDot: {
+  liveDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-  },
-  dotOnline: {
     backgroundColor: '#10B981',
   },
-  dotOffline: {
-    backgroundColor: '#3B82F6',
-  },
-  statusText: {
-    fontSize: 11,
-    color: '#64748B',
-    fontWeight: '600',
-  },
-  contextBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FEF2F2',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#FECACA',
-    gap: 8,
-  },
-  contextIcon: {
-    fontSize: 14,
-  },
-  contextText: {
-    fontSize: 12,
+  liveText: {
+    fontSize: 9.5,
     fontWeight: '700',
-    color: '#DC2626',
+    color: '#059669',
   },
-  loadingWrap: {
+  chatList: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
   },
-  loadingText: {
-    fontSize: 13,
-    color: '#64748B',
-  },
-  messageList: {
-    padding: 16,
+  chatListContent: {
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    maxWidth: 420,
+    alignSelf: 'center',
+    width: '100%',
     gap: 12,
   },
-  messageRow: {
-    flexDirection: 'row',
+  encryptionNotice: {
+    backgroundColor: '#FFFFFF',
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    alignItems: 'center',
+    marginBottom: 8,
   },
-  rowMe: {
+  encryptionNoticeText: {
+    fontSize: 10.5,
+    color: '#888888',
+    textAlign: 'center',
+    lineHeight: 14,
+  },
+  bubbleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 8,
+  },
+  bubbleRowMe: {
     justifyContent: 'flex-end',
   },
-  rowThem: {
+  bubbleRowOther: {
     justifyContent: 'flex-start',
   },
-  bubble: {
-    maxWidth: '80%',
+  senderAvatar: {
+    width: 28,
+    height: 28,
     borderRadius: 14,
-    paddingHorizontal: 14,
+    backgroundColor: '#FEF2F2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  senderAvatarText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#B91C1C',
+  },
+  messageBubble: {
+    maxWidth: '78%',
     paddingVertical: 10,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
+    paddingHorizontal: 14,
+    borderRadius: 18,
   },
   bubbleMe: {
-    backgroundColor: '#DC2626',
-    borderBottomRightRadius: 2,
+    backgroundColor: '#B91C1C',
+    borderBottomRightRadius: 4,
   },
-  bubbleThem: {
+  bubbleOther: {
     backgroundColor: '#FFFFFF',
-    borderBottomLeftRadius: 2,
+    borderBottomLeftRadius: 4,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#E5E7EB',
   },
-  senderName: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#0284C7',
-    marginBottom: 4,
+  senderNameText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#B91C1C',
+    marginBottom: 2,
   },
   messageText: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    color: '#1F2937',
+    lineHeight: 17,
   },
-  textMe: {
+  messageTextMe: {
     color: '#FFFFFF',
     fontWeight: '500',
   },
-  textThem: {
-    color: '#0F172A',
-  },
   timeText: {
-    fontSize: 10,
+    fontSize: 9.5,
+    color: '#9CA3AF',
     marginTop: 4,
     alignSelf: 'flex-end',
   },
-  timeMe: {
-    color: '#FECACA',
+  timeTextMe: {
+    color: 'rgba(255, 255, 255, 0.75)',
   },
-  timeThem: {
-    color: '#94A3B8',
+  typingIndicator: {
+    paddingVertical: 4,
   },
-  quickReplyContainer: {
-    backgroundColor: '#FFFFFF',
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-    paddingVertical: 8,
+  typingText: {
+    fontSize: 11,
+    color: '#B91C1C',
+    fontStyle: 'italic',
   },
-  quickScroll: {
-    paddingHorizontal: 12,
-    gap: 8,
-  },
-  quickChip: {
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  quickChipText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#334155',
-  },
-  inputBar: {
+  inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
     paddingVertical: 10,
+    backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    borderTopColor: '#E5E7EB',
+    maxWidth: 420,
+    alignSelf: 'center',
+    width: '100%',
     gap: 10,
   },
-  input: {
+  textInput: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    fontSize: 14,
-    color: '#0F172A',
-    maxHeight: 90,
+    backgroundColor: '#F9FAFB',
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#E5E7EB',
+    paddingHorizontal: 16,
+    height: 44,
+    fontSize: 13,
+    color: '#111827',
   },
   sendBtn: {
-    backgroundColor: '#DC2626',
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#B91C1C',
     alignItems: 'center',
     justifyContent: 'center',
   },
   sendBtnDisabled: {
-    backgroundColor: '#CBD5E1',
-  },
-  sendBtnText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#FFFFFF',
+    opacity: 0.5,
   },
 });
