@@ -47,7 +47,8 @@ INSERT INTO hospitals (id, name, license_number, address, contact_phone, is_veri
     'pending',
     NULL,
     ST_SetSRID(ST_MakePoint(74.3690, 31.5390), 4326) -- Pending admin verification
-);
+)
+ON CONFLICT DO NOTHING;
 
 -- 2. Insert Blood Stock for Hospitals
 INSERT INTO blood_stock (hospital_id, blood_group, units_available) VALUES
@@ -69,7 +70,8 @@ INSERT INTO blood_stock (hospital_id, blood_group, units_available) VALUES
 ('a0000000-0000-0000-0000-000000000002', 'AB+', 5),
 ('a0000000-0000-0000-0000-000000000002', 'AB-', 0),
 ('a0000000-0000-0000-0000-000000000002', 'O+', 11),
-('a0000000-0000-0000-0000-000000000002', 'O-', 1);
+('a0000000-0000-0000-0000-000000000002', 'O-', 1)
+ON CONFLICT (hospital_id, blood_group) DO NOTHING;
 
 -- 3. Insert Demo Donors with PostGIS Points
 INSERT INTO users (id, name, email, phone, role, blood_group, is_eligible, is_verified, total_donations, response_score, last_donation_date, location) VALUES
@@ -184,7 +186,8 @@ INSERT INTO users (id, name, email, phone, role, blood_group, is_eligible, is_ve
     80,
     CURRENT_DATE - INTERVAL '25 days',
     ST_SetSRID(ST_MakePoint(74.3600, 31.5210), 4326) -- Very close (0.2 km), but NOT ELIGIBLE
-);
+)
+ON CONFLICT DO NOTHING;
 
 -- 4. Insert Demo Requester User
 INSERT INTO users (id, name, email, phone, role, blood_group, is_eligible) VALUES
@@ -196,7 +199,8 @@ INSERT INTO users (id, name, email, phone, role, blood_group, is_eligible) VALUE
     'hospital_admin',
     'O+',
     false
-);
+)
+ON CONFLICT DO NOTHING;
 
 -- 5. Insert Donation Camps
 INSERT INTO donation_camps (id, title, organizer, address, start_time, end_time, max_registrations, current_registrations, location) VALUES
@@ -221,7 +225,8 @@ INSERT INTO donation_camps (id, title, organizer, address, start_time, end_time,
     150,
     89,
     ST_SetSRID(ST_MakePoint(74.3800, 31.5500), 4326)
-);
+)
+ON CONFLICT DO NOTHING;
 
 -- 6. Insert Sample Fraud Flags for Admin Review
 INSERT INTO fraud_flags (id, rule, severity, subject, detail, flagged_at, dismissed) VALUES
@@ -242,4 +247,5 @@ INSERT INTO fraud_flags (id, rule, severity, subject, detail, flagged_at, dismis
     'Riverside Community Hospital attempted a broadcast before verification.',
     NOW() - INTERVAL '1 day',
     false
-);
+)
+ON CONFLICT DO NOTHING;

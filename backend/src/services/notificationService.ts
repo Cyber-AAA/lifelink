@@ -1,4 +1,5 @@
 import { pool } from '../db/pool.js';
+import { localStore, saveLocalStore } from '../db/localStore.js';
 import { socketService } from './socketService.js';
 import { smsService } from './smsService.js';
 import { getUserWhereClause } from '../middleware/auth.js';
@@ -15,8 +16,8 @@ export interface PushNotificationPayload {
   data: Record<string, string>;
 }
 
-// In-memory token cache (userId -> pushToken)
-const tokenCache: Record<string, string> = {};
+// Persistent local token cache (userId -> pushToken)
+const tokenCache: Record<string, string> = localStore.pushTokens;
 
 export class NotificationService {
   /**
@@ -26,6 +27,7 @@ export class NotificationService {
     if (!userId || !pushToken) return false;
 
     tokenCache[userId] = pushToken;
+    saveLocalStore();
 
     const lookup = getUserWhereClause(userId);
     if (pool && lookup) {

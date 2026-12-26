@@ -18,7 +18,32 @@ async function runMigration() {
   }
 
   console.log('✅ Connected to PostgreSQL!');
-  console.log('📦 Executing schema.sql...');
+
+  if (process.argv.includes('--reset')) {
+    console.warn('⚠️  --reset flag detected: dropping all existing tables...');
+    const dropSql = `
+      DROP TABLE IF EXISTS fraud_flags CASCADE;
+      DROP TABLE IF EXISTS certificates CASCADE;
+      DROP TABLE IF EXISTS camp_registrations CASCADE;
+      DROP TABLE IF EXISTS messages CASCADE;
+      DROP TABLE IF EXISTS donation_history CASCADE;
+      DROP TABLE IF EXISTS request_responses CASCADE;
+      DROP TABLE IF EXISTS blood_requests CASCADE;
+      DROP TABLE IF EXISTS blood_stock CASCADE;
+      DROP TABLE IF EXISTS donation_camps CASCADE;
+      DROP TABLE IF EXISTS hospitals CASCADE;
+      DROP TABLE IF EXISTS users CASCADE;
+    `;
+    try {
+      await pool!.query(dropSql);
+      console.log('🧹 Existing tables dropped.');
+    } catch (err: any) {
+      console.error('❌ Error dropping tables:', err.message);
+      process.exit(1);
+    }
+  }
+
+  console.log('📦 Executing schema.sql (non-destructive IF NOT EXISTS)...');
 
   const schemaPath = path.join(__dirname, 'schema.sql');
   const schemaSql = fs.readFileSync(schemaPath, 'utf8');

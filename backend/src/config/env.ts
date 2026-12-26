@@ -1,9 +1,9 @@
 import dotenv from 'dotenv';
 import path from 'path';
 
-// Load from root .env if present, otherwise local
-dotenv.config({ path: path.resolve(process.cwd(), '../.env') });
+// Load local backend/.env first, then root .env as fallback for unset keys
 dotenv.config();
+dotenv.config({ path: path.resolve(process.cwd(), '../.env') });
 
 const DEV_FALLBACK_SECRET = 'lifelink-dev-secret-change-in-production';
 const jwtSecret = process.env.JWT_SECRET || DEV_FALLBACK_SECRET;

@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { pool } from '../db/pool.js';
+import { localStore, saveLocalStore } from '../db/localStore.js';
 import { requireAuth, requireRole, AuthRequest } from '../middleware/auth.js';
 
 export const hospitalsRouter = Router();
@@ -8,54 +9,7 @@ export const hospitalsRouter = Router();
 const isUuid = (val?: string): boolean =>
   typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
 
-const sampleHospitals = [
-  {
-    id: 'a0000000-0000-0000-0000-000000000001',
-    name: 'City General Hospital',
-    licenseNumber: 'HOSP-2024-001',
-    address: '100 Healthcare Blvd, Downtown',
-    contactPhone: '+1-555-0199',
-    isVerified: true,
-    verificationStatus: 'approved',
-    latitude: 31.5204,
-    longitude: 74.3587,
-    distanceKm: 1.2,
-    verifiedAt: '2026-01-15T00:00:00.000Z',
-    stock: {
-      'A+': 14,
-      'A-': 3,
-      'B+': 9,
-      'B-': 2,
-      'AB+': 6,
-      'AB-': 1,
-      'O+': 18,
-      'O-': 2,
-    },
-  },
-  {
-    id: 'a0000000-0000-0000-0000-000000000002',
-    name: 'Metropolitan Health Center',
-    licenseNumber: 'HOSP-2024-042',
-    address: '45 Emergency Way, North District',
-    contactPhone: '+1-555-0142',
-    isVerified: true,
-    verificationStatus: 'approved',
-    latitude: 31.5300,
-    longitude: 74.3700,
-    distanceKm: 2.8,
-    verifiedAt: '2026-02-10T00:00:00.000Z',
-    stock: {
-      'A+': 8,
-      'A-': 1,
-      'B+': 4,
-      'B-': 0,
-      'AB+': 5,
-      'AB-': 0,
-      'O+': 11,
-      'O-': 1,
-    },
-  },
-];
+const sampleHospitals = localStore.hospitals;
 
 // GET /api/hospitals — List verified hospitals with aggregated blood stock & proximity distance
 hospitalsRouter.get('/', async (req: Request, res: Response) => {
@@ -234,6 +188,13 @@ hospitalsRouter.put('/:id/stock', requireAuth, requireRole('admin', 'hospital_ad
       );
     }
 
+    const localHosp = sampleHospitals.find((h) => h.id === hospitalId);
+    if (localHosp) {
+      localHosp.stock = localHosp.stock || {};
+      localHosp.stock[bloodGroup] = unitsAvailable;
+      saveLocalStore();
+    }
+
     res.json({
       success: true,
       message: `Blood stock updated: ${bloodGroup} now has ${unitsAvailable} units available.`,
@@ -283,21 +244,28 @@ hospitalsRouter.post('/', requireAuth, requireRole('admin', 'hospital_admin'), a
       }
     }
 
+    const hospitalPayload = {
+      id: hospitalId,
+      name: data.name,
+      licenseNumber: data.licenseNumber,
+      address: data.address,
+      contactPhone: data.contactPhone,
+      latitude: lat,
+      longitude: lon,
+      isVerified: false,
+      verificationStatus: 'pending' as const,
+      verifiedAt: null,
+      stock: {},
+    };
+    if (!pool || !isUuid(hospitalId)) {
+      sampleHospitals.push(hospitalPayload);
+      saveLocalStore();
+    }
+
     res.status(201).json({
       success: true,
       message: 'Hospital registered and pending admin verification',
-      data: {
-        id: hospitalId,
-        name: data.name,
-        licenseNumber: data.licenseNumber,
-        address: data.address,
-        contactPhone: data.contactPhone,
-        latitude: lat,
-        longitude: lon,
-        isVerified: false,
-        verificationStatus: 'pending',
-        verifiedAt: null,
-      },
+      data: hospitalPayload,
     });
   } catch (error) {
     next(error);

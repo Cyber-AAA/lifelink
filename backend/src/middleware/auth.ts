@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { config } from '../config/env.js';
+import { localStore, saveLocalStore } from '../db/localStore.js';
 
 export interface AuthenticatedUser {
   id: string;
@@ -26,20 +27,30 @@ export function getUserWhereClause(userId: string): { column: 'id' | 'phone' | '
   return null;
 }
 
-// In-memory ban set used when PostgreSQL is offline (mock fallback mode)
-export const memoryBannedUserIds = new Set<string>(['usr_demo_4']);
+// Persistent fallback ban set used when PostgreSQL is offline
+export const memoryBannedUserIds = new Set<string>(localStore.bannedUserIds);
+
+export function setMemoryUserBanned(userId: string, isBanned: boolean): void {
+  if (isBanned) {
+    memoryBannedUserIds.add(userId);
+  } else {
+    memoryBannedUserIds.delete(userId);
+  }
+  localStore.bannedUserIds = Array.from(memoryBannedUserIds);
+  saveLocalStore();
+}
 
 export async function requireAuth(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    res.status(401).json({ success: false, message: 'Authentication required' });
+    res.status(401).json({ success: false, code: 'AUTH_REQUIRED', message: 'Authentication required' });
     return;
   }
 
   const token = authHeader.slice('Bearer '.length).trim();
   if (!token) {
-    res.status(401).json({ success: false, message: 'Authentication required' });
+    res.status(401).json({ success: false, code: 'AUTH_REQUIRED', message: 'Authentication required' });
     return;
   }
 
@@ -82,8 +93,20 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
 
     req.user = decoded;
     next();
-  } catch (_error) {
-    res.status(401).json({ success: false, message: 'Invalid or expired token' });
+  } catch (error: any) {
+    if (error?.name === 'TokenExpiredError') {
+      res.status(401).json({
+        success: false,
+        code: 'TOKEN_EXPIRED',
+        message: 'Your session has expired. Please sign in again.',
+      });
+      return;
+    }
+    res.status(401).json({
+      success: false,
+      code: 'TOKEN_INVALID',
+      message: 'Invalid or expired token. Please sign in again.',
+    });
   }
 }
 

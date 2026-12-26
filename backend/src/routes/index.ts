@@ -10,12 +10,14 @@ import { compatibilityRouter } from './compatibility.routes.js';
 import { notificationsRouter } from './notifications.routes.js';
 import { adminRouter } from './admin.routes.js';
 import { checkDatabaseConnection } from '../db/pool.js';
+import { getLocalStoreInfo } from '../db/localStore.js';
 
 export const apiRouter = Router();
 
 // Health check endpoint with database diagnostics
 apiRouter.get('/health', async (_req, res) => {
   const dbHealth = await checkDatabaseConnection();
+  const localInfo = getLocalStoreInfo();
 
   res.json({
     status: 'ok',
@@ -24,7 +26,12 @@ apiRouter.get('/health', async (_req, res) => {
     version: '1.2.0',
     database: {
       connected: dbHealth.connected,
-      engine: dbHealth.connected ? 'PostgreSQL + PostGIS' : 'Mock Memory Fallback',
+      engine: dbHealth.connected
+        ? 'PostgreSQL + PostGIS'
+        : localInfo.enabled
+          ? 'Persistent Local Fallback (JSON)'
+          : 'Mock Memory Fallback',
+      persistent: dbHealth.connected || localInfo.enabled,
       details: dbHealth.version || dbHealth.error || 'Awaiting Supabase DATABASE_URL',
     },
     features: [

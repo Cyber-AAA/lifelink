@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { pool } from '../db/pool.js';
+import { localStore, saveLocalStore } from '../db/localStore.js';
 import { requireAuth, AuthRequest, getUserWhereClause } from '../middleware/auth.js';
 
 export const donorsRouter = Router();
@@ -140,6 +141,12 @@ donorsRouter.put('/availability', requireAuth, async (req: AuthRequest, res: Res
       }
     }
 
+    localStore.donorPrefs[donorId] = {
+      ...localStore.donorPrefs[donorId],
+      isAvailableP2P: isAvailable,
+    };
+    saveLocalStore();
+
     res.json({
       success: true,
       message: `P2P donor availability updated to ${isAvailable ? 'AVAILABLE' : 'OFFLINE'}`,
@@ -172,6 +179,12 @@ donorsRouter.put('/chat-permission', requireAuth, async (req: AuthRequest, res: 
         console.warn('⚠️ Could not update donor chat permission in DB, continuing with response:', err.message);
       }
     }
+
+    localStore.donorPrefs[donorId] = {
+      ...localStore.donorPrefs[donorId],
+      chatPermission,
+    };
+    saveLocalStore();
 
     res.json({
       success: true,

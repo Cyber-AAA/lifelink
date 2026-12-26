@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { pool } from '../db/pool.js';
+import { localStore, saveLocalStore } from '../db/localStore.js';
 import { socketService } from '../services/socketService.js';
 import { canUserChatOnRequest } from '../services/chatPermissionService.js';
 import { requireAuth, AuthRequest } from '../middleware/auth.js';
@@ -20,8 +21,8 @@ const SendMessageSchema = z.object({
 const isUuid = (val?: string): boolean =>
   typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
 
-// In-memory fallback message store
-const memoryMessages: Record<string, any[]> = {};
+// Persistent local fallback message store
+const memoryMessages: Record<string, any[]> = localStore.messages;
 
 // GET /api/chat/:requestId — Fetch chat history for a blood request
 // [M1 FIX] — Requires authentication; only users with chat permission can read history
@@ -135,6 +136,7 @@ chatRouter.post('/:requestId', requireAuth, async (req: AuthRequest, res: Respon
       memoryMessages[requestId] = [];
     }
     memoryMessages[requestId].push(newMessage);
+    saveLocalStore();
 
     // Broadcast message in real-time to the request chat room
     socketService.notifyRequestRoom(requestId, 'chat:message', newMessage);

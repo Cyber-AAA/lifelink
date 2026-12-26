@@ -1,7 +1,8 @@
 import { Router, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { pool } from '../db/pool.js';
-import { requireAuth, requireRole, AuthRequest, memoryBannedUserIds } from '../middleware/auth.js';
+import { localStore, saveLocalStore } from '../db/localStore.js';
+import { requireAuth, requireRole, AuthRequest, setMemoryUserBanned } from '../middleware/auth.js';
 
 export const adminRouter = Router();
 
@@ -11,87 +12,10 @@ adminRouter.use(requireAuth, requireRole('admin'));
 const isUuid = (val?: string): boolean =>
   typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
 
-// In-memory fallback stores for offline dev/testing when DATABASE_URL is not configured
-const memoryUsers = [
-  {
-    id: 'usr_demo_1',
-    name: 'Sarah Jenkins',
-    email: 'sarah.jenkins@example.com',
-    role: 'requester',
-    bloodGroup: 'B+',
-    isBanned: false,
-  },
-  {
-    id: 'usr_demo_2',
-    name: 'Alex Rivera',
-    email: 'alex.rivera@example.com',
-    role: 'donor',
-    bloodGroup: 'O-',
-    isBanned: false,
-  },
-  {
-    id: 'usr_demo_3',
-    name: 'Mei Tanaka',
-    email: 'mei.tanaka@example.com',
-    role: 'hospital_admin',
-    bloodGroup: 'A+',
-    isBanned: false,
-  },
-  {
-    id: 'usr_demo_4',
-    name: 'Omar Haddad',
-    email: 'omar.haddad@example.com',
-    role: 'donor',
-    bloodGroup: 'AB-',
-    isBanned: true,
-  },
-];
-
-const memoryHospitals = [
-  {
-    id: 'hosp_pending_1',
-    name: 'Riverside Community Hospital',
-    licenseNumber: 'HOSP-2026-014',
-    address: '42 River Road, North District',
-    contactPhone: '+1-555-0142',
-    verificationStatus: 'pending' as 'pending' | 'approved' | 'rejected',
-    isVerified: false,
-    verifiedAt: null as string | null,
-    submittedAt: '2026-11-02T09:15:00.000Z',
-  },
-  {
-    id: 'hosp_pending_2',
-    name: 'Greenfield Medical Center',
-    licenseNumber: 'HOSP-2026-027',
-    address: '7 Meadow Lane, Greenfield',
-    contactPhone: '+1-555-0177',
-    verificationStatus: 'pending' as 'pending' | 'approved' | 'rejected',
-    isVerified: false,
-    verifiedAt: null as string | null,
-    submittedAt: '2026-11-08T14:40:00.000Z',
-  },
-];
-
-const memoryFraudFlags = [
-  {
-    id: 'ff_001',
-    rule: 'multiple_accounts_same_phone',
-    severity: 'high' as const,
-    subject: 'usr_demo_4',
-    detail: 'Two accounts registered with the same phone number',
-    flaggedAt: '2026-12-03T09:00:00.000Z',
-    dismissed: false,
-  },
-  {
-    id: 'ff_002',
-    rule: 'unverified_hospital_request',
-    severity: 'medium' as const,
-    subject: 'hosp_pending_2',
-    detail: 'Greenfield Medical Center posted a request before verification.',
-    flaggedAt: '2026-12-04T11:20:00.000Z',
-    dismissed: false,
-  },
-];
+// Persistent local fallback stores for offline dev/testing when DATABASE_URL is not configured
+const memoryUsers = localStore.adminUsers;
+const memoryHospitals = localStore.adminHospitals;
+const memoryFraudFlags = localStore.adminFraudFlags;
 
 // ============================================================================
 // 1. USERS MANAGEMENT
@@ -192,11 +116,7 @@ adminRouter.put('/users/:id/ban', async (req: AuthRequest, res: Response, next: 
     }
 
     user.isBanned = isBanned;
-    if (isBanned) {
-      memoryBannedUserIds.add(userId);
-    } else {
-      memoryBannedUserIds.delete(userId);
-    }
+    setMemoryUserBanned(userId, isBanned);
 
     res.json({
       success: true,
@@ -329,6 +249,7 @@ adminRouter.put('/hospitals/:id/verify', async (req: AuthRequest, res: Response,
     hospital.verificationStatus = status;
     hospital.isVerified = isVerified;
     hospital.verifiedAt = isVerified ? new Date().toISOString() : null;
+    saveLocalStore();
 
     res.json({
       success: true,
@@ -434,6 +355,7 @@ adminRouter.put('/fraud-flags/:id/dismiss', async (req: AuthRequest, res: Respon
     }
 
     flag.dismissed = true;
+    saveLocalStore();
 
     res.json({
       success: true,

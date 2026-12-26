@@ -1,10 +1,11 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import { pool } from '../db/pool.js';
+import { localStore, saveLocalStore } from '../db/localStore.js';
 
 export const certificatesRouter = Router();
 
-// In-memory fallback certificate registry
+// Persistent local fallback certificate registry
 export const memoryCertificates: Record<string, {
   id: string;
   hash: string;
@@ -18,22 +19,7 @@ export const memoryCertificates: Record<string, {
   livesSavedEstimate: number;
   verificationUrl: string;
   socialShareText: string;
-}> = {
-  'A9F241BC89DE1204': {
-    id: 'cert_demo_001',
-    hash: 'A9F241BC89DE1204',
-    requestId: 'req_001',
-    donorId: 'b0000000-0000-0000-0000-000000000001',
-    donorName: 'Ahmad Khan',
-    bloodGroup: 'B+',
-    hospitalName: 'Mayo Hospital Emergency Department',
-    units: 1,
-    donationDate: new Date().toISOString().split('T')[0],
-    livesSavedEstimate: 3,
-    verificationUrl: 'https://lifelink.app/verify/A9F241BC89DE1204',
-    socialShareText: 'I just donated blood to save a life at Mayo Hospital Emergency Department via LifeLink! 🩸 #LifeSaver #LifeLinkHero',
-  },
-};
+}> = localStore.certificates;
 
 /**
  * Generate a new digital certificate for a confirmed donation
@@ -69,6 +55,7 @@ export function generateCertificateRecord(params: {
   };
 
   memoryCertificates[hash] = record;
+  saveLocalStore();
   return record;
 }
 

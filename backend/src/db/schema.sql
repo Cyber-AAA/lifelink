@@ -7,21 +7,11 @@
 CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
--- 2. Clean Drop (if re-running migrations)
-DROP TABLE IF EXISTS fraud_flags CASCADE;
-DROP TABLE IF EXISTS certificates CASCADE;
-DROP TABLE IF EXISTS camp_registrations CASCADE;
-DROP TABLE IF EXISTS messages CASCADE;
-DROP TABLE IF EXISTS donation_history CASCADE;
-DROP TABLE IF EXISTS request_responses CASCADE;
-DROP TABLE IF EXISTS blood_requests CASCADE;
-DROP TABLE IF EXISTS blood_stock CASCADE;
-DROP TABLE IF EXISTS donation_camps CASCADE;
-DROP TABLE IF EXISTS hospitals CASCADE;
-DROP TABLE IF EXISTS users CASCADE;
+-- 2. Non-destructive schema creation (preserves existing data on re-run)
+-- To intentionally wipe and recreate all tables, run: npm run db:migrate -- --reset
 
 -- 3. Users (Donors, Requesters, Admins)
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(255) NOT NULL DEFAULT 'LifeLink Member',
     email VARCHAR(255) UNIQUE,
@@ -46,7 +36,7 @@ CREATE TABLE users (
 );
 
 -- 4. Hospitals & Blood Banks
-CREATE TABLE hospitals (
+CREATE TABLE IF NOT EXISTS hospitals (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(255) NOT NULL,
     license_number VARCHAR(100) UNIQUE NOT NULL,
@@ -60,7 +50,7 @@ CREATE TABLE hospitals (
 );
 
 -- 5. Blood Stock (Inventory per Hospital)
-CREATE TABLE blood_stock (
+CREATE TABLE IF NOT EXISTS blood_stock (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     hospital_id UUID NOT NULL REFERENCES hospitals(id) ON DELETE CASCADE,
     blood_group VARCHAR(10) NOT NULL CHECK (blood_group IN ('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-')),
@@ -70,7 +60,7 @@ CREATE TABLE blood_stock (
 );
 
 -- 6. Emergency Blood Requests (Hospital or Independent Citizen P2P)
-CREATE TABLE blood_requests (
+CREATE TABLE IF NOT EXISTS blood_requests (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     requester_id UUID REFERENCES users(id) ON DELETE SET NULL,
     hospital_id UUID REFERENCES hospitals(id) ON DELETE CASCADE,
@@ -88,7 +78,7 @@ CREATE TABLE blood_requests (
 );
 
 -- 7. Request Responses (Donor Acceptance & QR Codes)
-CREATE TABLE request_responses (
+CREATE TABLE IF NOT EXISTS request_responses (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     request_id UUID NOT NULL REFERENCES blood_requests(id) ON DELETE CASCADE,
     donor_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -102,7 +92,7 @@ CREATE TABLE request_responses (
 );
 
 -- 8. In-App Direct Chat Messages (P2P Donor <-> Requester)
-CREATE TABLE messages (
+CREATE TABLE IF NOT EXISTS messages (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     request_id UUID NOT NULL REFERENCES blood_requests(id) ON DELETE CASCADE,
     sender_id UUID REFERENCES users(id) ON DELETE SET NULL,
@@ -113,7 +103,7 @@ CREATE TABLE messages (
 CREATE INDEX IF NOT EXISTS idx_messages_request ON messages(request_id);
 
 -- 9. Donation History
-CREATE TABLE donation_history (
+CREATE TABLE IF NOT EXISTS donation_history (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     donor_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     request_id UUID REFERENCES blood_requests(id) ON DELETE SET NULL,
@@ -125,7 +115,7 @@ CREATE TABLE donation_history (
 );
 
 -- 10. Digital Certificates & Verification Hashes
-CREATE TABLE certificates (
+CREATE TABLE IF NOT EXISTS certificates (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     hash VARCHAR(64) UNIQUE NOT NULL,
     request_id UUID REFERENCES blood_requests(id) ON DELETE SET NULL,
@@ -140,7 +130,7 @@ CREATE TABLE certificates (
 CREATE INDEX IF NOT EXISTS idx_certificates_hash ON certificates(hash);
 
 -- 11. Donation Camps & Drives
-CREATE TABLE donation_camps (
+CREATE TABLE IF NOT EXISTS donation_camps (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     title VARCHAR(255) NOT NULL,
     organizer VARCHAR(255) NOT NULL,
@@ -154,7 +144,7 @@ CREATE TABLE donation_camps (
 );
 
 -- 12. Camp Registrations & Roster Booking
-CREATE TABLE camp_registrations (
+CREATE TABLE IF NOT EXISTS camp_registrations (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     camp_id UUID NOT NULL REFERENCES donation_camps(id) ON DELETE CASCADE,
     donor_id UUID REFERENCES users(id) ON DELETE SET NULL,
@@ -169,7 +159,7 @@ CREATE TABLE camp_registrations (
 CREATE INDEX IF NOT EXISTS idx_camp_reg_camp ON camp_registrations(camp_id);
 
 -- 13. Fraud & Abuse Flags
-CREATE TABLE fraud_flags (
+CREATE TABLE IF NOT EXISTS fraud_flags (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     rule VARCHAR(255) NOT NULL,
     severity VARCHAR(20) NOT NULL CHECK (severity IN ('low', 'medium', 'high')),

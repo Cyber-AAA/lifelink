@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { dbMatchingEngine } from '../services/dbMatchingEngine.js';
 import { pool } from '../db/pool.js';
+import { localStore, saveLocalStore } from '../db/localStore.js';
 import { BloodGroup } from '../services/matchingEngine.js';
 import { socketService } from '../services/socketService.js';
 import { notificationService } from '../services/notificationService.js';
@@ -51,41 +52,11 @@ const ConfirmDonationSchema = z.object({
   hospitalId: z.string().optional(),
 });
 
-// Seed sample active requests for fallback
-const sampleRequests = [
-  {
-    id: 'req_001',
-    requesterId: 'usr_demo_123',
-    hospitalId: 'a0000000-0000-0000-0000-000000000001',
-    hospitalName: 'City General Hospital',
-    bloodGroup: 'B+',
-    unitsNeeded: 2,
-    urgency: 'critical',
-    status: 'open',
-    patientName: 'Sarah Jenkins',
-    notes: 'Emergency trauma surgery',
-    chatPermission: 'all' as const,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'req_002',
-    requesterId: 'usr_demo_456',
-    hospitalId: 'a0000000-0000-0000-0000-000000000002',
-    hospitalName: 'Metropolitan Health Center',
-    bloodGroup: 'O-',
-    unitsNeeded: 1,
-    urgency: 'urgent',
-    status: 'matching',
-    patientName: 'David Chen',
-    notes: 'Pediatric care unit',
-    chatPermission: 'all' as const,
-    createdAt: new Date(Date.now() - 3600000).toISOString(),
-  },
-];
-
-// In-memory responses & request chat-permission stores for fallback when DB is offline
-export const memoryResponses: Record<string, any> = {};
-export const memoryRequestPermissions: Record<string, { requesterId: string; chatPermission: 'all' | 'accepted_only' }> = {};
+// Persistent local fallback stores (survives server restarts when DB is offline)
+const sampleRequests = localStore.requests;
+export const memoryResponses: Record<string, any> = localStore.responses;
+export const memoryRequestPermissions: Record<string, { requesterId: string; chatPermission: 'all' | 'accepted_only' }> =
+  localStore.requestPermissions;
 
 const RequestFilterSchema = z.object({
   status: z.enum(['open', 'matching', 'partially_fulfilled', 'fulfilled', 'expired', 'cancelled']).optional(),
@@ -219,7 +190,14 @@ requestsRouter.get('/:id', async (req: Request, res: Response) => {
     }
   }
 
-  const request = sampleRequests.find((r) => r.id === requestId) || sampleRequests[0];
+  const request = sampleRequests.find((r) => r.id === requestId);
+  if (!request) {
+    res.status(404).json({
+      success: false,
+      message: 'Blood request not found.',
+    });
+    return;
+  }
   res.json({
     success: true,
     data: request,
@@ -281,6 +259,10 @@ requestsRouter.post('/', requireAuth, async (req: AuthRequest, res: Response, ne
       requesterId: req.user!.id,
       chatPermission: newRequest.chatPermission,
     };
+    if (!sampleRequests.some((r) => r.id === requestId)) {
+      sampleRequests.unshift(newRequest);
+    }
+    saveLocalStore();
 
     // 1. Run PostGIS proximity + multi-factor ranking
     const rankedMatches = await dbMatchingEngine.findAndRankDonors({
@@ -359,6 +341,11 @@ requestsRouter.patch('/:id/chat-permission', requireAuth, async (req: AuthReques
       requesterId: memoryRequestPermissions[requestId]?.requesterId || callerId,
       chatPermission,
     };
+    const existingReq = sampleRequests.find((r) => r.id === requestId);
+    if (existingReq) {
+      existingReq.chatPermission = chatPermission;
+    }
+    saveLocalStore();
 
     // Broadcast permission change to request room
     socketService.notifyRequestRoom(requestId, 'chat:permission-changed', {
@@ -434,6 +421,10 @@ requestsRouter.post('/sos', requireAuth, sosRateLimiter, async (req: AuthRequest
       requesterId: req.user!.id,
       chatPermission: 'all',
     };
+    if (!sampleRequests.some((r) => r.id === sosRequest.id)) {
+      sampleRequests.unshift(sosRequest);
+    }
+    saveLocalStore();
 
     // 1. PostGIS Find and Rank matching donors within 15 km
     const matchedDonors = await dbMatchingEngine.findAndRankDonors({
@@ -516,7 +507,7 @@ requestsRouter.post('/:id/respond', requireAuth, async (req: AuthRequest, res: R
       }
     }
 
-    // Save to memory cache for quick QR confirmation lookups
+    // Save to persistent local store for QR confirmation & chat-permission lookups
     if (qrCode) {
       memoryResponses[qrCode] = {
         requestId,
@@ -525,6 +516,11 @@ requestsRouter.post('/:id/respond', requireAuth, async (req: AuthRequest, res: R
         qrCode,
         acceptedAt: new Date().toISOString(),
       };
+      const existingReq = sampleRequests.find((r) => r.id === requestId);
+      if (existingReq && existingReq.status === 'open') {
+        existingReq.status = 'partially_fulfilled';
+      }
+      saveLocalStore();
     }
 
     // Real-time broadcast to request room: Requester sees progress bar move!
@@ -639,9 +635,19 @@ requestsRouter.post('/:id/confirm', requireAuth, async (req: AuthRequest, res: R
       }
     }
 
-    // Memory cache fallback — only for cases where the QR was generated while DB was offline
+    // Memory/local fallback — for QR codes generated while DB was offline or non-UUID IDs
     if (!verified && memoryResponses[qrCode] && memoryResponses[qrCode].requestId === requestId) {
       confirmedDonorId = memoryResponses[qrCode].donorId;
+      memoryResponses[qrCode].donationConfirmed = true;
+      memoryResponses[qrCode].confirmedAt = new Date().toISOString();
+      memoryResponses[qrCode].status = 'donated';
+      const existingReq = sampleRequests.find((r) => r.id === requestId);
+      if (existingReq) {
+        existingReq.status = 'fulfilled';
+        certBloodGroup = existingReq.bloodGroup || certBloodGroup;
+        certHospitalName = existingReq.hospitalName || existingReq.locationName || certHospitalName;
+      }
+      saveLocalStore();
       verified = true;
     }
 

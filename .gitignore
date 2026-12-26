@@ -42,6 +42,7 @@ out/
 *.sqlite3
 *.db
 *.rdb
+backend/data/
 
 # ── Firebase & Cloud Secrets ──
 *-firebase-adminsdk-*.json

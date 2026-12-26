@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import crypto from 'crypto';
 import { config } from '../config/env.js';
 import { requireAuth, AuthRequest, getUserWhereClause } from '../middleware/auth.js';
+import { localStore, saveLocalStore } from '../db/localStore.js';
 
 export const authRouter = Router();
 
@@ -174,16 +175,22 @@ authRouter.post('/otp/verify', otpVerifyLimiter, async (req: Request, res: Respo
       bloodGroup: string;
       isVerified: boolean;
       createdAt: string;
-    } = {
-      id: `phone:${phone}`,
-      name: 'LifeLink Member',
-      email: null,
-      phone,
-      role: 'donor',
-      bloodGroup: 'O+',
-      isVerified: true,
-      createdAt: new Date().toISOString(),
-    };
+    } = localStore.users[`phone:${phone}`]
+      ? {
+          ...localStore.users[`phone:${phone}`],
+          phone,
+          isVerified: true,
+        }
+      : {
+          id: `phone:${phone}`,
+          name: 'LifeLink Member',
+          email: null,
+          phone,
+          role: 'donor',
+          bloodGroup: 'O+',
+          isVerified: true,
+          createdAt: new Date().toISOString(),
+        };
 
     if (pool) {
       try {
@@ -230,6 +237,12 @@ authRouter.post('/otp/verify', otpVerifyLimiter, async (req: Request, res: Respo
       config.jwtSecret,
       { expiresIn: '30d' }
     );
+
+    localStore.users[userRecord.id] = {
+      ...localStore.users[userRecord.id],
+      ...userRecord,
+    };
+    saveLocalStore();
 
     res.json({
       success: true,
@@ -324,12 +337,23 @@ authRouter.post('/supabase-sync', async (req: Request, res: Response, next: Next
       return;
     }
 
-    const supabaseVerifyRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
-      headers: {
-        Authorization: `Bearer ${supabaseAccessToken}`,
-        apikey: process.env.SUPABASE_ANON_KEY || '',
-      },
-    });
+    let supabaseVerifyRes: globalThis.Response;
+    try {
+      supabaseVerifyRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
+        headers: {
+          Authorization: `Bearer ${supabaseAccessToken}`,
+          apikey: process.env.SUPABASE_ANON_KEY || '',
+        },
+      });
+    } catch (err: any) {
+      res.status(503).json({
+        success: false,
+        code: 'SUPABASE_UNREACHABLE',
+        message: 'Unable to reach Supabase Auth service. Please try Phone OTP sign-in or verify SUPABASE_URL.',
+        detail: process.env.NODE_ENV !== 'production' ? err?.message : undefined,
+      });
+      return;
+    }
 
     if (!supabaseVerifyRes.ok) {
       res.status(401).json({ success: false, message: 'Invalid or expired Supabase access token.' });
@@ -487,23 +511,27 @@ authRouter.get('/me', requireAuth, async (req: AuthRequest, res: Response, next:
       }
     }
 
+    const savedUser = localStore.users[authUser.id] || {};
+    const savedPrefs = localStore.donorPrefs[authUser.id] || {};
     res.json({
       success: true,
       data: {
         id: authUser.id,
-        name: authUser.id.startsWith('dev:') ? authUser.id.slice(4).split('@')[0] : 'LifeLink Member',
-        email: authUser.id.startsWith('dev:') ? authUser.id.slice(4) : null,
-        phone: authUser.phone || (authUser.id.startsWith('phone:') ? authUser.id.slice(6) : null),
-        role: authUser.role,
-        bloodGroup: authUser.bloodGroup || 'O+',
-        isEligible: true,
-        isVerified: true,
-        totalDonations: 0,
-        responseScore: 100,
-        lastDonationDate: null,
-        isAvailableP2P: true,
-        chatPermission: 'all',
-        createdAt: new Date().toISOString(),
+        name: savedUser.name || (authUser.id.startsWith('dev:') ? authUser.id.slice(4).split('@')[0] : 'LifeLink Member'),
+        email: savedUser.email ?? (authUser.id.startsWith('dev:') ? authUser.id.slice(4) : null),
+        phone: savedUser.phone || authUser.phone || (authUser.id.startsWith('phone:') ? authUser.id.slice(6) : null),
+        role: savedUser.role || authUser.role,
+        bloodGroup: savedUser.bloodGroup || authUser.bloodGroup || 'O+',
+        isEligible: savedUser.isEligible ?? true,
+        isVerified: savedUser.isVerified ?? true,
+        totalDonations: savedUser.totalDonations ?? 0,
+        responseScore: savedUser.responseScore ?? 100,
+        lastDonationDate: savedUser.lastDonationDate ?? null,
+        isAvailableP2P: savedPrefs.isAvailableP2P ?? savedUser.isAvailableP2P ?? true,
+        chatPermission: savedPrefs.chatPermission || savedUser.chatPermission || 'all',
+        latitude: savedUser.latitude,
+        longitude: savedUser.longitude,
+        createdAt: savedUser.createdAt || new Date().toISOString(),
       },
     });
   } catch (error) {
@@ -594,19 +622,35 @@ authRouter.patch('/me', requireAuth, async (req: AuthRequest, res: Response, nex
       }
     }
 
+    const existingLocal = localStore.users[authUser.id] || {};
+    const updatedLocal = {
+      ...existingLocal,
+      id: authUser.id,
+      name: data.name?.trim() ?? existingLocal.name ?? 'LifeLink Member',
+      email: data.email?.trim() ?? existingLocal.email ?? null,
+      phone: data.phone ?? existingLocal.phone ?? authUser.phone ?? null,
+      role: existingLocal.role || authUser.role,
+      bloodGroup: data.bloodGroup ?? existingLocal.bloodGroup ?? authUser.bloodGroup ?? 'O+',
+      isAvailableP2P: data.isAvailableP2P ?? existingLocal.isAvailableP2P ?? true,
+      chatPermission: data.chatPermission ?? existingLocal.chatPermission ?? 'all',
+      latitude: data.latitude ?? existingLocal.latitude,
+      longitude: data.longitude ?? existingLocal.longitude,
+      createdAt: existingLocal.createdAt || new Date().toISOString(),
+    };
+    localStore.users[authUser.id] = updatedLocal;
+    if (data.isAvailableP2P !== undefined || data.chatPermission !== undefined) {
+      localStore.donorPrefs[authUser.id] = {
+        ...localStore.donorPrefs[authUser.id],
+        ...(data.isAvailableP2P !== undefined ? { isAvailableP2P: data.isAvailableP2P } : {}),
+        ...(data.chatPermission !== undefined ? { chatPermission: data.chatPermission } : {}),
+      };
+    }
+    saveLocalStore();
+
     res.json({
       success: true,
       message: 'Profile updated',
-      data: {
-        id: authUser.id,
-        name: data.name || 'LifeLink Member',
-        email: data.email || null,
-        phone: data.phone || authUser.phone || null,
-        role: authUser.role,
-        bloodGroup: data.bloodGroup || authUser.bloodGroup || 'O+',
-        isAvailableP2P: data.isAvailableP2P ?? true,
-        chatPermission: data.chatPermission || 'all',
-      },
+      data: updatedLocal,
     });
   } catch (error) {
     next(error);

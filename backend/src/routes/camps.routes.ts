@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import { z } from 'zod';
 import { pool } from '../db/pool.js';
+import { localStore, saveLocalStore } from '../db/localStore.js';
 import { requireAuth, AuthRequest } from '../middleware/auth.js';
 
 export const campsRouter = Router();
@@ -23,50 +24,10 @@ interface Camp {
   slots: string[];
 }
 
-const defaultCamps: Camp[] = [
-  {
-    id: 'camp_001',
-    title: 'Lahore University Mega Blood Drive',
-    organizer: 'Red Crescent & LifeLink Youth Alliance',
-    address: 'Main Sports Complex, DHA Phase 5, Lahore',
-    latitude: 31.4707,
-    longitude: 74.4101,
-    startTime: '2026-11-01T09:00:00.000Z',
-    endTime: '2026-11-01T17:00:00.000Z',
-    maxRegistrations: 150,
-    currentRegistrations: 68,
-    slots: ['09:00 - 11:00 AM', '11:00 AM - 01:00 PM', '02:00 - 04:00 PM', '04:00 - 05:00 PM'],
-  },
-  {
-    id: 'camp_002',
-    title: 'Liberty Roundabout Community LifeSaver Camp',
-    organizer: 'Services Hospital Regional Blood Center',
-    address: 'Liberty Market Pavilion, Gulberg III, Lahore',
-    latitude: 31.5102,
-    longitude: 74.3441,
-    startTime: '2026-11-08T10:00:00.000Z',
-    endTime: '2026-11-08T18:00:00.000Z',
-    maxRegistrations: 200,
-    currentRegistrations: 114,
-    slots: ['10:00 - 12:00 PM', '12:00 - 02:00 PM', '02:00 - 04:00 PM', '04:00 - 06:00 PM'],
-  },
-  {
-    id: 'camp_003',
-    title: 'Corporate Park Emergency Blood Initiative',
-    organizer: 'Sundas Foundation & Tech LifeLink',
-    address: 'Arfa Software Technology Park, Ferozepur Rd, Lahore',
-    latitude: 31.4759,
-    longitude: 74.3436,
-    startTime: '2026-11-15T09:30:00.000Z',
-    endTime: '2026-11-15T16:30:00.000Z',
-    maxRegistrations: 120,
-    currentRegistrations: 45,
-    slots: ['09:30 - 11:30 AM', '11:30 AM - 01:30 PM', '02:00 - 04:30 PM'],
-  },
-];
+const defaultCamps: Camp[] = localStore.camps;
 
-// In-memory registrations store
-const memoryRegistrations: Record<string, any[]> = {};
+// Persistent local registrations store
+const memoryRegistrations: Record<string, any[]> = localStore.campRegistrations;
 
 const RegisterCampSchema = z.object({
   donorId: z.string().optional(),
@@ -154,6 +115,7 @@ campsRouter.post('/:id/register', requireAuth, async (req: AuthRequest, res: Res
 
     const targetCamp = defaultCamps.find(c => c.id === campId);
     if (targetCamp) targetCamp.currentRegistrations += 1;
+    saveLocalStore();
 
     // 2. Persist to DB if active and campId is a valid UUID
     if (pool && isUuid(campId)) {

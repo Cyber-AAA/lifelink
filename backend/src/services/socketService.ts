@@ -1,6 +1,7 @@
 import { Server as SocketIOServer } from 'socket.io';
 import jwt from 'jsonwebtoken';
 import { config } from '../config/env.js';
+import { localStore, saveLocalStore } from '../db/localStore.js';
 
 class SocketService {
   private io: SocketIOServer | null = null;
@@ -134,6 +135,12 @@ class SocketService {
             console.warn('⚠️ Could not persist socket chat message to DB:', err.message);
           }
         }
+
+        if (!localStore.messages[payload.requestId]) {
+          localStore.messages[payload.requestId] = [];
+        }
+        localStore.messages[payload.requestId].push(msgObj);
+        saveLocalStore();
 
         this.notifyRequestRoom(payload.requestId, 'chat:message', msgObj);
       });
