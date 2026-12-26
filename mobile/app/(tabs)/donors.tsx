@@ -9,12 +9,12 @@ import {
   RefreshControl,
   SafeAreaView,
   Platform,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import Colors from '../../constants/Colors';
 import { donorService } from '../../services/api';
+import { showAlert } from '../../utils/alert';
 
 const BLOOD_GROUPS = ['All', 'O-', 'O+', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
 
@@ -91,7 +91,7 @@ export default function DonorsScreen() {
   });
 
   const handleContactDonor = (donor: Donor) => {
-    Alert.alert(
+    showAlert(
       `Contact ${donor.name} (${donor.bloodGroup})`,
       `Would you like to send an urgent peer-to-peer donation request?`,
       [
@@ -100,7 +100,7 @@ export default function DonorsScreen() {
           text: 'Send Emergency Ping',
           style: 'default',
           onPress: () => {
-            Alert.alert('Ping Sent! 🚨', `An emergency alert was sent to ${donor.name}. They will receive your request immediately.`);
+            showAlert('Ping Sent! 🚨', `An emergency alert was sent to ${donor.name}. They will receive your request immediately.`);
           },
         },
       ]

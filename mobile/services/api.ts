@@ -25,7 +25,13 @@ const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
 
 export const supabase: SupabaseClient | null =
   SUPABASE_URL && SUPABASE_ANON_KEY
-    ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: {
+          detectSessionInUrl: Platform.OS === 'web',
+          autoRefreshToken: true,
+          persistSession: true,
+        },
+      })
     : null;
 
 export async function getStoredToken(): Promise<string | null> {
@@ -85,12 +91,106 @@ export const api = axios.create({
 
 // Attach JWT token from storage to outgoing requests automatically
 api.interceptors.request.use(async (config) => {
-  const token = await getStoredToken();
-  if (token && config.headers) {
-    config.headers.Authorization = `Bearer ${token}`;
+  // Don't overwrite an explicit Authorization header (e.g. supabase-sync passing Supabase access token)
+  const existingAuth = config.headers?.Authorization;
+  if (!existingAuth) {
+    const token = await getStoredToken();
+    if (token && token.trim() && config.headers) {
+      config.headers.Authorization = `Bearer ${token.trim()}`;
+    }
   }
   return config;
 });
+
+let refreshPromise: Promise<string | null> | null = null;
+
+async function tryRefreshLifeLinkToken(): Promise<string | null> {
+  if (!supabase) return null;
+  if (refreshPromise) return refreshPromise;
+
+  refreshPromise = (async () => {
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const session = sessionData?.session;
+      if (!session?.access_token) return null;
+
+      // Refresh Supabase token if available, otherwise use current session token
+      let accessToken = session.access_token;
+      if (session.refresh_token) {
+        const { data: refreshed, error } = await supabase.auth.refreshSession({
+          refresh_token: session.refresh_token,
+        });
+        if (!error && refreshed.session?.access_token) {
+          accessToken = refreshed.session.access_token;
+        }
+      }
+
+      const syncRes = await axios.post(
+        `${BASE_URL}/auth/supabase-sync`,
+        {
+          name:
+            session.user?.user_metadata?.full_name ||
+            session.user?.email?.split('@')[0] ||
+            'LifeLink Member',
+        },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          timeout: 10000,
+        }
+      );
+
+      const newToken = syncRes.data?.data?.token as string | undefined;
+      if (newToken) {
+        await setStoredToken(newToken);
+        return newToken;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+}
+
+// Clear stale/expired tokens on 401 and transparently re-sync once if a Supabase session exists
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error?.config as (typeof error.config & { _retry?: boolean }) | undefined;
+    const status = error?.response?.status;
+    const url: string = originalRequest?.url || '';
+    const errCode: string | undefined = error?.response?.data?.code;
+    const errMsg: string = String(error?.response?.data?.message || '').toLowerCase();
+
+    const isAuthEndpoint =
+      url.includes('/auth/otp/') || url.includes('/auth/supabase-sync');
+
+    const isTokenFailure =
+      errCode === 'TOKEN_EXPIRED' ||
+      errCode === 'TOKEN_INVALID' ||
+      errMsg.includes('invalid or expired token') ||
+      errMsg.includes('session has expired');
+
+    if (status === 401 && !isAuthEndpoint && originalRequest && !originalRequest._retry && isTokenFailure) {
+      originalRequest._retry = true;
+      const newToken = await tryRefreshLifeLinkToken();
+      if (newToken) {
+        originalRequest.headers = originalRequest.headers || {};
+        originalRequest.headers.Authorization = `Bearer ${newToken}`;
+        return api(originalRequest);
+      }
+      await clearStoredToken();
+    }
+
+    return Promise.reject(error);
+  }
+);
 
 // Authentication Service
 export const authService = {

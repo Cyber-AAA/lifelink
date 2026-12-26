@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   SafeAreaView,
   Platform,
-  Alert,
   ActivityIndicator,
   TextInput,
 } from 'react-native';
@@ -15,6 +14,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import Colors from '../../constants/Colors';
 import { requestService } from '../../services/api';
+import { showAlert } from '../../utils/alert';
 
 export default function RequestDetailScreen() {
   const router = useRouter();
@@ -73,7 +73,7 @@ export default function RequestDetailScreen() {
       if (status === 'accepted') {
         const code = res?.data?.qrConfirmationCode || null;
         setQrCodeGenerated(code);
-        Alert.alert(
+        showAlert(
           'Donation Accepted! 🩸',
           code
             ? `Your verification QR code is ready (${code}). Present it at the hospital desk.`
@@ -87,11 +87,26 @@ export default function RequestDetailScreen() {
           ]
         );
       } else {
-        Alert.alert('Response Recorded', 'You have declined this request.');
+        showAlert('Response Recorded', 'You have declined this request.');
       }
     } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Unable to record your response. Please sign in and try again.';
-      Alert.alert('Response Failed', msg);
+      if (err?.response?.status === 401) {
+        const code = err?.response?.data?.code;
+        const isExpired = code === 'TOKEN_EXPIRED' || code === 'TOKEN_INVALID';
+        showAlert(
+          isExpired ? 'Session Expired' : 'Sign In Required',
+          isExpired
+            ? 'Your login session is invalid or expired. Please sign in again to accept this blood request.'
+            : 'Please sign in before responding to a blood request.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Sign In', onPress: () => router.push('/login') },
+          ]
+        );
+      } else {
+        const msg = err?.response?.data?.message || err?.message || 'Unable to record your response. Please sign in and try again.';
+        showAlert('Response Failed', msg);
+      }
     } finally {
       setResponding(false);
     }
@@ -99,7 +114,7 @@ export default function RequestDetailScreen() {
 
   const handleConfirmDonation = async () => {
     if (!qrCodeInput.trim()) {
-      Alert.alert('Enter Code', 'Please enter or scan the donor verification QR code.');
+      showAlert('Enter Code', 'Please enter or scan the donor verification QR code.');
       return;
     }
 
@@ -107,7 +122,7 @@ export default function RequestDetailScreen() {
     try {
       const res = await requestService.confirmDonation(request.id, qrCodeInput.trim());
       const certHash = res?.data?.certificate?.hash;
-      Alert.alert(
+      showAlert(
         'Donation Verified! 🎉',
         certHash
           ? `Blood request fulfilled and LifeSaver Certificate issued (Hash: ${certHash}).`
@@ -117,8 +132,23 @@ export default function RequestDetailScreen() {
       setQrCodeInput('');
       fetchDetail();
     } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Invalid or expired QR confirmation code.';
-      Alert.alert('Verification Failed', msg);
+      if (err?.response?.status === 401) {
+        const code = err?.response?.data?.code;
+        const isExpired = code === 'TOKEN_EXPIRED' || code === 'TOKEN_INVALID';
+        showAlert(
+          isExpired ? 'Session Expired' : 'Sign In Required',
+          isExpired
+            ? 'Your login session is invalid or expired. Please sign in again to verify a donation QR code.'
+            : 'Please sign in to verify a donation QR code.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Sign In', onPress: () => router.push('/login') },
+          ]
+        );
+      } else {
+        const msg = err?.response?.data?.message || err?.message || 'Invalid or expired QR confirmation code.';
+        showAlert('Verification Failed', msg);
+      }
     } finally {
       setConfirming(false);
     }

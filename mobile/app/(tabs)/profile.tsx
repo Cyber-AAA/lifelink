@@ -8,12 +8,12 @@ import {
   Switch,
   SafeAreaView,
   Platform,
-  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import Colors from '../../constants/Colors';
 import { authService, donorService } from '../../services/api';
+import { showAlert } from '../../utils/alert';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -22,6 +22,7 @@ export default function ProfileScreen() {
   const [isAvailable, setIsAvailable] = useState(true);
   const [chatPermission, setChatPermission] = useState<'all' | 'accepted_only'>('accepted_only');
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [isSignedIn, setIsSignedIn] = useState(false);
 
   // User Profile (hydrated from /api/auth/me when signed in)
   const [user, setUser] = useState({
@@ -43,6 +44,7 @@ export default function ProfileScreen() {
       .getMe()
       .then((res) => {
         if (!active || !res?.data) return;
+        setIsSignedIn(true);
         const p = res.data;
         const donations = p.totalDonations ?? 0;
         const bgSlug = String(p.bloodGroup || 'O+').replace('+', 'POS').replace('-', 'NEG');
@@ -65,7 +67,7 @@ export default function ProfileScreen() {
         }
       })
       .catch(() => {
-        // Keep offline/demo profile when unauthenticated or server unreachable
+        setIsSignedIn(false);
       });
     return () => {
       active = false;
@@ -77,8 +79,13 @@ export default function ProfileScreen() {
     setUpdatingStatus(true);
     try {
       await donorService.updateAvailability(value);
-    } catch {
-      // Local state kept
+    } catch (err: any) {
+      if (err?.response?.status === 401) {
+        showAlert('Sign In Required', 'Please sign in to sync your donor availability.', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Sign In', onPress: () => router.push('/login') },
+        ]);
+      }
     } finally {
       setUpdatingStatus(false);
     }
@@ -88,13 +95,18 @@ export default function ProfileScreen() {
     setChatPermission(mode);
     try {
       await donorService.updateChatPermission(mode);
-    } catch {
-      // Local state kept
+    } catch (err: any) {
+      if (err?.response?.status === 401) {
+        showAlert('Sign In Required', 'Please sign in to update chat permissions.', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Sign In', onPress: () => router.push('/login') },
+        ]);
+      }
     }
   };
 
   const handleLogout = () => {
-    Alert.alert(
+    showAlert(
       'Sign Out',
       'Are you sure you want to sign out from LifeLink?',
       [
@@ -116,9 +128,15 @@ export default function ProfileScreen() {
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Donor Profile</Text>
-        <TouchableOpacity onPress={handleLogout}>
-          <Text style={styles.signOutText}>Sign Out</Text>
-        </TouchableOpacity>
+        {isSignedIn ? (
+          <TouchableOpacity onPress={handleLogout}>
+            <Text style={styles.signOutText}>Sign Out</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity onPress={() => router.push('/login')}>
+            <Text style={styles.signOutText}>Sign In</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <ScrollView

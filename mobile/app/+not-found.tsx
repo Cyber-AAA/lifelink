@@ -7,9 +7,9 @@ import {
   TouchableOpacity,
   ScrollView,
   SafeAreaView,
-  Alert,
 } from 'react-native';
 import { useRouter, Stack } from 'expo-router';
+import { showAlert } from '../utils/alert';
 
 export default function AuthScreen() {
   const router = useRouter();
@@ -28,17 +28,17 @@ export default function AuthScreen() {
   const handleSubmit = () => {
     if (isLogin) {
       if (!email || !password) {
-        Alert.alert('Error', 'Please enter email and password.');
+        showAlert('Error', 'Please enter email and password.');
         return;
       }
-      Alert.alert('Success', 'Logged in successfully!');
+      showAlert('Success', 'Logged in successfully!');
       router.replace('/(tabs)');
     } else {
       if (!name || !email || !phone || !password) {
-        Alert.alert('Error', 'Please fill in all details.');
+        showAlert('Error', 'Please fill in all details.');
         return;
       }
-      Alert.alert('Success', 'Account created!');
+      showAlert('Success', 'Account created!');
       router.replace('/(tabs)');
     }
   };

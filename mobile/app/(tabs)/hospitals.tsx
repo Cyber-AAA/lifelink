@@ -10,11 +10,11 @@ import {
   SafeAreaView,
   Platform,
   Linking,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import Colors from '../../constants/Colors';
 import { hospitalService } from '../../services/api';
+import { showAlert } from '../../utils/alert';
 
 const BLOOD_TYPES = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
 
@@ -149,7 +149,7 @@ export default function HospitalsScreen() {
   };
 
   const handleCall = (phone: string, hospitalName: string) => {
-    Alert.alert(
+    showAlert(
       `Call Emergency Desk`,
       `Dial ${phone} for ${hospitalName}?`,
       [
@@ -159,7 +159,7 @@ export default function HospitalsScreen() {
           style: 'default',
           onPress: () => {
             Linking.openURL(`tel:${phone.replace(/\s+/g, '')}`).catch(() => {
-              Alert.alert('Unable to dial', 'Direct calling is not supported on this device/simulator.');
+              showAlert('Unable to dial', 'Direct calling is not supported on this device/simulator.');
             });
           },
         },
@@ -168,7 +168,7 @@ export default function HospitalsScreen() {
   };
 
   const handleRequestStock = (hospital: Hospital, bloodType?: string) => {
-    Alert.alert(
+    showAlert(
       'Blood Bank Request Initiated',
       `Dispatch request sent to ${hospital.name} for ${bloodType ? bloodType : 'emergency units'}. The desk will verify medical requisition.`,
       [{ text: 'Acknowledge', style: 'default' }]

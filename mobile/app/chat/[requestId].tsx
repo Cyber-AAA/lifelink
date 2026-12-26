@@ -10,12 +10,12 @@ import {
   Platform,
   KeyboardAvoidingView,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { io, Socket } from 'socket.io-client';
 import Colors from '../../constants/Colors';
-import { authService, chatService, getStoredToken, SOCKET_URL } from '../../services/api';
+import { authService, chatService, clearStoredToken, getStoredToken, SOCKET_URL } from '../../services/api';
+import { showAlert } from '../../utils/alert';
 
 interface Message {
   id: string;
@@ -143,7 +143,14 @@ export default function ChatScreen() {
     });
 
     socket.on('chat:error', (err: { message: string }) => {
-      Alert.alert('Chat Notice', err.message || 'Permission denied.');
+      showAlert('Chat Notice', err.message || 'Permission denied.');
+    });
+
+    socket.on('auth:error', async (err: { message?: string }) => {
+      const msg = String(err?.message || '').toLowerCase();
+      if (msg.includes('invalid') || msg.includes('expired')) {
+        await clearStoredToken();
+      }
     });
 
     return () => {

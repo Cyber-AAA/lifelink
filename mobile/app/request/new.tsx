@@ -8,7 +8,6 @@ import {
   TextInput,
   SafeAreaView,
   Platform,
-  Alert,
   ActivityIndicator,
   KeyboardAvoidingView,
 } from 'react-native';
@@ -16,6 +15,7 @@ import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import Colors from '../../constants/Colors';
 import { requestService } from '../../services/api';
+import { showAlert } from '../../utils/alert';
 
 const BLOOD_GROUPS = ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+'];
 
@@ -42,11 +42,11 @@ export default function NewRequestScreen() {
 
   const handleSubmit = async () => {
     if (!patientName.trim()) {
-      Alert.alert('Required Field', 'Please provide the patient name or case identifier.');
+      showAlert('Required Field', 'Please provide the patient name or case identifier.');
       return;
     }
     if (!locationName.trim()) {
-      Alert.alert('Required Field', 'Please provide hospital or treatment location.');
+      showAlert('Required Field', 'Please provide hospital or treatment location.');
       return;
     }
 
@@ -80,7 +80,7 @@ export default function NewRequestScreen() {
       });
 
       const matchedCount = res?.data?.matchedDonorsCount ?? 0;
-      Alert.alert(
+      showAlert(
         'Emergency Broadcast Dispatched! 🚨',
         `Your request for ${unitsNeeded} unit(s) of ${bloodGroup} blood alerted ${matchedCount} nearby compatible donor(s).`,
         [
@@ -91,8 +91,15 @@ export default function NewRequestScreen() {
         ]
       );
     } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Unable to create blood request. Please sign in and try again.';
-      Alert.alert('Broadcast Failed', msg);
+      if (err?.response?.status === 401) {
+        showAlert('Sign In Required', 'Please sign in before dispatching an emergency blood request.', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Sign In', onPress: () => router.push('/login') },
+        ]);
+      } else {
+        const msg = err?.response?.data?.message || err?.message || 'Unable to create blood request. Please sign in and try again.';
+        showAlert('Broadcast Failed', msg);
+      }
     } finally {
       setSubmitting(false);
     }
