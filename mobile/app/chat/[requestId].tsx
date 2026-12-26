@@ -3,7 +3,6 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { api } from '../../services/api';
@@ -84,9 +84,10 @@ export default function DirectChatScreen() {
       })
       .catch(() => {});
 
-    // Socket connections
+    // Socket connections (ensure JWT register-user auth before joining room)
     const socket = socketService.getSocket();
     if (socket) {
+      void socketService.authenticate();
       socketService.joinRoom(rid);
 
       socket.on('chat:message', (newMsg: any) => {
@@ -146,7 +147,7 @@ export default function DirectChatScreen() {
   };
 
   return (
-    <SafeAreaView style={s.safe}>
+    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

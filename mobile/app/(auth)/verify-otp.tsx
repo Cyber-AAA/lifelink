@@ -3,16 +3,17 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { api } from '../../services/api';
+import { authService } from '../../services/api';
+import { socketService } from '../../services/socket';
 import { Storage } from '../../services/storage';
 
 export default function VerifyOtpScreen() {
@@ -46,23 +47,28 @@ export default function VerifyOtpScreen() {
     setLoading(true);
 
     try {
-      const res = await api.post('/auth/otp/verify', { phone, code: code.trim() });
-      const token = res.data?.data?.token || 'mock_jwt_lifelink_verified_token';
-      await Storage.setItem('lifelink_token', token);
+      const res = await authService.verifyOtp(phone, code.trim());
+      const token = res?.data?.token;
+      if (!token) {
+        Alert.alert('Verification Failed', 'Server did not return a valid session token. Please try again.');
+        return;
+      }
       await Storage.setItem('lifelink_user_phone', phone);
+      await socketService.authenticate(token);
       router.replace('/(tabs)');
     } catch (err: any) {
-      // In dev fallback, allow 123456 or any code
-      await Storage.setItem('lifelink_token', 'mock_jwt_lifelink_verified_token');
-      await Storage.setItem('lifelink_user_phone', phone);
-      router.replace('/(tabs)');
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Invalid or expired verification code. Please try again.';
+      Alert.alert('Verification Failed', msg);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <SafeAreaView style={s.safe}>
+    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

@@ -5,7 +5,6 @@ import {
   Easing,
   Platform,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { MOCK_REQUESTS, requestService } from '../../services/api';
@@ -574,7 +574,7 @@ export default function HomeScreen() {
   });
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top']}>
       {/* ─── Top Brand Header ─── */}
       <View style={styles.topHeader}>
         <View style={styles.topHeaderLeft}>

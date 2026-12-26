@@ -3,7 +3,6 @@ import {
   Alert,
   Animated,
   Platform,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Switch,
@@ -11,9 +10,11 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { api } from '../../services/api';
+import { socketService } from '../../services/socket';
 import { Storage } from '../../services/storage';
 
 function QrCodeIcon({ size = 20, color = '#B91C1C' }: { size?: number; color?: string }) {
@@ -105,6 +106,7 @@ export default function ProfileScreen() {
 
   const handleLogout = async () => {
     const doLogout = async () => {
+      socketService.disconnect();
       await Storage.removeItem('lifelink_token');
       await Storage.removeItem('lifelink_user_phone');
       router.replace('/login');
@@ -128,7 +130,7 @@ export default function ProfileScreen() {
   };
 
   return (
-    <SafeAreaView style={s.safe}>
+    <SafeAreaView style={s.safe} edges={['top']}>
       {/* Profile Top Bar */}
       <View style={s.topBarRow}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

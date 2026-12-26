@@ -1,6 +1,7 @@
 import React from 'react';
 import { Tabs, useRouter } from 'expo-router';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 function HomeNavIcon({ color = '#9CA3AF' }: { color?: string }) {
@@ -80,10 +81,14 @@ function ProfileNavIcon({ color = '#9CA3AF' }: { color?: string }) {
 
 function CustomFloatingDock({ state }: any) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const currentRoute = state.routes[state.index]?.name;
 
   return (
-    <View style={styles.dockWrapper} pointerEvents="box-none">
+    <View
+      style={[styles.dockWrapper, { bottom: Math.max(insets.bottom + 8, 16) }]}
+      pointerEvents="box-none"
+    >
       <View style={styles.dockContainer}>
         {/* 1. Home */}
         <TouchableOpacity
