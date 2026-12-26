@@ -14,6 +14,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, useRouter } from 'expo-router';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
+import { authService, supabase } from '../services/api';
+import { socketService } from '../services/socket';
 
 // ─── Precision Google & Biometric SVG Icons ───
 function LifeLinkLogoMark({ size = 26 }: { size?: number }) {
@@ -289,19 +291,50 @@ export default function LoginScreen() {
 
   const bloodData = BLOOD_INFO[selectedBlood] || BLOOD_INFO['O-'];
 
-  const handleLoginSubmit = () => {
+  const handleLoginSubmit = async () => {
     if (!email.trim() || !password.trim()) {
       Alert.alert('Required Fields', 'Please enter your registered email and password.');
       return;
     }
+    if (!supabase) {
+      Alert.alert(
+        'Supabase Not Configured',
+        'Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY, or sign in with Phone OTP.'
+      );
+      return;
+    }
     setBusy(true);
-    setTimeout(() => {
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password: password.trim(),
+      });
+      if (error) throw error;
+      if (data.session?.access_token) {
+        const fallbackName =
+          data.user?.user_metadata?.full_name ||
+          data.user?.email?.split('@')[0] ||
+          'LifeLink Member';
+        const syncRes = await authService.supabaseSync(data.session.access_token, {
+          name: fallbackName,
+        });
+        await socketService.authenticate(syncRes?.data?.token);
+        router.replace('/(tabs)');
+      } else {
+        throw new Error('No active session returned from Supabase.');
+      }
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Unable to sign in. Please check your email and password.';
+      Alert.alert('Sign-In Failed', msg);
+    } finally {
       setBusy(false);
-      router.replace('/(tabs)');
-    }, 400);
+    }
   };
 
-  const handleNextStep = () => {
+  const handleNextStep = async () => {
     if (regStep === 1) {
       setRegStep(2);
     } else if (regStep === 2) {
@@ -311,11 +344,44 @@ export default function LoginScreen() {
         Alert.alert('Incomplete Form', 'Please complete your name, phone, email, and password.');
         return;
       }
+      if (!supabase) {
+        Alert.alert(
+          'Supabase Not Configured',
+          'Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY, or register with Phone OTP.'
+        );
+        return;
+      }
       setBusy(true);
-      setTimeout(() => {
+      try {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password: password.trim(),
+        });
+        if (error) throw error;
+        if (data.session?.access_token) {
+          const syncRes = await authService.supabaseSync(data.session.access_token, {
+            name: fullName.trim() || email.trim().split('@')[0] || 'LifeLink Donor',
+            phone: phone.trim(),
+            bloodGroup: selectedBlood,
+          });
+          await socketService.authenticate(syncRes?.data?.token);
+          router.replace('/(tabs)');
+        } else {
+          Alert.alert(
+            'Verify Your Email',
+            'Check your inbox to confirm your email before signing in.',
+            [{ text: 'OK', onPress: () => setIsLoginMode(true) }]
+          );
+        }
+      } catch (err: any) {
+        const msg =
+          err?.response?.data?.message ||
+          err?.message ||
+          'Unable to create account. Please try again.';
+        Alert.alert('Registration Failed', msg);
+      } finally {
         setBusy(false);
-        router.replace('/(tabs)');
-      }, 450);
+      }
     }
   };
 
