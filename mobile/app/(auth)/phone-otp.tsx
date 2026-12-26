@@ -3,13 +3,13 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { api, API_URL } from '../../services/api';
@@ -48,19 +48,23 @@ export default function PhoneOtpScreen() {
       if (debugCode) {
         Alert.alert('Development Code', `Simulator OTP Code: ${debugCode}`);
       }
-    } catch (err: any) {
-      console.log('[LifeLink] OTP send note: Using dev mode verification code 123456');
-    } finally {
-      setLoading(false);
       router.push({
         pathname: '/(auth)/verify-otp',
         params: { phone: formattedPhone, role, bloodGroup },
       });
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Could not reach server to send OTP. Please check your connection and try again.';
+      Alert.alert('OTP Send Failed', msg);
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <SafeAreaView style={s.safe}>
+    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

@@ -1,12 +1,12 @@
 import React from 'react';
 import {
   Platform,
-  SafeAreaView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -68,7 +68,7 @@ export default function AuthChoiceScreen() {
   const router = useRouter();
 
   return (
-    <SafeAreaView style={s.safe}>
+    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
       <View style={s.container}>
         {/* Brand Hero */}
         <View style={s.heroSection}>

@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { Alert } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 import { socketService } from '../services/socket';
 
@@ -47,7 +48,7 @@ export default function RootLayout() {
 
 
   return (
-    <>
+    <SafeAreaProvider>
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
@@ -66,6 +67,6 @@ export default function RootLayout() {
         <Stack.Screen name="qr/display" />
         <Stack.Screen name="qr/scan" />
       </Stack>
-    </>
+    </SafeAreaProvider>
   );
 }
